@@ -8,6 +8,7 @@
 #   backend               < 6 min   blocks merge
 #   frontend              < 5 min   blocks merge
 #   e2e-smoke             < 4 min   blocks merge
+#   mobile                < 4 min   blocks merge   (the React Native app in mobile/)
 #   traceability          < 1 min   blocks merge
 #   gate                  —         the single required check for branch protection
 #
@@ -401,11 +402,42 @@ jobs:
   # job and nothing else, so adding a job above never means editing a setting.
   # §28.11.3: a red `main` stops other merges; the fix or the revert is next.
   # ──────────────────────────────────────────────────────────────────────────
+  # ──────────────────────────────────────────────────────────────────────────
+  # PR — the native app (mobile/). Types, lint, Jest through the real store and
+  # transport, and the vendored words and tokens matching their sync source.
+  # The emulator journey, edges and monkey need a device and the live API, so
+  # they run locally (mobile/README.md), as the web's e2e harnesses do.
+  # ──────────────────────────────────────────────────────────────────────────
+  mobile:
+    name: Mobile app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # React Native 0.88 needs Node 22.11 or newer.
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install
+        working-directory: mobile
+        run: npm ci
+      - name: Types
+        working-directory: mobile
+        run: npm run type-check
+      - name: Lint
+        working-directory: mobile
+        run: npm run lint
+      - name: Jest
+        working-directory: mobile
+        run: npx jest --ci
+
   gate:
     name: Quality gate
     runs-on: ubuntu-latest
     if: always()
-    needs: [lint-and-types, spec-consistency, backend, frontend, e2e-smoke, traceability]
+    needs: [lint-and-types, spec-consistency, backend, frontend, e2e-smoke, traceability, mobile]
     steps:
       - name: Require every blocking job to have succeeded
         run: |

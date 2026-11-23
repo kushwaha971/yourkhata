@@ -1,0 +1,9 @@
+{
+  "app.boot.error.title": "We could not open your book",
+  "app.boot.error.body": "Check your internet and try again.",
+  "app.web.title": "This part opens on the website for now",
+  "app.web.body": "The app has Money Book today. Your business screens come to the app next. Until then, open them on yourkhata.com.",
+  "app.web.open": "Open yourkhata.com",
+  "app.web.moneybook": "Go to Money Book",
+  "app.signOut": "Sign out"
+}

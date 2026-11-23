@@ -1,0 +1,9 @@
+{
+  "app.boot.error.title": "आपकी बही नहीं खुल पाई",
+  "app.boot.error.body": "इंटरनेट देखें और फिर से कोशिश करें।",
+  "app.web.title": "यह हिस्सा अभी वेबसाइट पर खुलता है",
+  "app.web.body": "ऐप में आज मनी बुक है। आपके व्यापार की स्क्रीनें आगे ऐप में आएँगी। तब तक इन्हें yourkhata.com पर खोलें।",
+  "app.web.open": "yourkhata.com खोलें",
+  "app.web.moneybook": "मनी बुक पर जाएँ",
+  "app.signOut": "साइन आउट"
+}

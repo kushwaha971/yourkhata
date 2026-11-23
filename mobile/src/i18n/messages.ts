@@ -1,0 +1,31 @@
+/**
+ * The app's words are the WEB's words: the live web's own locale JSON, taken
+ * byte for byte from `dev` into `vendor/web` by `npm run sync:web` (never
+ * edited here), so no screen in the app can say a figure differently from the
+ * same screen in a browser. `npm run sync:check` says when dev has moved on.
+ *
+ * Only the catalogues the app's screens use are imported, so the bundle does
+ * not carry the Shop's words to render a Money Book.
+ */
+import shellEn from '../../vendor/web/locales/en.json';
+import shellHi from '../../vendor/web/locales/hi.json';
+import authEn from '../../vendor/web/locales/catalogues/auth.en.json';
+import authHi from '../../vendor/web/locales/catalogues/auth.hi.json';
+import moneybookEn from '../../vendor/web/locales/catalogues/moneybook.en.json';
+import moneybookHi from '../../vendor/web/locales/catalogues/moneybook.hi.json';
+import validationEn from '../../vendor/web/locales/catalogues/validation.en.json';
+import validationHi from '../../vendor/web/locales/catalogues/validation.hi.json';
+
+// The few words only the app says (a screen the web has no need of). Same tone, both languages.
+import appEn from './app/en.json';
+import appHi from './app/hi.json';
+
+export type Locale = 'en' | 'hi';
+export type Messages = Readonly<Record<string, string>>;
+
+const en: Messages = { ...shellEn, ...authEn, ...moneybookEn, ...validationEn, ...appEn };
+
+/** Hindi falls back to English per key, as the web's catalogue registry does. */
+const hi: Messages = { ...en, ...shellHi, ...authHi, ...moneybookHi, ...validationHi, ...appHi };
+
+export const MESSAGES: Readonly<Record<Locale, Messages>> = { en, hi };

@@ -1,0 +1,17 @@
+{
+  "ref": "origin/dev",
+  "commit": "3531d7b484b6c750c8ee838eae90881f35150cfa",
+  "files": [
+    "frontend/locales/en.json",
+    "frontend/locales/hi.json",
+    "frontend/locales/catalogues/auth.en.json",
+    "frontend/locales/catalogues/auth.hi.json",
+    "frontend/locales/catalogues/moneybook.en.json",
+    "frontend/locales/catalogues/moneybook.hi.json",
+    "frontend/locales/catalogues/validation.en.json",
+    "frontend/locales/catalogues/validation.hi.json",
+    "frontend/src/styles/tokens/primitives.css",
+    "frontend/src/styles/tokens/light.css",
+    "frontend/src/styles/tokens/dark.css"
+  ]
+}

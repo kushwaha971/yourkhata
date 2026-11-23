@@ -1,0 +1,217 @@
+/**
+ * The mobile e2e toolkit: drive the REAL app on an Android emulator through
+ * `adb` and read the REAL API — no Detox, no Appium (ADR-021: a dependency
+ * for what `adb shell input` and `uiautomator dump` already do).
+ *
+ * A React Native `testID` is the node's `resource-id` on Android, so a check
+ * finds a control the same way a unit test does. Every check here asserts
+ * what the merchant gets — text on screen, a request in the API log, a
+ * figure read back from the API — never only that a control exists.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, openSync, readSync, fstatSync, closeSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+export const PKG = 'in.yourkhata.app';
+export const API = process.env.MOBILE_API ?? 'http://127.0.0.1:8000/api/v1';
+export const API_LOG = process.env.MOBILE_API_LOG ?? join(tmpdir(), 'mobile-e2e', 'api.log');
+export const SHOTS = process.env.MOBILE_SHOTS ?? '/tmp/e2e-shots/mobile';
+const ADB = process.env.ADB ?? join(homedir(), 'Library/Android/sdk/platform-tools/adb');
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export const adb = (...args) => execFileSync(ADB, args, { encoding: 'utf8', maxBuffer: 32 << 20 });
+export const shell = (cmd) => adb('shell', cmd);
+
+// ── results ──────────────────────────────────────────────────────────────────
+const results = [];
+export const check = (name, ok, detail = '') => {
+  results.push({ name, ok: !!ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
+  return !!ok;
+};
+export const finish = (label) => {
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${label}: ${results.length - failed.length}/${results.length} passed`);
+  for (const f of failed) console.log(`  FAIL ${f.name}${f.detail ? ` — ${f.detail}` : ''}`);
+  process.exit(failed.length ? 1 : 0);
+};
+
+// ── the screen ───────────────────────────────────────────────────────────────
+const ATTR = /(\S+?)="([^"]*)"/g;
+const decode = (s) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#10;/g, '\n').replace(/&amp;/g, '&');
+
+/** Every node on screen: id (testID), text, desc, clickable, bounds. */
+export const dump = () => {
+  let xml = '';
+  for (let i = 0; i < 4 && !xml.includes('<hierarchy'); i++) {
+    try {
+      xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty');
+    } catch {
+      xml = '';
+    }
+  }
+  const nodes = [];
+  for (const m of xml.matchAll(/<node ([^>]*?)\/?>/g)) {
+    const a = {};
+    for (const [, k, v] of m[1].matchAll(ATTR)) a[k] = decode(v);
+    const b = /\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(a.bounds ?? '') ?? [];
+    nodes.push({
+      id: (a['resource-id'] ?? '').replace(/^.*:id\//, ''),
+      text: a.text ?? '',
+      desc: a['content-desc'] ?? '',
+      cls: a.class ?? '',
+      clickable: a.clickable === 'true',
+      x1: +b[1], y1: +b[2], x2: +b[3], y2: +b[4],
+    });
+  }
+  return nodes;
+};
+
+export const texts = (nodes = dump()) => nodes.map((n) => n.text || n.desc).filter(Boolean);
+export const byId = (id, nodes = dump()) => nodes.find((n) => n.id === id);
+export const byText = (text, nodes = dump()) =>
+  nodes.find((n) => n.text === text || n.desc === text || (text instanceof RegExp && (text.test(n.text) || text.test(n.desc))));
+
+export const waitFor = async (pred, { timeout = 15000, every = 400 } = {}) => {
+  const end = Date.now() + timeout;
+  let nodes = [];
+  while (Date.now() < end) {
+    nodes = dump();
+    const hit = pred(nodes);
+    if (hit) return { hit, nodes };
+    await sleep(every);
+  }
+  return { hit: null, nodes };
+};
+export const waitId = (id, timeout) => waitFor((n) => byId(id, n), { timeout });
+export const waitText = (text, timeout) => waitFor((n) => byText(text, n), { timeout });
+
+const centre = (n) => [Math.round((n.x1 + n.x2) / 2), Math.round((n.y1 + n.y2) / 2)];
+export const tap = (node) => shell(`input tap ${centre(node).join(' ')}`);
+export const tapXY = (x, y) => shell(`input tap ${x} ${y}`);
+/** `adb input text` takes ASCII only; spaces are %s. */
+export const type = (text) => shell(`input text '${String(text).replace(/ /g, '%s').replace(/'/g, '')}'`);
+export const key = (code) => shell(`input keyevent ${code}`);
+export const back = () => key(4);
+export const swipe = (x1, y1, x2, y2, ms = 300) => shell(`input swipe ${x1} ${y1} ${x2} ${y2} ${ms}`);
+
+export const screenSize = () => {
+  const m = /(\d+)x(\d+)/.exec(shell('wm size').trim().split('\n').pop());
+  return { w: +m[1], h: +m[2] };
+};
+
+export const shot = (name) => {
+  mkdirSync(SHOTS, { recursive: true });
+  const file = join(SHOTS, `${name}.png`);
+  writeFileSync(file, execFileSync(ADB, ['exec-out', 'screencap', '-p'], { maxBuffer: 64 << 20 }));
+  return file;
+};
+
+/**
+ * The web's measuring lesson (CLAUDE.md, LED-02): an accessible name is the
+ * full string whatever the pixels do. So measure: no node may run past the
+ * screen's right edge, which is how "two actions painted outside the
+ * viewport" looked.
+ */
+export const overflow = (nodes, width) => nodes.filter((n) => n.x2 > width + 1 && (n.text || n.desc || n.id));
+
+// ── the app ──────────────────────────────────────────────────────────────────
+export const appPid = () => {
+  try {
+    return shell(`pidof ${PKG}`).trim();
+  } catch {
+    return '';
+  }
+};
+export const launch = () => shell(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1`);
+export const stop = () => shell(`am force-stop ${PKG}`);
+/** A clean install's state: no session, no data. Keychain entries go with it. */
+export const reset = () => {
+  stop();
+  shell(`pm clear ${PKG}`);
+  // pm clear revokes the dev reverse; Metro must still be reachable.
+  adb('reverse', 'tcp:8081', 'tcp:8081');
+};
+
+/** Logcat lines that mean the JS crashed or React Native showed its red screen. */
+export const jsErrors = () => {
+  const out = adb('logcat', '-d', '-s', 'ReactNativeJS:E', 'AndroidRuntime:E', '*:F');
+  return out.split('\n').filter((l) => /ReactNativeJS|FATAL|AndroidRuntime/.test(l) && !/^---/.test(l));
+};
+export const clearLogcat = () => adb('logcat', '-c');
+
+// ── the API ──────────────────────────────────────────────────────────────────
+let logOffset = 0;
+/** Mark the log: `logSince()` reads only what came after. Bytes, not characters (H84). */
+export const markLog = () => {
+  logOffset = existsSync(API_LOG) ? fstatSync(openSync(API_LOG, 'r')).size : 0;
+};
+export const logSince = () => {
+  if (!existsSync(API_LOG)) return '';
+  const fd = openSync(API_LOG, 'r');
+  const size = fstatSync(fd).size;
+  const buf = Buffer.alloc(Math.max(0, size - logOffset));
+  readSync(fd, buf, 0, buf.length, logOffset);
+  closeSync(fd);
+  return buf.toString('utf8');
+};
+/** Requests the API served since the mark, as `METHOD path?query status`. */
+export const requestsSince = () =>
+  [...logSince().matchAll(/"(GET|POST|PATCH|PUT|DELETE) (\S+) HTTP\/[\d.]+" (\d{3})/g)].map((m) => ({
+    method: m[1],
+    path: m[2],
+    status: +m[3],
+  }));
+
+/** The six-digit code the console provider printed for this number since the mark. */
+export const otpFor = async (mobile, timeout = 10000) => {
+  const tail = mobile.slice(-3);
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    const codes = [...logSince().matchAll(/to=\+91…(\d{3}) body=(\d{6}) is your/g)].filter((m) => m[1] === tail);
+    if (codes.length) return codes[codes.length - 1][2];
+    await sleep(300);
+  }
+  throw new Error(`no code for ${mobile}`);
+};
+
+export const http = async (method, path, { token, body, key: idem } = {}) => {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Client': 'api',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(idem ? { 'Idempotency-Key': idem } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json = await res.json().catch(() => ({}));
+  return { status: res.status, json };
+};
+
+/** Sign in over the API exactly as the app does, for seeding and read-back. */
+export const apiSignIn = async (mobile) => {
+  markLog();
+  const req = await http('POST', '/auth/otp/request', { body: { mobile, locale: 'en' } });
+  if (req.status !== 200) throw new Error(`otp/request ${req.status} ${JSON.stringify(req.json)}`);
+  const code = await otpFor(mobile);
+  const ver = await http('POST', '/auth/otp/verify', {
+    body: { challenge_id: req.json.data.challenge_id, code, device_label: 'e2e seed' },
+  });
+  if (ver.status !== 200) throw new Error(`otp/verify ${ver.status}`);
+  return ver.json.data.access_token;
+};
+
+/** A fresh made-up Indian number per run, so runs never share a book. */
+export const freshMobile = () => `+919${String(Date.now()).slice(-9)}`;
+
+/** ₹4,500 / ₹1,23,456.50 — the app's rupees(), for comparing screen to API. */
+export const rupees = (value) => {
+  const n = Math.abs(Number(value));
+  const [r, p] = n.toFixed(2).split('.');
+  const g = r.length <= 3 ? r : `${r.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${r.slice(-3)}`;
+  return p === '00' ? `₹${g}` : `₹${g}.${p}`;
+};

@@ -1,0 +1,101 @@
+/* Peacock teal / marigold palette. HSL channels preserve the existing
+ * Tailwind alpha and tenant-brand contracts. Contrast is checked, not inferred.
+ * Accessible text and dark surface steps intentionally differ from raw swatches. */
+:root[data-theme='dark'] {
+  --primary-200: 185.14 45.45% 84.9%;
+  --primary-solid: 185 81.08% 29.02%;
+  --primary-on-solid: 0 0% 100%;
+  --amount-give: 4.03 100% 73.73%;
+  --amount-get: 120 47.33% 52.35%;
+  --divider: 213.33 11.11% 15.88%;
+  --text-disabled: 214.29 7.22% 38.04%;
+  /* Dark hover LIGHTENS the marigold; pressing darkens it instead, to the light
+     theme's hover step (ink 5.81:1), so press and hover never look the same. */
+  --cta: 34.72 91.75% 61.96%;
+  --cta-press: var(--accent-700);
+  --cta-hover: var(--accent-600);
+  --accent-50: 36 48.39% 12.16%;
+  --accent-600: 35.87 100% 63.92%;
+  --accent-700: 35.65 91.19% 44.51%;
+  --primary-600: 185 81.08% 29.02%;
+  --primary-500: 185.04 60.37% 42.55%;
+  --primary-400: 185.71 41.18% 60%;
+  --primary-300: 185 44.12% 73.33%;
+  --primary-100: 186.12 52.69% 18.24%;
+  --primary-50: 185.29 53.13% 12.55%;
+  --action-fill: var(--primary-400);
+  --accent: var(--primary-50);
+  --accent-hover: var(--primary-300);
+  --accent-press: var(--primary-500);
+  --accent-quiet: #14302f;
+  --accent-line: rgba(14, 124, 134, 0.35);
+
+  --canvas: 216 12.2% 8.04%;
+  --surface-sunken: 216 12.5% 15.69%;
+  --surface-card: 217.5 12.9% 12.16%;
+  --surface-raised: 216 10.64% 18.43%;
+  --surface-hover: 212.73 12.64% 17.06%;
+  --surface-active: 205.26 14.96% 24.9%;
+
+  /* Counter Mode v5 — the rail stays teal in the dark (#0E2427). */
+  --surface-nav: 187.2 47.17% 10.39%;
+  --surface-nav-hover: 187.83 28.4% 15.88%;
+  --surface-nav-active: 187.83 23.23% 19.41%;
+
+  --text-on-nav: 210 11.76% 93.33%;
+  --text-on-nav-muted: 184.8 30% 80%;
+  --surface-subtle: 216 12.5% 15.69%;
+  --border-nav-active: 187.83 23.23% 19.41%;
+
+  --border-hairline: 215 11.54% 20.39%;
+  --border-subtle: 213.75 10.39% 30.2%;
+
+  --border-strong: 215.45 9.02% 52.16%;
+  --border-focus: var(--primary-300);
+
+  --text-primary: 210 11.76% 93.33%;
+
+  --text-secondary: 215 10.53% 77.65%;
+  --text-tertiary: 212.3 9.4% 63.1%; /* design dark --ink-3 #98A0AA */
+
+  --text-muted: 216 8.88% 66.86%;
+  --text-inverse: 216 12.2% 8.04%;
+  --text-accent: 184.33 49.24% 61.37%;
+
+  --brand-knot: 3.08 67.24% 54.51%;
+
+  --success: 128.12 50% 62.35%;
+  --success-bright: 151.65 57.47% 43.33%;
+  --success-dim: 133.85 37.14% 13.73%;
+
+  --warning: 40.8 85.23% 65.49%;
+  --warning-bright: 36.34 69.72% 50.78%;
+  --warning-dim: 43.33 54.55% 12.94%;
+
+  --error: 4.03 100% 73.73%;
+  --error-bright: 353.71 67.14% 58.24%;
+  --error-dim: 3.87 36.47% 16.67%;
+
+  --form-error: 4.03 100% 73.73%;
+  --form-error-bright: 339.75 66.81% 46.08%;
+  --form-error-dim: 333.85 60% 12.75%;
+
+  --info: 210.44 89.47% 70.2%;
+  --info-bright: 211.89 66.51% 57.84%;
+  --info-dim: 212.31 56.52% 13.53%;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-4: 0 20px 48px rgba(0, 0, 0, 0.58);
+  --overlay-scrim: rgba(8, 10, 12, 0.72);
+
+  --focus-ring: 0 0 0 2px hsl(var(--canvas)), 0 0 0 4px hsl(var(--action-fill));
+
+  --landing-blob: var(--primary-500);
+  --landing-blob-2: var(--primary-700);
+  --landing-blob-3: 35.65 91.19% 44.51%;
+  --landing-blob-alpha: 0.42;
+  --device-bezel: 216 18% 18%;
+  --device-glow: rgba(14, 124, 134, 0.28);
+}
