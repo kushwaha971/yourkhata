@@ -6,10 +6,13 @@ web app on their phone should switch to the app "without facing any
 problems", and it should be a **proper mobile app**, not the web copied into a
 frame (owner, 24 Nov 2026).
 
-So the rule is: **the same words, colours, data and business rules as the web;
-the behaviour of a phone.** Pull to refresh, the next page as you scroll,
-filters in a bottom sheet, Android's Back button, the code autofilled from
-the message, the session kept in the Keychain.
+So the rule is: **the same data and business rules as the web; the look of
+the mobile design canvas; the behaviour of a phone.** Every screen copies its
+artboard on the canvas (https://claude.ai/artifact/Khtpk596GNUJPDsdakvEYx —
+owner, 3 Dec 2026: "all the design and styling should be same as that
+artifact"): bottom tabs per app, filter chips, sheets, the big You gave / You
+got buttons on the thumb line, Android's Back, the code autofilled, the
+session in the Keychain.
 
 ## Stack
 
@@ -24,14 +27,17 @@ owner asked for the CLI, not Expo), TypeScript strict, Hermes.
 | `react-hook-form`, `yup`, `@hookform/resolvers` **3** | The web's forms and schemas. |
 | `react-native-keychain` | **New.** A session token belongs in the Keychain / Keystore, never AsyncStorage. |
 | `react-native-safe-area-context` | Ships with the template; notches and the home indicator. |
+| `react-native-svg` | **New.** The canvas draws every icon as a stroke path; React Native cannot draw a path without it. One icon component, `UbIcon`, holds the canvas's paths. |
+| `@formatjs/intl-locale`, `@formatjs/intl-pluralrules` | **New.** Hermes on Android ships `Intl` without `Locale` or `PluralRules`, so every plural message printed its raw id. Loaded first, for en and hi only. |
 
 Dev only: the template's Jest/ESLint/Babel, `@testing-library/react-native`,
 `@types/node`, TypeScript 5.9 (the web's major).
 
-**Not added, on purpose:** a navigation library (two screens are a switch on
-the session — React Navigation's three packages come with the first screen
-pushed on top of another, the person page), an icon set, an animation
-library, Detox/Appium (the device harness is `adb` + Node).
+**Not added, on purpose:** a navigation library (Money Book is five tabs and
+a small stack of pushed screens, `src/features/moneybook/navigation.tsx`,
+with Android's Back popping it — three packages for that is not worth it
+yet), an icon set, an animation library, Detox/Appium (the device harness is
+`adb` + Node).
 
 ## How it stays the same as the web
 
@@ -41,14 +47,21 @@ library, Detox/Appium (the device harness is `adb` + Node).
   from `origin/dev` into `vendor/web/` by `npm run sync:web`, with the commit
   in `vendor/web/SOURCE.json`. Never edit them; `npm run sync:check` says when
   dev has moved on.
-- **Colours, spacing, radii** are generated from that CSS: `npm run tokens`
-  writes `src/theme/tokens.generated.ts`, and a test fails when it is stale.
-- **Words** are the web's own locale JSON. `src/i18n/app/*.json` holds the
-  handful of words only the app says. A test checks every id the source uses
+- **Colours, type, spacing, radii** are the canvas's: `src/theme/index.ts`
+  holds its LIGHT and DARK palettes key for key, its type scale and corner
+  sizes. (`npm run tokens` still generates the web's tokens from the CSS, to
+  notice when the web's palette moves.)
+- **Words** are the web's own locale JSON where the canvas uses the web's
+  words, and `src/i18n/app/*.json` (English and Hindi) where the canvas says
+  it differently. A test checks every id the source uses
   exists in English and Hindi. *YourKhata* is always Latin script.
-- **Font:** Plus Jakarta Sans (the web's `--font-sans`, OFL), bundled in
-  `assets/fonts` and linked with `npx react-native-asset`. Devanagari falls
-  back to the system font (the web uses Mukta — see "Open" below).
+- **Fonts:** Plus Jakarta Sans, and **Mukta for Hindi**, as the canvas sets
+  them (both OFL, in `assets/fonts`, linked with `npx react-native-asset`).
+  `useFont()` picks the family by language and gives Hindi a 15% taller line.
+  Three Android traps found on the emulator, all handled: a fallback font
+  cut Hindi short, the default line breaker wrapped Devanagari early
+  (`textBreakStrategy="simple"` in `UbText`), and text kept its English width
+  after a language switch (Money Book remounts on `locale`).
 - **Money** is grouped from the decimal string (`src/utils/money.ts`), not via
   the phone's ICU data, so an Android build without `en-IN` cannot print
   `₹123,456.50`.
@@ -129,8 +142,8 @@ the screen's edge.
 ```
 App.tsx                      providers: store, words, safe areas, the one snackbar
 src/api/                     client.ts (transport), tokenStore.ts (Keychain)
-src/design-system/           Ub* components rebuilt on RN primitives
-src/theme/                   tokens.generated.ts + type scale + useColours
+src/design-system/           Ub* components, each the canvas's component
+src/theme/                   the canvas's palettes, type scale, radii; useColours
 src/i18n/                    the web's catalogues + app-only words, useTranslation
 src/store/                   makeStore, typed hooks, app + snackbar slices
 src/navigation/              RootNavigator — which screen, from the session
@@ -142,29 +155,31 @@ Feature code may not import `Text`, `TextInput`, `Button` or
 `TouchableOpacity` from `react-native` (ESLint): it builds from the design
 system.
 
-## What is in this first step, and what is next
+## What is built, and what is next
 
-In: sign-in (number → six-digit code), the landing rule, the Money Book
-People list (figures, search, filters, paging, pull to refresh, every empty
-and error state), light and dark from the web's tokens, English and Hindi.
+Built: sign-in (number → six-digit code, the landing rule) and the whole
+**Money Book**: People, a person's page, You gave / You got with the
+canvas's number pad, Add person, Reminders (opens WhatsApp with the server's
+text; nothing is sent by the app), Report, Old dues, More (language, sign
+out). Light and dark, English and Hindi.
 
-Next, in order — each a piece of its own, tested to the same bar:
+Next, in the canvas's order — each built, run on the emulator against its
+artboard, and fixed before the next:
 
-1. **Money Book person page** (I2) + React Navigation stack; rows open it.
-2. **Add person and Add entry** (You gave / You got) — the first writes, with
-   idempotency keys and the lost-reply case.
-3. **Report, Reminders (WhatsApp share), Old dues, Money Book settings.**
-4. **More tab:** profile, language, Devices, Sign out; the bottom tab bar.
-5. **Apps hub and business switching**, then the Business app's phone screens
-   (Customers, Items, Bills) one at a time, then Library and Ledger.
-6. **Store builds:** app icon, splash, signing, release API host, Play
-   internal track and TestFlight.
+1. **Apps hub and business switching**, then the Business app: Home, parties
+   and khata, sales documents, items, stock, purchases, payments, reports.
+2. **Settings**, team and access groups, activity log.
+3. **Library** and **Lending** apps.
+4. **Store builds:** app icon, splash, signing, Play internal track and
+   TestFlight; the iOS simulator once Xcode is selected on this Mac.
 
 ## Open
 
 - iOS: the project builds on any Mac with Xcode; this Mac's `xcode-select`
   points at the Command Line Tools, so the iOS simulator run is pending Xcode.
-- Devanagari uses the system font, not Mukta: React Native cannot fall back
-  per glyph inside one family. Bundling Mukta means choosing the family by
-  language — a decision for the Hindi pass.
+- Not yet built from the canvas, deliberately (a button that does nothing
+  teaches a merchant the app is broken): "Pick from phone contacts" (needs
+  the contacts permission and a native module), an opening balance on Add
+  person (no field on the server's people endpoint), and the person page's ⋮
+  menu (edit, archive).
 - No country picker yet: India's +91 only. The web takes any country.

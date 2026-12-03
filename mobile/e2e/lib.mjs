@@ -173,7 +173,10 @@ export const jsErrors = () => {
   // file descriptor"); that is the harness's crash, not the app's.
   const pidOf = (l) => l.split(/\s+/)[2];
   const harness = new Set(lines.filter((l) => /UiAutomation|uiautomator/.test(l)).map(pidOf));
-  return lines.filter((l) => !harness.has(pidOf(l)));
+  // A FATAL in another app (the Google app died on the emulator mid-run) is
+  // that app's; only this app's process, or its JS, counts.
+  const others = new Set(lines.filter((l) => /Process: /.test(l) && !/Process: in\.yourkhata\.app/.test(l)).map(pidOf));
+  return lines.filter((l) => !harness.has(pidOf(l)) && !others.has(pidOf(l)));
 };
 
 /** The phone's clock, in ms — the same clock logcat stamps lines with. */

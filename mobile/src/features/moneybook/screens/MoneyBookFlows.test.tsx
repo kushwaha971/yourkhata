@@ -32,6 +32,25 @@ const book = (extra?: (call: FakeCall) => ReturnType<typeof ok> | ReturnType<typ
 };
 
 describe('Money Book flows', () => {
+  /**
+   * The tiles are the whole book's. Behind a chip the list's own totals are the
+   * filtered set's, so a filtered refetch must read the book's too, or an entry
+   * saved behind a chip left the tiles showing the old figure (monkey, emulator).
+   */
+  it('keeps the To get tile the whole book’s after an entry saved behind a chip', async () => {
+    let toGet = '4500.00';
+    book((call) => {
+      if (call.url !== '/moneybook/people') return undefined;
+      const filtered = call.params?.balance && call.params.balance !== 'all';
+      return ok([], { ...PEOPLE_META(filtered ? 0 : 1), totals: { ...PEOPLE_META(1).totals, to_get: filtered ? '1.00' : toGet } });
+    });
+    await renderApp({ signedIn: true });
+    expect(await screen.findByText('₹4,500')).toBeTruthy();
+    toGet = '5000.00';
+    await fireEvent.press(screen.getByText(/^To get · /));
+    expect(await screen.findByText('₹5,000')).toBeTruthy();
+  });
+
   it('opens a person from the list, with what you will get and their entries', async () => {
     book();
     await renderApp({ signedIn: true });

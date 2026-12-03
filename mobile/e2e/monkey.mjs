@@ -39,7 +39,8 @@ const JUNK = ['9876543210', '0000000000', '12', 'abc', '999999999999999', '-1', 
 
 // One seeded book for every run: the data check needs figures to compare.
 const mobile = freshMobile();
-const token = await apiSignIn(mobile);
+// `let`: the access token expires during a long walk, and the data check signs in again.
+let token = await apiSignIn(mobile);
 for (let i = 0; i < 12; i++) {
   const res = await http('POST', '/moneybook/people', { token, body: { name: `Monkey ${i + 1}`, mobile: '' }, key: `m-${mobile}-${i}` });
   if (i % 2 === 0)
@@ -84,6 +85,8 @@ for (const size of SIZES) {
     let dataWrong = [];
     let died = '';
     let loops = [];
+    // Tapping More's own Sign out is the monkey's doing, not a lost session.
+    let tappedSignOut = false;
 
     for (let step = 0; step < STEPS; step++) {
       const nodes = dump();
@@ -91,7 +94,11 @@ for (const size of SIZES) {
       try {
         if (roll < 0.55) {
           const clickable = nodes.filter((n) => n.clickable && n.x2 > n.x1 && n.y2 > n.y1);
-          if (clickable.length) tap(pick(clickable));
+          if (clickable.length) {
+            const target = pick(clickable);
+            tappedSignOut = target.id === 'more-sign-out';
+            tap(target);
+          }
         } else if (roll < 0.65) {
           const field = nodes.find((n) => n.cls.endsWith('EditText'));
           if (field) {
@@ -133,13 +140,23 @@ for (const size of SIZES) {
       // The data check: the figure on screen is the server's.
       const now = dump();
       if (byId('moneybook-totals', now) && !byId('action-sheet', now)) {
-        const meta = (await http('GET', '/moneybook/people?page_size=1', { token })).json.meta;
+        let res = await http('GET', '/moneybook/people?page_size=1', { token });
+        if (res.status === 401) {
+          token = await apiSignIn(mobile);
+          res = await http('GET', '/moneybook/people?page_size=1', { token });
+        }
+        const meta = res.json.meta;
+        if (!meta) {
+          dataWrong.push(`step ${step}: the data check's own API read answered ${res.status}`);
+          continue;
+        }
         dataChecks++;
         if (!texts(now).includes(rupees(meta.totals.to_get))) dataWrong.push(`step ${step}: ${rupees(meta.totals.to_get)} not on screen`);
       }
       // A signed-out screen mid-walk is a lost session: sign back in and say so.
       if (byId('login-title', now) && step < STEPS - 1) {
-        dataWrong.push(`step ${step}: signed out`);
+        if (!tappedSignOut) dataWrong.push(`step ${step}: signed out`);
+        tappedSignOut = false;
         await signIn();
         markLog();
       }

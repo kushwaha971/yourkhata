@@ -26,6 +26,7 @@ import { PersonRow } from '../components/MoneyBookParts';
 import { useMoneyBookNav } from '../navigation';
 import { refreshStarted, selectMoneyBook, setQuery } from '../redux/moneybookSlice';
 import { fetchPeople } from '../redux/moneybookThunks';
+import { listPeople } from '../api/moneybookService';
 import type { BalanceFilter, PeopleSort, PeopleTotals, Person } from '../types';
 import { rupees } from '../view-model/moneybookDisplay';
 
@@ -54,7 +55,7 @@ export function PeopleScreen(): React.JSX.Element {
   const [sortOpen, setSortOpen] = useState(false);
   const { balance, sort } = book.query;
   const inFlight = useRef<{ abort: () => void } | null>(null);
-  const bookTotals = useRef<PeopleTotals | null>(null);
+  const [bookTotals, setBookTotals] = useState<PeopleTotals | null>(null);
 
   const shown = useRef(false);
   shown.current = !!book.people;
@@ -63,6 +64,11 @@ export function PeopleScreen(): React.JSX.Element {
       if (page === 1) inFlight.current?.abort();
       const request = dispatch(fetchPeople({ q, balance, sort, page, pageSize: PEOPLE_PAGE }));
       if (page === 1) inFlight.current = request;
+      // The tiles are the whole book's. A filtered list's totals are not, so a
+      // filtered refetch (an entry saved behind a chip) reads the book's too;
+      // without it the tiles kept the figure from before the entry (monkey).
+      if (page === 1 && (balance !== 'all' || q))
+        listPeople({ q: '', balance: 'all', sort, page: 1, pageSize: 1 }).then((p) => setBookTotals(p.totals), () => undefined);
       request.then((result) => {
         if (shown.current && fetchPeople.rejected.match(result) && result.payload) {
           const offline = result.payload.status === 0;
@@ -90,9 +96,11 @@ export function PeopleScreen(): React.JSX.Element {
   }, [dispatch, load]);
 
   const people = book.people;
-  if (people && balance === 'all' && !q) bookTotals.current = people.totals;
+  useEffect(() => {
+    if (people && balance === 'all' && !q) setBookTotals(people.totals);
+  }, [people, balance, q]);
   const rows = people?.rows ?? [];
-  const totals = bookTotals.current ?? people?.totals;
+  const totals = bookTotals ?? people?.totals;
   const firstLoad = !people && book.peopleStatus !== 'failed';
   const emptyBook = !!people && people.total === 0 && !q && balance === 'all';
   const noMatch = !!people && people.total === 0 && !emptyBook;
