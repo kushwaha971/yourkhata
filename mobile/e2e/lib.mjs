@@ -44,6 +44,19 @@ const decode = (s) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(
 
 /** Every node on screen: id (testID), text, desc, clickable, bounds. */
 export const dump = () => {
+  const nodes = readNodes();
+  // A debug build's own toast ("Open debugger to view warnings.") is not the
+  // app's: the no-signal edge case drops the bundler's socket, React Native
+  // warns, and the toast then sits over the bottom buttons of later screens.
+  // Close it and read again, so a check never fails for the harness's reason.
+  const toast = nodes.find((n) => /Open debugger to view (warnings|errors)/.test(n.text));
+  if (!toast) return nodes;
+  const row = nodes.filter((n) => n.y1 <= toast.y1 + 4 && n.y2 >= toast.y2 - 4 && n.x1 > toast.x2 && n.clickable).pop();
+  shell(`input tap ${row ? Math.round((row.x1 + row.x2) / 2) : toast.x2 + 260} ${Math.round((toast.y1 + toast.y2) / 2)}`);
+  return readNodes();
+};
+
+const readNodes = () => {
   let xml = '';
   for (let i = 0; i < 4 && !xml.includes('<hierarchy'); i++) {
     try {

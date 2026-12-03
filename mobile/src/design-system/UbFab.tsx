@@ -1,34 +1,27 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { radius, space, useColours } from '../theme';
+import { BRAND } from '../theme';
 
+import { UbIcon } from './UbIcon';
 import { UbText } from './UbText';
 
 /**
- * The web's `UbFab extended mobileOnly`: the page's one primary action,
- * floating bottom-right above the home indicator, with its label beside the
- * plus. The CTA fill, 48 pt tall, raised like the web's `shadow-3`.
+ * The canvas's floating add button: teal, 56 tall, fully rounded, a white
+ * plus and its label, 16 pt from the right and above the tab bar
+ * (`aboveTabs`) or 28 pt above the bottom on a screen without tabs.
  */
-function UbFabBase({ label, onPress, testID }: Readonly<{ label: string; onPress: () => void; testID?: string }>) {
-  const colours = useColours();
-  const insets = useSafeAreaInsets();
+function UbFabBase({ label, onPress, aboveTabs, testID }: Readonly<{ label: string; onPress: () => void; aboveTabs?: boolean; testID?: string }>) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
-        styles.fab,
-        { bottom: insets.bottom + space[4], backgroundColor: pressed ? colours.ctaPress : colours.cta },
-      ]}
+      style={({ pressed }) => [styles.fab, { bottom: aboveTabs ? 16 : 28 }, pressed && styles.pressed]}
     >
-      <UbText variant="title" tone="onCta" style={styles.plus}>
-        +
-      </UbText>
-      <UbText variant="button" tone="onCta">
+      <UbIcon name="plus" size={22} strokeWidth={2.4} color={BRAND.white} />
+      <UbText variant="button" tone="white">
         {label}
       </UbText>
     </Pressable>
@@ -38,20 +31,22 @@ function UbFabBase({ label, onPress, testID }: Readonly<{ label: string; onPress
 const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
-    right: space[4],
-    height: 48,
-    paddingHorizontal: space[5],
-    borderRadius: radius.pill,
+    right: 16,
+    height: 56,
+    paddingLeft: 16,
+    paddingRight: 20,
+    borderRadius: 28,
+    backgroundColor: BRAND.teal,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
+    gap: 8,
     elevation: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.14,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
+    shadowColor: BRAND.teal,
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
   },
-  plus: { lineHeight: 22 },
+  pressed: { transform: [{ scale: 0.98 }] },
 });
 
 export const UbFab = memo(UbFabBase);

@@ -2,6 +2,30 @@
   "migIndex": 1,
   "data": [
     {
+      "path": "assets/fonts/Mukta-Bold.ttf",
+      "sha1": "5fa4ca367782e5c093d1b20fadb6acb521c6cef7"
+    },
+    {
+      "path": "assets/fonts/Mukta-ExtraBold.ttf",
+      "sha1": "8e01cd206359d59f8a3fdb8faa655e2626858318"
+    },
+    {
+      "path": "assets/fonts/Mukta-Medium.ttf",
+      "sha1": "27f5e66256637f84aeca324831a4de8aced56020"
+    },
+    {
+      "path": "assets/fonts/Mukta-OFL.txt",
+      "sha1": "8c95a9fd9fc3a41063a5c0b5ee7ccb801fdd76df"
+    },
+    {
+      "path": "assets/fonts/Mukta-Regular.ttf",
+      "sha1": "7ef2258b9ce4fbe881242d43a113f00bdbcbce15"
+    },
+    {
+      "path": "assets/fonts/Mukta-SemiBold.ttf",
+      "sha1": "4397434c900dca0fe1fe8643c72e42a48cb2f6b0"
+    },
+    {
       "path": "assets/fonts/OFL.txt",
       "sha1": "06a13446af986261b9604de9c012035fd95b193d"
     },

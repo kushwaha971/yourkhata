@@ -30,7 +30,8 @@ describe('PeopleScreen', () => {
     // Once as the To get figure, once on the row.
     expect(screen.getAllByText('₹4,500')).toHaveLength(2);
     expect(screen.getAllByText('₹1,500')).toHaveLength(2);
-    expect(screen.getByText('Settled')).toBeTruthy();
+    // The settled row says it, and so does the Settled chip.
+    expect(screen.getAllByText('Settled').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('No entries yet')).toHaveLength(2);
     // The rows' sides AND the figure labels both say To get / To give.
     expect(screen.getAllByText('To get').length).toBeGreaterThanOrEqual(2);
@@ -51,8 +52,9 @@ describe('PeopleScreen', () => {
     await renderApp({ signedIn: true });
     await screen.findByText('Ramesh');
     await fireEvent.changeText(screen.getByTestId('moneybook-search'), 'Zed');
-    expect(await screen.findByText('Nobody matches')).toBeTruthy();
-    expect(screen.getByText('Try another name or number, or add Zed.')).toBeTruthy();
+    expect(await screen.findByText('No one called “Zed”')).toBeTruthy();
+    expect(screen.getByText('Check the spelling, or add them now.')).toBeTruthy();
+    expect(screen.getByText('Add “Zed”')).toBeTruthy();
     expect(calls.some((c) => c.url === '/moneybook/people' && c.params?.q === 'Zed')).toBe(true);
   });
 
@@ -60,10 +62,11 @@ describe('PeopleScreen', () => {
     withPeople(() => ok([person('p1', 'Ramesh', '10.00')], PEOPLE_META(1)));
     await renderApp({ signedIn: true });
     await screen.findByText('Ramesh');
-    await fireEvent.press(screen.getByTestId('moneybook-filters'));
+    // Balance is a chip on the screen; sort is the Sort button's sheet (the canvas's Money Book screens 1 and 4).
+    await fireEvent.press(screen.getByTestId('moneybook-filters-give'));
+    await fireEvent.press(screen.getByTestId('moneybook-sort'));
     const sheet = await screen.findByTestId('action-sheet');
-    await fireEvent.press(within(sheet).getByText('To give'));
-    await fireEvent.press(within(sheet).getByText('Sort: name'));
+    await fireEvent.press(within(sheet).getByText('Name, A to Z'));
     await waitFor(() =>
       expect(calls.some((c) => c.params?.balance === 'give' && c.params?.sort === 'name')).toBe(true)
     );
@@ -89,7 +92,7 @@ describe('PeopleScreen', () => {
     let fail = true;
     withPeople(() => (fail ? apiError(500, 'server_error') : ok([person('p1', 'Back', '1.00')], PEOPLE_META(1))));
     await renderApp({ signedIn: true });
-    expect(await screen.findByText('We could not load your book')).toBeTruthy();
+    expect(await screen.findByText('Could not load this')).toBeTruthy();
     fail = false;
     await fireEvent.press(screen.getByTestId('moneybook-retry'));
     expect(await screen.findByText('Back')).toBeTruthy();
@@ -136,7 +139,8 @@ describe('PeopleScreen in Hindi', () => {
       return ok([person('p1', 'रमेश', '4500.00')], PEOPLE_META(1));
     });
     await renderApp({ signedIn: true });
-    expect(await screen.findByText('लोग')).toBeTruthy();
+    expect(await screen.findByText('मनी बुक')).toBeTruthy();
+    expect(screen.getByText('लोग')).toBeTruthy();
     expect(screen.getAllByText('लेने हैं').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('₹4,500')).toHaveLength(2);
   });

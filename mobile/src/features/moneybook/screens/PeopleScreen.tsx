@@ -1,72 +1,68 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View, type ListRenderItem } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View, type ListRenderItem } from 'react-native';
 
 import {
   UbActionSheet,
   UbButton,
+  UbChips,
   UbEmptyState,
+  UbFab,
   UbScreen,
   UbSearchInput,
   UbSheetOption,
   UbSkeleton,
-  UbText,
+  UbTiles,
+  type UbChip,
 } from '../../../design-system';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
-import { space, useColours } from '../../../theme';
+import { BRAND, useColours } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
-import { Figure, Figures, PersonRow } from '../components/MoneyBookParts';
+import { markReady } from '../../../utils/perf';
+import { MoneyBookTabs } from '../components/MoneyBookTabs';
+import { PersonRow } from '../components/MoneyBookParts';
+import { useMoneyBookNav } from '../navigation';
 import { refreshStarted, selectMoneyBook, setQuery } from '../redux/moneybookSlice';
 import { fetchPeople } from '../redux/moneybookThunks';
-import type { BalanceFilter, PeopleSort, Person } from '../types';
+import type { BalanceFilter, PeopleSort, PeopleTotals, Person } from '../types';
 import { rupees } from '../view-model/moneybookDisplay';
-import { markReady } from '../../../utils/perf';
 
-const BALANCES: readonly BalanceFilter[] = ['all', 'get', 'give', 'settled'];
 const SORTS: readonly PeopleSort[] = ['last_entry', 'name', 'amount'];
-/** The web's page size, so "Show more" asks the server for the same pages. */
 export const PEOPLE_PAGE = 25;
 const SEARCH_DEBOUNCE_MS = 250;
 
 /**
- * I1 · People — the Money Book's list, the web's `PeoplePageContent` on a
- * phone: To get and To give, one search with Filters in its trailing slot,
- * then everyone the owner keeps money with. The words, figures and rules are
- * the web's; the behaviour is a phone's (owner, 24 Nov 2026: "proper mobile",
- * not the web copied) — pull to refresh, the next page as you scroll, filters
- * in a bottom sheet.
+ * Money Book · People, as the canvas draws it: the 26 pt title with Sort,
+ * To get / To give tiles, search, the balance chips, the people as one white
+ * card of rows, the floating Add person, and the five Money Book tabs.
  *
- * NOT here yet, deliberately: the person page a row opens, and Add person.
- * A row that opens nothing, or a "+" that does nothing, teaches a merchant
- * the app is broken rather than unfinished (CLAUDE.md) — so the rows are not
- * buttons and there is no FAB until those screens land, next.
+ * The chips' counts come from the whole book, not the filtered set: counting
+ * the filtered set made a chip disappear the moment it was pressed (the web
+ * learned that on PTY-06).
  */
 export function PeopleScreen(): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const nav = useMoneyBookNav();
   const colours = useColours();
   const book = useAppSelector(selectMoneyBook);
-  // Fixed for the life of the screen: rows must not re-label themselves at midnight mid-scroll.
   const today = useMemo(() => todayIst(), []);
   const [search, setSearch] = useState(book.query.q);
   const q = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
   const { balance, sort } = book.query;
   const inFlight = useRef<{ abort: () => void } | null>(null);
+  const bookTotals = useRef<PeopleTotals | null>(null);
 
-  // A ref, not a dependency: `load` changing when the first page lands would re-run the fetch effect.
   const shown = useRef(false);
   shown.current = !!book.people;
   const load = useCallback(
     (page = 1) => {
-      // A newer query supersedes the older one, which is aborted rather than raced.
       if (page === 1) inFlight.current?.abort();
       const request = dispatch(fetchPeople({ q, balance, sort, page, pageSize: PEOPLE_PAGE }));
       if (page === 1) inFlight.current = request;
-      // With the book already on screen a failure must not be silent, and must
-      // not blank the list either: say so once, keep what is there.
       request.then((result) => {
         if (shown.current && fetchPeople.rejected.match(result) && result.payload) {
           const offline = result.payload.status === 0;
@@ -82,6 +78,10 @@ export function PeopleScreen(): React.JSX.Element {
     dispatch(setQuery({ q }));
     load(1);
   }, [dispatch, load, q]);
+  // A save elsewhere (a new person, an entry) marks the list stale; refetch in place.
+  useEffect(() => {
+    if (book.peopleStale) load(1);
+  }, [book.peopleStale, load]);
   useEffect(() => () => inFlight.current?.abort(), []);
 
   const refresh = useCallback(() => {
@@ -90,8 +90,9 @@ export function PeopleScreen(): React.JSX.Element {
   }, [dispatch, load]);
 
   const people = book.people;
+  if (people && balance === 'all' && !q) bookTotals.current = people.totals;
   const rows = people?.rows ?? [];
-  const totals = people?.totals;
+  const totals = bookTotals.current ?? people?.totals;
   const firstLoad = !people && book.peopleStatus !== 'failed';
   const emptyBook = !!people && people.total === 0 && !q && balance === 'all';
   const noMatch = !!people && people.total === 0 && !emptyBook;
@@ -100,145 +101,142 @@ export function PeopleScreen(): React.JSX.Element {
     if (people) markReady('moneybook');
   }, [people]);
   const hasMore = !!people && rows.length < people.total;
-
   const loading = book.peopleStatus === 'loading';
   const loadMore = useCallback(() => {
     if (hasMore && !loading) load((people?.page ?? 1) + 1);
   }, [hasMore, loading, load, people?.page]);
 
+  const open = useCallback((id: string) => nav.push({ name: 'person', id }), [nav]);
   const renderItem = useCallback<ListRenderItem<Person>>(
-    ({ item, index }) => (
-      <PersonRow person={item} today={today} t={t} first={index === 0} last={index === rows.length - 1} />
-    ),
-    [today, t, rows.length]
+    ({ item, index }) => <PersonRow person={item} today={today} t={t} first={index === 0} last={index === rows.length - 1} onOpen={open} />,
+    [today, t, rows.length, open]
   );
 
-  const header = (
-    <View style={styles.header}>
-      {totals && (
-        <Figures>
-          <Figure
-            label={t('moneybook.side.get')}
-            value={rupees(totals.toGet)}
-            caption={t('moneybook.people.count', { count: totals.peopleToGet })}
-            side="get"
-          />
-          <Figure
-            label={t('moneybook.side.give')}
-            value={rupees(totals.toGive)}
-            caption={t('moneybook.people.count', { count: totals.peopleToGive })}
-            side="give"
-          />
-        </Figures>
-      )}
-      {!emptyBook && (
-        <UbSearchInput
-          testID="moneybook-search"
-          value={search}
-          onChange={setSearch}
-          placeholder={t('moneybook.people.search')}
-          clearLabel={t('moneybook.common.close')}
-          trailing={
-            <Pressable
-              testID="moneybook-filters"
-              accessibilityRole="button"
-              hitSlop={10}
-              onPress={() => setFiltersOpen(true)}
-            >
-              <UbText variant="button" tone="accent" style={styles.underline}>
-                {t('moneybook.people.filters')}
-              </UbText>
-            </Pressable>
-          }
-        />
-      )}
-    </View>
+  const chips = useMemo<readonly UbChip<BalanceFilter>[]>(
+    () => [
+      { value: 'all', label: t('app.mb.chip.all', { count: totals?.people ?? 0 }) },
+      { value: 'get', label: t('app.mb.chip.get', { count: totals?.peopleToGet ?? 0 }) },
+      { value: 'give', label: t('app.mb.chip.give', { count: totals?.peopleToGive ?? 0 }) },
+      { value: 'settled', label: t('app.mb.chip.settled') },
+    ],
+    [t, totals]
   );
+
+  // The tiles, search and chips scroll away with the list (only the title and
+  // Sort stay): fixed, they took most of a 720x1280 phone and left two rows.
+  const header =
+    emptyBook || (!totals && firstLoad) ? null : (
+      <View style={[styles.listHeader, { backgroundColor: colours.surface, borderBottomColor: colours.line }]}>
+        {totals ? (
+          <UbTiles
+            testID="moneybook-totals"
+            tiles={[
+              { label: t('moneybook.side.get'), value: rupees(totals.toGet), tone: 'get', sub: t('app.mb.fromPeople', { count: totals.peopleToGet }) },
+              { label: t('moneybook.side.give'), value: rupees(totals.toGive), tone: 'give', sub: t('app.mb.toPeople', { count: totals.peopleToGive }) },
+            ]}
+          />
+        ) : null}
+        <UbSearchInput testID="moneybook-search" value={search} onChange={setSearch} placeholder={t('moneybook.people.search')} clearLabel={t('moneybook.common.close')} />
+        <UbChips testID="moneybook-filters" chips={chips} selected={balance} onSelect={(value) => dispatch(setQuery({ balance: value }))} />
+      </View>
+    );
+
+  const addPerson = (name0?: string) => nav.push({ name: 'addPerson', name0 });
 
   const empty = (() => {
     if (book.peopleStatus === 'failed' && !people)
       return (
         <UbEmptyState
-          variant="error"
-          title={t('moneybook.people.error')}
+          icon="wifi"
+          tone="give"
+          alert
+          title={t('app.common.error')}
+          description={t('app.common.errorBody')}
           action={
-            <UbButton testID="moneybook-retry" onPress={() => load(1)}>
-              {t('moneybook.common.tryAgain')}
+            <UbButton testID="moneybook-retry" fullWidth onPress={() => load(1)}>
+              {t('app.common.tryAgain')}
             </UbButton>
           }
         />
       );
-    if (firstLoad) return <UbSkeleton count={6} label={t('moneybook.common.loading')} />;
+    if (firstLoad) return <UbSkeleton count={6} label={t('app.common.loading')} />;
     if (emptyBook)
       return (
         <UbEmptyState
-          variant="firstUse"
+          testID="empty-firstUse"
+          icon="book"
           title={t('moneybook.people.empty.title')}
           description={t('moneybook.people.empty.body')}
+          action={
+            <UbButton testID="moneybook-add-first" fullWidth onPress={() => addPerson()}>
+              {t('app.mb.addPerson')}
+            </UbButton>
+          }
         />
       );
     if (noMatch)
-      return (
+      return q ? (
         <UbEmptyState
-          variant="filtered"
-          title={t('moneybook.people.noMatch.title')}
-          description={q ? t('moneybook.people.noMatch.body', { name: q }) : undefined}
+          testID="empty-filtered"
+          icon="users"
+          tone="muted"
+          title={t('app.mb.noMatch.title', { name: q })}
+          description={t('app.mb.noMatch.body')}
+          action={
+            <UbButton fullWidth onPress={() => addPerson(q)}>
+              {t('app.mb.add', { name: q })}
+            </UbButton>
+          }
         />
+      ) : (
+        <UbEmptyState testID="empty-filtered" icon="users" tone="muted" title={t('app.mb.noMatch.filtered')} description={t('app.mb.noMatch.filteredBody')} />
       );
     return undefined;
   })();
 
   return (
-    <UbScreen testID="screen-moneybook" title={t('moneybook.people.title')}>
+    <UbScreen
+      testID="screen-moneybook"
+      title={t('app.mb.title')}
+      action={emptyBook ? undefined : { label: t('app.mb.sort'), onPress: () => setSortOpen(true), testID: 'moneybook-sort' }}
+      seamless={!!header}
+      footer={<MoneyBookTabs />}
+      overlay={emptyBook || firstLoad ? null : <UbFab testID="moneybook-add" label={t('app.mb.addPerson')} aboveTabs onPress={() => addPerson()} />}
+    >
       <FlatList
+        // Android's over-scroll bounce could be left unfinished by a fast fling
+        // and a pull, and the list then took every tap as "stop scrolling" until
+        // the next swipe: rows and chips did not respond (journey, emulator).
+        overScrollMode="never"
         testID="moneybook-list"
         data={rows}
         keyExtractor={(person) => person.id}
         renderItem={renderItem}
-        ListHeaderComponent={header}
+        ListHeaderComponent={header ?? undefined}
         ListEmptyComponent={empty}
-        // Native, not the web's "Show more": the next page loads as the list nears its end.
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
-        ListFooterComponent={
-          hasMore ? <ActivityIndicator testID="moneybook-loading-more" style={styles.more} color={colours.primary500} /> : undefined
-        }
-        contentContainerStyle={styles.content}
+        ListFooterComponent={hasMore ? <ActivityIndicator testID="moneybook-loading-more" style={styles.more} color={BRAND.teal} /> : <View style={styles.fabRoom} />}
+        contentContainerStyle={[styles.content, !rows.length && styles.fill]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        refreshControl={
-          <RefreshControl refreshing={book.refreshing} onRefresh={refresh} tintColor={colours.primary500} colors={[colours.primary500]} />
-        }
+        refreshControl={<RefreshControl refreshing={book.refreshing} onRefresh={refresh} tintColor={BRAND.teal} colors={[BRAND.teal]} />}
         initialNumToRender={12}
         windowSize={7}
-        removeClippedSubviews
+        // Not `removeClippedSubviews`: with the sideways chips in the list's header, the
+        // journey left the rows deaf to taps until the screen was rebuilt (emulator).
       />
-      <UbActionSheet
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        title={t('moneybook.people.filters')}
-        closeLabel={t('moneybook.common.close')}
-      >
-        <UbText variant="label" tone="tertiary" style={styles.sheetLabel}>
-          {t('moneybook.people.show.label')}
-        </UbText>
-        {BALANCES.map((value) => (
-          <UbSheetOption
-            key={value}
-            label={t(`moneybook.people.show.${value}`)}
-            selected={balance === value}
-            onPress={() => dispatch(setQuery({ balance: value }))}
-          />
-        ))}
-        <UbText variant="label" tone="tertiary" style={styles.sheetLabel}>
-          {t('moneybook.people.sort.label')}
-        </UbText>
+      <UbActionSheet open={sortOpen} onClose={() => setSortOpen(false)} title={t('app.mb.sortBy')} closeLabel={t('moneybook.common.close')}>
         {SORTS.map((value) => (
           <UbSheetOption
             key={value}
-            label={t(`moneybook.people.sort.${value}`)}
+            testID={`sort-${value}`}
+            label={t(`app.mb.sort.${value}`)}
             selected={sort === value}
-            onPress={() => dispatch(setQuery({ sort: value }))}
+            onPress={() => {
+              dispatch(setQuery({ sort: value }));
+              setSortOpen(false);
+            }}
           />
         ))}
       </UbActionSheet>
@@ -247,9 +245,11 @@ export function PeopleScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: space[4], paddingBottom: space[8] },
-  header: { gap: space[3], paddingBottom: space[3] },
-  underline: { textDecorationLine: 'underline' },
-  more: { marginVertical: space[4] },
-  sheetLabel: { paddingHorizontal: space[4], paddingTop: space[3] },
+  content: { paddingHorizontal: 16 },
+  // Bleeds to the screen's edges so it reads as the rest of the white header.
+  listHeader: { marginHorizontal: -16, marginBottom: 12, paddingHorizontal: 16, paddingBottom: 12, gap: 12, borderBottomWidth: 1 },
+  fill: { flexGrow: 1 },
+  more: { marginVertical: 16 },
+  // Room under the last row so the floating button never covers it.
+  fabRoom: { height: 88 },
 });

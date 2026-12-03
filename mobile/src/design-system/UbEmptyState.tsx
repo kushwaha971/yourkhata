@@ -1,43 +1,37 @@
 import { memo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { radius, space, useColours, type ColourName } from '../theme';
+import { toneBg, toneInk, useColours, type Tone } from '../theme';
 
+import { UbIcon, type IconName } from './UbIcon';
 import { UbText } from './UbText';
 
 /**
- * The web's `UbEmptyState` and its three meanings, which must never look
- * alike: `firstUse` (nothing yet — an invitation), `filtered` (something
- * exists, the search hid it), `error` (we failed — announced as an alert).
+ * The canvas's empty state, centred in the screen: a 112 pt tinted disc with
+ * a 52 pt icon, a 20 pt title, the 15 pt body, then the first thing to do as
+ * the screen's saffron button. `tone` tints the disc: teal for "nothing yet",
+ * muted for "nothing matched", red for "we failed" (announced as an alert).
  */
-export type UbEmptyStateVariant = 'firstUse' | 'filtered' | 'error';
-
-const PANEL: Readonly<Record<UbEmptyStateVariant, { bg: ColourName; border: ColourName }>> = {
-  firstUse: { bg: 'surfaceCard', border: 'borderHairline' },
-  filtered: { bg: 'surfaceCard', border: 'borderHairline' },
-  error: { bg: 'errorDim', border: 'error' },
-};
-
 function UbEmptyStateBase({
-  variant,
+  icon,
+  tone = 'teal',
   title,
   description,
   action,
+  alert,
   testID,
-}: Readonly<{ variant: UbEmptyStateVariant; title: string; description?: string; action?: ReactNode; testID?: string }>) {
+}: Readonly<{ icon: IconName; tone?: Tone; title: string; description?: string; action?: ReactNode; alert?: boolean; testID?: string }>) {
   const colours = useColours();
-  const panel = PANEL[variant];
   return (
-    <View
-      testID={testID ?? `empty-${variant}`}
-      accessibilityRole={variant === 'error' ? 'alert' : undefined}
-      style={[styles.panel, { backgroundColor: colours[panel.bg], borderColor: colours[panel.border] }]}
-    >
-      <UbText variant="rowTitle" align="center" accessibilityRole="header">
+    <View testID={testID} accessibilityRole={alert ? 'alert' : undefined} style={styles.wrap}>
+      <View style={[styles.disc, { backgroundColor: toneBg(colours, tone) }]}>
+        <UbIcon name={icon} size={52} strokeWidth={1.6} color={toneInk(colours, tone)} />
+      </View>
+      <UbText variant="emptyTitle" align="center" accessibilityRole="header" style={styles.title}>
         {title}
       </UbText>
       {description ? (
-        <UbText variant="bodySm" tone="secondary" align="center">
+        <UbText variant="body" tone="muted" align="center">
           {description}
         </UbText>
       ) : null}
@@ -47,15 +41,10 @@ function UbEmptyStateBase({
 }
 
 const styles = StyleSheet.create({
-  panel: {
-    alignItems: 'center',
-    gap: space[2],
-    paddingHorizontal: space[4],
-    paddingVertical: space[6],
-    borderRadius: radius.lg,
-    borderWidth: 1,
-  },
-  action: { marginTop: space[2] },
+  wrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 40, paddingBottom: 40 },
+  disc: { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center' },
+  title: { marginTop: 4 },
+  action: { marginTop: 6, alignSelf: 'stretch' },
 });
 
 export const UbEmptyState = memo(UbEmptyStateBase);

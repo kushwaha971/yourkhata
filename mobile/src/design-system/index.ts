@@ -1,14 +1,21 @@
-/** The app's design system — the web's `src/design-system` rebuilt on React Native primitives. */
+/** The app's design system — the mobile design canvas's components, on React Native primitives. */
 export { UbActionSheet, UbSheetOption } from './UbActionSheet';
 export { UbAvatar } from './UbAvatar';
 export { UbButton, type UbButtonVariant } from './UbButton';
+export { UbChips, type UbChip } from './UbChips';
 export { UbEmptyState } from './UbEmptyState';
 export { UbFab } from './UbFab';
 export { UbField } from './UbField';
+export { UbIcon, type IconName } from './UbIcon';
+export { UbListRow } from './UbListRow';
 export { UbOtpInput } from './UbOtpInput';
-export { UbScreen } from './UbScreen';
+export { UbFormTitle, UbScreen } from './UbScreen';
 export { UbSearchInput } from './UbSearchInput';
 export { UbSkeleton } from './UbSkeleton';
 export { UbSnackbar } from './UbSnackbar';
 export { UbStatusBanner } from './UbStatusBanner';
+export { UbTabBar, type UbTab } from './UbTabBar';
 export { UbText, type UbTextTone } from './UbText';
+export { UbTiles, type UbTile } from './UbTiles';
+export { UbHeroHeader } from './UbHeroHeader';
+export { UbFormBody } from './UbFormBody';

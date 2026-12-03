@@ -18,6 +18,12 @@
 		2E8C2EF8AA2C43049FDF6472 /* PlusJakartaSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9BAE385E26B6447D9633C587 /* PlusJakartaSans-Regular.ttf */; };
 		1B1F2D72C177425791B24E60 /* PlusJakartaSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8CB3F32EC7994EDE848EBD9F /* PlusJakartaSans-SemiBold.ttf */; };
 		E3747E42A6E14F49A6FEEE36 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = EFDBC378DFDC4275B60769F2 /* OFL.txt */; };
+		A21E7E5A62A24882833A7805 /* Mukta-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2EE51B7EFCEC4D24B6950539 /* Mukta-Bold.ttf */; };
+		40B74BACB551499B85E94A96 /* Mukta-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 425469D5AFEA423BB1D68AEA /* Mukta-ExtraBold.ttf */; };
+		118B7EB1704E4E0AB3A24D04 /* Mukta-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1802B844E4C2432AAA31F742 /* Mukta-Medium.ttf */; };
+		3BDD5B1DAAD447A686A4879E /* Mukta-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8DEC4DD3828F45A38EC2F05F /* Mukta-Regular.ttf */; };
+		BC256B73D514440B868AD7EA /* Mukta-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 10C69B8ACD4543D98FB3BEF9 /* Mukta-SemiBold.ttf */; };
+		AFD1D2C1810B4A5FA6E8149F /* Mukta-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = FAD7B816E4694878BA53A47F /* Mukta-OFL.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -38,6 +44,12 @@
 		9BAE385E26B6447D9633C587 /* PlusJakartaSans-Regular.ttf */ = {isa = PBXFileReference; name = "PlusJakartaSans-Regular.ttf"; path = "../assets/fonts/PlusJakartaSans-Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 		8CB3F32EC7994EDE848EBD9F /* PlusJakartaSans-SemiBold.ttf */ = {isa = PBXFileReference; name = "PlusJakartaSans-SemiBold.ttf"; path = "../assets/fonts/PlusJakartaSans-SemiBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 		EFDBC378DFDC4275B60769F2 /* OFL.txt */ = {isa = PBXFileReference; name = "OFL.txt"; path = "../assets/fonts/OFL.txt"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		2EE51B7EFCEC4D24B6950539 /* Mukta-Bold.ttf */ = {isa = PBXFileReference; name = "Mukta-Bold.ttf"; path = "../assets/fonts/Mukta-Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		425469D5AFEA423BB1D68AEA /* Mukta-ExtraBold.ttf */ = {isa = PBXFileReference; name = "Mukta-ExtraBold.ttf"; path = "../assets/fonts/Mukta-ExtraBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		1802B844E4C2432AAA31F742 /* Mukta-Medium.ttf */ = {isa = PBXFileReference; name = "Mukta-Medium.ttf"; path = "../assets/fonts/Mukta-Medium.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		8DEC4DD3828F45A38EC2F05F /* Mukta-Regular.ttf */ = {isa = PBXFileReference; name = "Mukta-Regular.ttf"; path = "../assets/fonts/Mukta-Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		10C69B8ACD4543D98FB3BEF9 /* Mukta-SemiBold.ttf */ = {isa = PBXFileReference; name = "Mukta-SemiBold.ttf"; path = "../assets/fonts/Mukta-SemiBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		FAD7B816E4694878BA53A47F /* Mukta-OFL.txt */ = {isa = PBXFileReference; name = "Mukta-OFL.txt"; path = "../assets/fonts/Mukta-OFL.txt"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -122,6 +134,12 @@
 				9BAE385E26B6447D9633C587 /* PlusJakartaSans-Regular.ttf */,
 				8CB3F32EC7994EDE848EBD9F /* PlusJakartaSans-SemiBold.ttf */,
 				EFDBC378DFDC4275B60769F2 /* OFL.txt */,
+				2EE51B7EFCEC4D24B6950539 /* Mukta-Bold.ttf */,
+				425469D5AFEA423BB1D68AEA /* Mukta-ExtraBold.ttf */,
+				1802B844E4C2432AAA31F742 /* Mukta-Medium.ttf */,
+				8DEC4DD3828F45A38EC2F05F /* Mukta-Regular.ttf */,
+				10C69B8ACD4543D98FB3BEF9 /* Mukta-SemiBold.ttf */,
+				FAD7B816E4694878BA53A47F /* Mukta-OFL.txt */,
 			);
 			name = Resources;
 			sourceTree = "<group>";
@@ -195,6 +213,12 @@
 				2E8C2EF8AA2C43049FDF6472 /* PlusJakartaSans-Regular.ttf in Resources */,
 				1B1F2D72C177425791B24E60 /* PlusJakartaSans-SemiBold.ttf in Resources */,
 				E3747E42A6E14F49A6FEEE36 /* OFL.txt in Resources */,
+				A21E7E5A62A24882833A7805 /* Mukta-Bold.ttf in Resources */,
+				40B74BACB551499B85E94A96 /* Mukta-ExtraBold.ttf in Resources */,
+				118B7EB1704E4E0AB3A24D04 /* Mukta-Medium.ttf in Resources */,
+				3BDD5B1DAAD447A686A4879E /* Mukta-Regular.ttf in Resources */,
+				BC256B73D514440B868AD7EA /* Mukta-SemiBold.ttf in Resources */,
+				AFD1D2C1810B4A5FA6E8149F /* Mukta-OFL.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

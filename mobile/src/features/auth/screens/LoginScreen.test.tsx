@@ -111,6 +111,20 @@ describe('LoginScreen', () => {
     expect(bar).toHaveTextContent('No signal — showing saved data');
   });
 
+  /** Edge case E3 on the emulator: the busy state reached the button a render late, and two taps sent two codes. */
+  it('sends one code for a double tap on Send code', async () => {
+    server();
+    await renderApp();
+    await fireEvent.changeText(await screen.findByTestId('login-mobile'), '9876543210');
+    const send = screen.getByTestId('login-send');
+    await act(async () => {
+      fireEvent.press(send);
+      fireEvent.press(send);
+    });
+    await screen.findByText('Enter the code');
+    expect(calls.filter((c) => c.url === '/auth/otp/request')).toHaveLength(1);
+  });
+
   it('goes back to the number with Change number', async () => {
     server();
     await renderApp();

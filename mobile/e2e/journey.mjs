@@ -21,7 +21,13 @@ const size = /--size=(\d+x\d+)/.exec(process.argv.join(' '))?.[1];
 const tag = size ?? 'default';
 const snap = (name) => SHOTS && shot(`${tag}-${name}`);
 
-if (size) shell(`wm size ${size}`);
+// A real 720x1280 phone is 360x640 points (density 320). Changing only the
+// size kept the emulator's density and drew a 274x487-point phone no one owns.
+const DENSITY = { '720x1280': 320 };
+if (size) {
+  shell(`wm size ${size}`);
+  if (DENSITY[size]) shell(`wm density ${DENSITY[size]}`);
+}
 const { w: W } = screenSize();
 
 const people = (rows) => rows.filter((n) => n.id === 'moneybook-person-row');
@@ -181,7 +187,7 @@ for (const row of people(r.nodes).filter((n) => n.y2 - n.y1 >= fullHeight - 4)) 
   rowsChecked++;
   if (!inside.some((n) => n.text === want)) rowsWrong.push(`${name}: want ${want}`);
 }
-check(`each visible row's amount is the API's (${rowsChecked} rows read back)`, rowsChecked >= 4 && rowsWrong.length === 0, rowsWrong.join('; '));
+check(`each visible row's amount is the API's (${rowsChecked} rows read back)`, rowsChecked >= 2 && rowsWrong.length === 0, rowsWrong.join('; '));
 
 // Search: one request for one settled query (§6), and the server filters.
 markLog();
@@ -202,29 +208,35 @@ check(
 );
 snap('07-search');
 key67(10);
-shell('input keyevent 111'); // close the keyboard (Escape)
+// Close the keyboard with Back: Escape left it up on a 360x640 phone and later flings typed into search.
+if (keyboardShown()) key(4);
 await sleep(800);
 
-// Filters: the bottom sheet, To give — asserted on the NETWORK (PTY-02's lesson).
+// Filters: the canvas's chips, To give — asserted on the NETWORK (PTY-02's lesson).
 markLog();
-tap(byId('moneybook-filters', dump()));
+tap(byId('moneybook-filters-give', dump()));
+await sleep(1500);
+check('the To give chip asks the server for balance=give', requestsSince().some((q) => q.path.includes('balance=give')));
+r = await waitFor((n) => people(n).length > 0, { timeout: 8000 });
+// Only inside the rows: the To get / To give tiles above the list keep the whole book's totals.
+const rowWords = people(r.nodes).flatMap((row) => r.nodes.filter((n) => n.y1 >= row.y1 && n.y2 <= row.y2 && (n.text === 'To get' || n.text === 'To give')).map((n) => n.text));
+check('every row left is To give', rowWords.length > 0 && rowWords.every((t) => t === 'To give'), rowWords.join(','));
+snap('08-filtered');
+// Sort is the title's button and opens the sheet.
+markLog();
+tap(byId('moneybook-sort', dump()));
 r = await waitId('action-sheet', 5000);
-check('Filters opens the bottom sheet', !!r.hit);
-snap('08-filters');
-const giveOption = r.nodes.filter((n) => n.text === 'To give').pop();
-tap(giveOption);
-await sleep(1200);
-check('choosing To give asks the server for balance=give', requestsSince().some((q) => q.path.includes('balance=give')));
-back();
-r = await waitFor((n) => !byId('action-sheet', n) && people(n).length > 0, { timeout: 8000 });
-const sides = texts(r.nodes).filter((t) => t === 'To get' || t === 'To give');
-check('every row left is To give', sides.length > 0 && sides.filter((t) => t === 'To get').length <= 1, sides.join(','));
-// Back to all.
-tap(byId('moneybook-filters', dump()));
+check('Sort opens the bottom sheet', !!r.hit);
+snap('08b-sort');
+tap(byId('sort-name', r.nodes));
+await sleep(1500);
+check('choosing Name asks the server for sort=name', requestsSince().some((q) => q.path.includes('sort=name')));
+// Back to all, by last entry.
+tap(byId('moneybook-filters-all', dump()));
+tap(byId('moneybook-sort', dump()));
 await waitId('action-sheet', 5000);
-tap(dump().find((n) => n.text === 'All active'));
-back();
-await sleep(1000);
+tap(byId('sort-last_entry', dump()));
+await sleep(1500);
 
 // Paging: scroll to the end and the next page is asked for, once.
 markLog();
@@ -242,17 +254,80 @@ snap('09-end-of-list');
 
 // Pull to refresh asks again.
 // Fling back up until the totals header is on screen: a pull mid-list just scrolls.
-for (let i = 0; i < 12 && !byId('moneybook-totals', dump()); i++) swipe(W / 2, 400, W / 2, 1600, 150);
+// The header is fixed above the list now, so fling the LIST back to its top, then pull from the list's top.
+for (let i = 0; i < 8; i++) swipe(W / 2, 1000 * (W / 1080), W / 2, 2000 * (W / 1080), 120);
 markLog();
-swipe(W / 2, 500, W / 2, 1700, 600);
+swipe(W / 2, 900 * (W / 1080), W / 2, 1900 * (W / 1080), 600);
 await sleep(2000);
 check('pull to refresh asks the server again', requestsSince().some((q) => q.path.includes('/moneybook/people') && q.path.includes('page=1')));
+
+// ── A person: open, write You got ₹500 on the canvas's number pad, read it back ─
+const target = (await http('GET', '/moneybook/people?page=1&page_size=25&sort=last_entry', { token: seedToken })).json.data[0];
+// Let the refresh above finish: a press while the list re-renders is dropped, as it would be for a person.
+await sleep(2500);
+for (let i = 0; i < 3; i++) {
+  // The flings and the pull above leave the list settling: tap only once the
+  // row is where two reads in a row say it is, or the tap lands on a stale spot.
+  let at = null;
+  for (let j = 0; j < 10; j++) {
+    const now = byText(target.name, dump());
+    if (now && at && now.y1 === at.y1) break;
+    at = now;
+    await sleep(500);
+  }
+  r = { hit: at };
+  tap(r.hit);
+  r = await waitId('screen-person', 5000);
+  if (r.hit) break;
+}
+check('a row opens the person\'s page', !!r.hit);
+check('the person\'s page shows the API\'s balance', texts(r.nodes).includes(rupees(target.balance)), rupees(target.balance));
+snap('10-person');
+fits('person');
+tap(byId('person-got', r.nodes));
+r = await waitId('screen-entry', 5000);
+for (const k of ['5', '0', '0']) tap(byId(`key-${k}`, r.nodes));
+await sleep(500);
+check('the pad typed ₹500', (byId('entry-amount', dump())?.text ?? '') === '₹500', byId('entry-amount', dump())?.text);
+snap('11-entry');
+fits('entry');
+markLog();
+tap(byId('entry-save', dump()));
+r = await waitId('screen-person', 10000);
+await sleep(800);
+const after = (await http('GET', `/moneybook/people/${target.id}`, { token: seedToken })).json.data;
+check('saving posted one entry', requestsSince().filter((q) => q.path.includes('/entries') && q.method === 'POST').length === 1);
+check('the server\'s balance moved by ₹500', Math.abs(Number(after.balance) - (Number(target.balance) - 500)) < 0.001, `${target.balance} → ${after.balance}`);
+check('the page shows the new balance', texts(dump()).includes(rupees(after.balance)), rupees(after.balance));
+snap('12-saved');
+back();
+await waitId('screen-moneybook', 8000);
+
+// ── Add person, then every tab ──────────────────────────────────────────────
+tap(byId('moneybook-add', dump()));
+r = await waitId('add-name', 5000);
+type('Kishan Lal');
+markLog();
+tap(byId('add-save', dump()));
+r = await waitId('screen-person', 10000);
+check('Add person saves and opens the new person', !!r.hit && texts(r.nodes).includes('Kishan Lal'));
+back();
+for (const [tab, screen] of [['reminders', 'screen-reminders'], ['report', 'screen-report'], ['oldDues', 'screen-old-dues'], ['more', 'screen-more'], ['people', 'screen-moneybook']]) {
+  tap(byId(`tab-${tab}`, dump()));
+  r = await waitId(screen, 8000);
+  check(`the ${tab} tab opens`, !!r.hit);
+  snap(`13-${tab}`);
+  fits(tab);
+}
 
 // ── Health ──────────────────────────────────────────────────────────────────
 const errors = jsErrors();
 check('no JS error or crash in logcat for the whole journey', errors.length === 0, errors.slice(0, 3).join(' | '));
 
-if (size) shell('wm size reset');
+if (size) {
+  shell('wm size reset');
+  shell('wm density reset');
+}
 finish(`mobile journey (${tag})`);
 
 /** Clear a text box: move to the end and delete N characters. */

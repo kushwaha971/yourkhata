@@ -6,10 +6,10 @@ import { otpCleared, selectAuth } from '../features/auth/redux/authSlice';
 import { bootstrapSession, signOut } from '../features/auth/redux/authThunks';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { entryDestination, type EntryDestination } from '../features/auth/view-model/entryRoute';
-import { PeopleScreen } from '../features/moneybook/screens/PeopleScreen';
+import { MoneyBookApp } from '../features/moneybook/MoneyBookApp';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { space, useColours } from '../theme';
+import { BRAND, space, useColours } from '../theme';
 
 /**
  * Which screen is on, decided from the session — the web's route guard
@@ -24,6 +24,7 @@ import { space, useColours } from '../theme';
 export function RootNavigator(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const { status, session, otp } = useAppSelector(selectAuth);
+  const locale = useAppSelector((state) => state.app.locale);
   // Decided once per sign-in, as the web decides it once at the login redirect.
   const [destination, setDestination] = useState<EntryDestination | null>(null);
 
@@ -56,14 +57,17 @@ export function RootNavigator(): React.JSX.Element {
         onSignOut={() => dispatch(signOut())}
       />
     );
-  return <PeopleScreen />;
+  // Remounted when the language changes: Android keeps a Text's measured width
+  // across a font change, so words already on screen in English stayed that
+  // wide in Hindi and were cut ("देने हैं" drawn as "देने"), seen on the emulator.
+  return <MoneyBookApp key={locale} />;
 }
 
 function Splash() {
   const colours = useColours();
   return (
     <View testID="screen-splash" style={[styles.centre, { backgroundColor: colours.canvas }]}>
-      <ActivityIndicator color={colours.primary500} size="large" />
+      <ActivityIndicator color={BRAND.teal} size="large" />
     </View>
   );
 }
@@ -71,13 +75,15 @@ function Splash() {
 function BootFailed({ onRetry }: Readonly<{ onRetry: () => void }>) {
   const { t } = useTranslation();
   return (
-    <UbScreen testID="screen-boot-failed">
+    <UbScreen testID="screen-boot-failed" kind="form">
       <View style={styles.pad}>
         <UbEmptyState
-          variant="error"
+          icon="wifi"
+          tone="give"
+          alert
           title={t('app.boot.error.title')}
           description={t('app.boot.error.body')}
-          action={<UbButton onPress={onRetry}>{t('moneybook.common.tryAgain')}</UbButton>}
+          action={<UbButton fullWidth onPress={onRetry}>{t('app.common.tryAgain')}</UbButton>}
         />
       </View>
     </UbScreen>
@@ -97,10 +103,10 @@ function WebOnly({
 }: Readonly<{ path: string; onMoneyBook: () => void; onSignOut: () => void }>) {
   const { t } = useTranslation();
   return (
-    <UbScreen testID="screen-web-only">
+    <UbScreen testID="screen-web-only" kind="form">
       <View style={styles.pad}>
         <UbEmptyState
-          variant="firstUse"
+          icon="globe"
           title={t('app.web.title')}
           description={t('app.web.body')}
           action={
@@ -108,10 +114,10 @@ function WebOnly({
               <UbButton testID="web-only-open" onPress={() => void Linking.openURL(`https://yourkhata.com${path}`)}>
                 {t('app.web.open')}
               </UbButton>
-              <UbButton testID="web-only-moneybook" variant="outlineNeutral" onPress={onMoneyBook}>
+              <UbButton testID="web-only-moneybook" variant="outline" onPress={onMoneyBook}>
                 {t('app.web.moneybook')}
               </UbButton>
-              <UbButton variant="ghost" onPress={onSignOut}>
+              <UbButton variant="text" onPress={onSignOut}>
                 {t('app.signOut')}
               </UbButton>
             </View>

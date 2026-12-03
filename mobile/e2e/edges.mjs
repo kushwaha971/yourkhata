@@ -61,7 +61,7 @@ await waitFor((n) => texts(n).includes('Offline Test'), { timeout: 10000 });
 
 shell('svc wifi disable; svc data disable');
 await sleep(1500);
-swipe(540, 600, 540, 1700, 600);
+swipe(540, 950, 540, 1900, 600);
 let r = await waitId('snackbar', 20000);
 check('E1 no signal: the snackbar says so', !!r.hit && texts(r.nodes).includes('No signal — showing saved data'), texts(r.nodes).join(' | ').slice(0, 200));
 check('E1 …and the list is still on screen', texts(r.nodes).includes('Offline Test'));
@@ -77,7 +77,7 @@ check('E2 the app\'s session is listed as "Android app" on Devices', !!appSessio
 if (appSession) {
   const del = await http('DELETE', `/auth/sessions/${appSession.id}`, { token });
   check('E2 Devices → Sign out answers', del.status < 300, String(del.status));
-  swipe(540, 600, 540, 1700, 600);
+  swipe(540, 950, 540, 1900, 600);
   r = await waitId('login-title', 20000);
   check('E2 the app\'s next request ends the session and shows sign-in', !!r.hit);
   shot('edges-E2-revoked');

@@ -2,10 +2,8 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, ScrollView, TextInput } from 'react-native';
 
-import { space } from '../theme';
-
 /** Room kept above the focused field for its label. */
-const LABEL_ROOM = space[10];
+const LABEL_ROOM = 28;
 
 /**
  * Keeps the field being typed in above the keyboard, with its label, for a

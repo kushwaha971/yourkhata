@@ -1,27 +1,114 @@
 import { useColorScheme } from 'react-native';
 
-import { TOKENS } from './tokens.generated';
-
 /**
- * The theme every component reads. Colours, spacing and radii are the web's
- * own tokens (generated, never typed here); the type scale is the design's
- * CSS as the web's components apply it, measured in px, which React Native
- * takes 1:1 as density-independent points — the same unit a phone browser
- * renders the web in, so a 14 px label is the same size in both.
+ * The theme every component reads, copied from the mobile design canvas
+ * (owner, 3 Dec 2026: the app's design and styling must be the canvas's).
+ * The canvas keeps its colours as one LIGHT and one DARK set in its phone
+ * template (`Phone.dc.html`); these are those sets, key for key, so a screen
+ * here and its artboard there are painted from the same values.
+ *
+ * Brand colours that do not change with the theme (the teal header and
+ * floating button, the saffron main button and its ink) sit outside the two
+ * sets, as they do on the canvas.
  */
+export const LIGHT = {
+  surface: '#ffffff',
+  canvas: '#f6f7f9',
+  ink: '#1b1e24',
+  ink2: '#3d434d',
+  muted: '#5e6470',
+  line: '#e3e5e8',
+  line2: '#eef0f2',
+  fill: '#f1f3f5',
+  strong: '#c9cdd3',
+  ph: '#6b7280',
+  chev: '#7e8794',
+  keys: '#eceef1',
+  get: '#1f7a1f',
+  give: '#b3261e',
+  tealInk: '#0a5c63',
+  warn: '#8a4b00',
+  info: '#2560e0',
+  getBg: '#eef7ee',
+  giveBg: '#fdf0ef',
+  /** The pale red edge of a leaving action (Sign out). */
+  giveLine: '#e9b5b1',
+  tealBg: '#e6f4f5',
+  warnBg: '#fff3df',
+  infoBg: '#eaf0ff',
+  onTone: '#ffffff',
+} as const;
 
-export type Palette = { readonly [K in keyof typeof TOKENS.light]: string };
+export type Palette = { readonly [K in keyof typeof LIGHT]: string };
+
+export const DARK: Palette = {
+  surface: '#1c1f24',
+  canvas: '#121417',
+  ink: '#eef0f3',
+  ink2: '#c9cdd3',
+  muted: '#a3a9b3',
+  line: '#2e333a',
+  line2: '#262a30',
+  fill: '#262a30',
+  strong: '#4a515b',
+  ph: '#8a919b',
+  chev: '#8a919b',
+  keys: '#2a2e34',
+  get: '#6cc46c',
+  give: '#ff8a80',
+  tealInk: '#6fcfd8',
+  warn: '#f0b45a',
+  info: '#8fb0ff',
+  getBg: '#16301a',
+  giveBg: '#3a1b19',
+  giveLine: '#5a2a27',
+  tealBg: '#11333a',
+  warnBg: '#3a2c12',
+  infoBg: '#1b2640',
+  onTone: '#121417',
+};
+
+/** The same in both themes, as on the canvas. */
+export const BRAND = {
+  teal: '#0e7c86',
+  tealHeaderSub: '#c7e7ea',
+  saffron: '#f59e1b',
+  onSaffron: '#1b1e24',
+  white: '#ffffff',
+  snackBg: '#1b1e24',
+  snackAction: '#9dd4d9',
+  scrim: 'rgba(8,10,12,0.48)',
+} as const;
+
 export type ColourName = keyof Palette;
 
-export const space = TOKENS.space;
-export const radius = TOKENS.radius;
+/** A tone names a colour and its tinted background together, as the canvas's C/T pairs do. */
+export type Tone = 'get' | 'give' | 'teal' | 'warn' | 'muted' | 'ink' | 'info';
+export const toneInk = (p: Palette, tone: Tone): string =>
+  ({ get: p.get, give: p.give, teal: p.tealInk, warn: p.warn, muted: p.muted, ink: p.ink, info: p.info })[tone];
+export const toneBg = (p: Palette, tone: Tone): string =>
+  ({ get: p.getBg, give: p.giveBg, teal: p.tealBg, warn: p.warnBg, muted: p.fill, ink: p.fill, info: p.infoBg })[tone];
 
-/**
- * The web's font stack is Plus Jakarta Sans for Latin and Mukta for
- * Devanagari (`--font-sans`). The app bundles both under these names
- * (`assets/fonts`, linked by `react-native.config.js`), and RN picks the
- * weight from the family name on Android, so each weight is its own family.
- */
+/** The canvas's spacing steps, in points. */
+export const space = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 } as const;
+
+/** Corner radius by what it rounds, as the Foundations page lists them. */
+export const radius = {
+  key: 10,
+  otp: 12,
+  search: 12,
+  note: 12,
+  tile: 14,
+  button: 14,
+  field: 14,
+  card: 16,
+  chip: 17,
+  dialog: 20,
+  sheet: 24,
+  pill: 999,
+} as const;
+
+/** Plus Jakarta Sans, each weight its own family (Android picks weight by family). */
 const FAMILY = {
   regular: 'PlusJakartaSans-Regular',
   medium: 'PlusJakartaSans-Medium',
@@ -29,41 +116,68 @@ const FAMILY = {
   bold: 'PlusJakartaSans-Bold',
   extrabold: 'PlusJakartaSans-ExtraBold',
 } as const;
+/**
+ * Mukta for Hindi, as the canvas sets it ('Plus Jakarta Sans', 'Mukta'):
+ * Plus Jakarta Sans has no Devanagari, and when Android draws Hindi with a
+ * fallback font it measures the line with the wrong one and cuts words short
+ * ("देने हैं" drawn as "देने") — found on the emulator, invisible to Jest.
+ */
+const MUKTA = {
+  regular: 'Mukta-Regular',
+  medium: 'Mukta-Medium',
+  semibold: 'Mukta-SemiBold',
+  bold: 'Mukta-Bold',
+  extrabold: 'Mukta-ExtraBold',
+} as const;
 export type Weight = keyof typeof FAMILY;
-export const fontFamily = (weight: Weight): string => FAMILY[weight];
+export type Script = 'latin' | 'deva';
+export const fontFamily = (weight: Weight, script: Script = 'latin'): string => (script === 'deva' ? MUKTA : FAMILY)[weight];
+/** Devanagari's marks above and below the line need more room than Latin. */
+export const LINE_SCALE: Readonly<Record<Script, number>> = { latin: 1, deva: 1.15 };
 
 /**
- * Named text styles, each one a size the design uses for a purpose. A screen
- * picks a variant; it never writes a font size of its own.
+ * Every text style the canvas uses, by name. A screen picks a variant; it
+ * never writes a font size of its own. Values are the canvas's px, which
+ * React Native takes 1:1 as points.
  */
 export const TYPE = {
-  /** Page title (`UbPageHeader` h1 on a phone). */
-  title: { fontSize: 20, lineHeight: 26, weight: 'bold' },
-  /** Auth heading. */
-  heading: { fontSize: 22, lineHeight: 28, weight: 'bold' },
-  /** Figure card's number: 20 px 800. */
-  figure: { fontSize: 20, lineHeight: 24, weight: 'extrabold' },
+  /** Sign-in and form titles. */
+  largeTitle: { fontSize: 28, lineHeight: 34, weight: 'extrabold' },
+  /** A tab's own screen title ("Money Book"). */
+  pageTitle: { fontSize: 26, lineHeight: 32, weight: 'extrabold' },
+  /** A pushed screen's title, beside the back arrow. */
+  screenTitle: { fontSize: 20, lineHeight: 26, weight: 'extrabold' },
+  heroFigure: { fontSize: 26, lineHeight: 32, weight: 'extrabold' },
+  /** A summary tile's figure when there are two tiles; tileFigureSm for three. */
+  tileFigure: { fontSize: 21, lineHeight: 26, weight: 'extrabold' },
+  tileFigureSm: { fontSize: 17, lineHeight: 26, weight: 'extrabold' },
+  amountBig: { fontSize: 44, lineHeight: 52, weight: 'extrabold' },
+  sheetTitle: { fontSize: 19, lineHeight: 25, weight: 'extrabold' },
+  emptyTitle: { fontSize: 20, lineHeight: 26, weight: 'extrabold' },
+  otpDigit: { fontSize: 24, lineHeight: 30, weight: 'bold' },
+  rowTitle: { fontSize: 15, lineHeight: 21, weight: 'semibold' },
   body: { fontSize: 15, lineHeight: 22, weight: 'regular' },
-  /** A list row's name: 14 px 500. */
-  rowTitle: { fontSize: 14, lineHeight: 20, weight: 'medium' },
-  /** A row's amount: 14 px 700. */
-  amount: { fontSize: 14, lineHeight: 17, weight: 'bold' },
-  bodySm: { fontSize: 13, lineHeight: 18, weight: 'regular' },
-  /** `.btn` — 14 px 600 (owner, 1 Nov 2026). */
-  button: { fontSize: 14, lineHeight: 20, weight: 'semibold' },
-  buttonLg: { fontSize: 15, lineHeight: 20, weight: 'semibold' },
-  /** A row's caption: 12.5 px. */
-  caption: { fontSize: 12.5, lineHeight: 17, weight: 'regular' },
-  /** Figure card's label: 12 px 600. */
-  label: { fontSize: 12, lineHeight: 16, weight: 'semibold' },
-  small: { fontSize: 12, lineHeight: 15, weight: 'regular' },
+  input: { fontSize: 16, lineHeight: 22, weight: 'regular' },
+  inputValue: { fontSize: 16, lineHeight: 22, weight: 'semibold' },
+  button: { fontSize: 16, lineHeight: 20, weight: 'bold' },
+  textButton: { fontSize: 15, lineHeight: 20, weight: 'semibold' },
+  fieldLabel: { fontSize: 14, lineHeight: 20, weight: 'semibold' },
+  chip: { fontSize: 14, lineHeight: 18, weight: 'semibold' },
+  action: { fontSize: 14, lineHeight: 18, weight: 'bold' },
+  snack: { fontSize: 14, lineHeight: 20, weight: 'regular' },
+  caption: { fontSize: 13, lineHeight: 18, weight: 'regular' },
+  sectionHead: { fontSize: 13, lineHeight: 18, weight: 'bold' },
+  amount: { fontSize: 15, lineHeight: 20, weight: 'extrabold' },
+  amountWord: { fontSize: 12, lineHeight: 16, weight: 'semibold' },
+  tileLabel: { fontSize: 12, lineHeight: 16, weight: 'semibold' },
+  badge: { fontSize: 12, lineHeight: 16, weight: 'bold' },
+  small: { fontSize: 12, lineHeight: 16, weight: 'regular' },
+  tab: { fontSize: 11, lineHeight: 13, weight: 'semibold' },
+  tabActive: { fontSize: 11, lineHeight: 13, weight: 'bold' },
 } as const satisfies Record<string, { fontSize: number; lineHeight: number; weight: Weight }>;
 export type TypeVariant = keyof typeof TYPE;
 
-/** Minimum touch target (WCAG 2.5.5 / Android 48 dp; the web's `min-h-11` is 44). */
+/** Minimum touch target; the money buttons are 54. */
 export const TOUCH_TARGET = 44;
 
-export const useColours = (): Palette => {
-  const scheme = useColorScheme();
-  return scheme === 'dark' ? TOKENS.dark : TOKENS.light;
-};
+export const useColours = (): Palette => (useColorScheme() === 'dark' ? DARK : LIGHT);

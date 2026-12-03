@@ -80,6 +80,11 @@
 		<string>PlusJakartaSans-Medium.ttf</string>
 		<string>PlusJakartaSans-Regular.ttf</string>
 		<string>PlusJakartaSans-SemiBold.ttf</string>
+		<string>Mukta-Bold.ttf</string>
+		<string>Mukta-ExtraBold.ttf</string>
+		<string>Mukta-Medium.ttf</string>
+		<string>Mukta-Regular.ttf</string>
+		<string>Mukta-SemiBold.ttf</string>
 	</array>
 </dict>
 </plist>

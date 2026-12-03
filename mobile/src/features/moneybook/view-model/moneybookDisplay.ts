@@ -55,3 +55,36 @@ export const lastEntryLine = (person: Person, today: string, t: TranslateFn): st
   const day = dayLabel(person.lastEntryDate, today, t);
   return person.lastEntryNote ? `${day} · ${person.lastEntryNote}` : day;
 };
+
+const IST_MS = 330 * 60_000;
+
+/** "2:40 pm" — the time an entry was written, in India's time whatever the phone's zone. */
+export const timeOfDay = (isoDateTime: string): string => {
+  const at = new Date(Date.parse(isoDateTime) + IST_MS);
+  const h = at.getUTCHours();
+  const m = String(at.getUTCMinutes()).padStart(2, '0');
+  return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
+};
+
+/** "Nov 2026" for a `YYYY-MM-DD`. */
+export const monthLabel = (iso: string): string => {
+  const [y, m] = iso.split('-').map(Number);
+  return `${MONTHS[(m ?? 1) - 1]} ${y}`;
+};
+
+/** Entries grouped under their day, newest day first, keeping each day's order. */
+export const byDay = <T extends { entryDate: string }>(rows: readonly T[]): { day: string; rows: T[] }[] => {
+  const groups: { day: string; rows: T[] }[] = [];
+  for (const row of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last.day === row.entryDate) last.rows.push(row);
+    else groups.push({ day: row.entryDate, rows: [row] });
+  }
+  return groups;
+};
+
+/** The person's balance after adding `amount` on `kind`'s side: gave raises what they owe you. */
+export const balanceAfter = (balance: string, kind: 'gave' | 'got', amount: string): string => {
+  const paise = Math.round(Number(balance) * 100) + (kind === 'gave' ? 1 : -1) * Math.round(Number(amount || '0') * 100);
+  return (paise / 100).toFixed(2);
+};

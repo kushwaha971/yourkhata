@@ -1,37 +1,47 @@
 import { memo } from 'react';
 import { Text, type TextProps } from 'react-native';
 
-import { fontFamily, TYPE, useColours, type ColourName, type TypeVariant } from '../theme';
+import { useFont } from '../i18n/useFont';
+import { BRAND, TYPE, useColours, type Palette, type TypeVariant, type Weight } from '../theme';
 
 /**
- * Every word on screen goes through this, as the web's `UbText` does: a
- * named variant for the size and a named tone for the ink, so no screen
- * writes a font size or a hex value of its own.
+ * Every word on screen goes through this: a named variant for the size (the
+ * canvas's text styles) and a named tone for the ink, so no screen writes a
+ * font size or a hex value of its own.
  *
- * `tabular` is the web's `ds-num` — figures in a column line up digit for
- * digit, which is what lets a merchant compare two amounts at a glance.
+ * `tabular` lines figures up digit for digit, so two amounts compare at a glance.
  */
 export type UbTextTone =
-  | 'primary'
-  | 'secondary'
-  | 'tertiary'
-  | 'accent'
-  | 'inverse'
+  | 'ink'
+  | 'ink2'
+  | 'muted'
+  | 'ph'
   | 'get'
   | 'give'
-  | 'error'
-  | 'onCta';
+  | 'teal'
+  | 'warn'
+  | 'info'
+  | 'onTone'
+  | 'onSaffron'
+  | 'white'
+  | 'tealSub'
+  | 'snackAction';
 
-const TONE: Readonly<Record<UbTextTone, ColourName>> = {
-  primary: 'textPrimary',
-  secondary: 'textSecondary',
-  tertiary: 'textTertiary',
-  accent: 'textAccent',
-  inverse: 'textInverse',
-  get: 'amountGet',
-  give: 'amountGive',
-  error: 'formError',
-  onCta: 'ctaForeground',
+const ink = (p: Palette, tone: UbTextTone): string => {
+  switch (tone) {
+    case 'teal':
+      return p.tealInk;
+    case 'onSaffron':
+      return BRAND.onSaffron;
+    case 'white':
+      return BRAND.white;
+    case 'tealSub':
+      return BRAND.tealHeaderSub;
+    case 'snackAction':
+      return BRAND.snackAction;
+    default:
+      return p[tone];
+  }
 };
 
 export interface UbTextProps extends TextProps {
@@ -39,29 +49,24 @@ export interface UbTextProps extends TextProps {
   readonly tone?: UbTextTone;
   readonly tabular?: boolean;
   readonly align?: 'left' | 'center' | 'right';
+  /** Overrides the variant's weight (e.g. bold initials in a row-title size). */
+  readonly weight?: Weight;
 }
 
-function UbTextBase({
-  variant = 'body',
-  tone = 'primary',
-  tabular,
-  align,
-  style,
-  ...rest
-}: Readonly<UbTextProps>) {
+function UbTextBase({ variant = 'body', tone = 'ink', tabular, align, weight, style, ...rest }: Readonly<UbTextProps>) {
   const colours = useColours();
   const type = TYPE[variant];
+  const { font, lineScale } = useFont();
   return (
     <Text
+      // The canvas's "largest text" preview is ×1.3; allow a little more, never unbounded.
       maxFontSizeMultiplier={1.6}
+      // Android's default breaker wrapped Devanagari a few points early and hid
+      // the rest of the line ("देने हैं" drawn as "देने"); `simple` measures it right.
+      textBreakStrategy="simple"
       {...rest}
       style={[
-        {
-          fontFamily: fontFamily(type.weight),
-          fontSize: type.fontSize,
-          lineHeight: type.lineHeight,
-          color: colours[TONE[tone]],
-        },
+        { fontFamily: font(weight ?? type.weight), fontSize: type.fontSize, lineHeight: Math.round(type.lineHeight * lineScale), color: ink(colours, tone) },
         tabular && { fontVariant: ['tabular-nums'] },
         align && { textAlign: align },
         style,

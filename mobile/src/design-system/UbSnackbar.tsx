@@ -4,17 +4,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { snackbarDismissed } from '../store/snackbarSlice';
-import { radius, space, useColours } from '../theme';
+import { BRAND } from '../theme';
 
 import { UbText } from './UbText';
 
 const SHOW_MS = 4000;
+/** Above a tab bar (56 pt + its padding), never over it. */
+const ABOVE_TABS = 96;
 
-/** Mounted once in `App`; shows the latest `snackbarShown` for four seconds, or until tapped. */
+/** Mounted once in `App`: the canvas's dark snackbar, 14 corners, for four seconds or until tapped. */
 function UbSnackbarBase() {
   const snackbar = useAppSelector((state) => state.snackbar);
   const dispatch = useAppDispatch();
-  const colours = useColours();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -30,9 +31,9 @@ function UbSnackbarBase() {
       accessibilityRole="alert"
       accessibilityLiveRegion="assertive"
       onPress={() => dispatch(snackbarDismissed())}
-      style={[styles.bar, { bottom: insets.bottom + space[20], backgroundColor: colours.surfaceNav }]}
+      style={[styles.bar, { bottom: insets.bottom + ABOVE_TABS }]}
     >
-      <UbText variant="bodySm" tone="inverse">
+      <UbText variant="snack" tone="white" style={styles.text}>
         {snackbar.message}
       </UbText>
     </Pressable>
@@ -42,12 +43,22 @@ function UbSnackbarBase() {
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    left: space[4],
-    right: space[4],
-    padding: space[4],
-    borderRadius: radius.md,
+    left: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    backgroundColor: BRAND.snackBg,
     elevation: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
   },
+  text: { flex: 1 },
 });
 
 export const UbSnackbar = memo(UbSnackbarBase);

@@ -1,0 +1,72 @@
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { UbActionSheet, UbButton, UbListRow, UbScreen, UbSheetOption, UbText } from '../../../design-system';
+import { useTranslation } from '../../../i18n/useTranslation';
+import { localeChanged } from '../../../store/appSlice';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+import { signOut } from '../../auth/redux/authThunks';
+import { selectAuth } from '../../auth/redux/authSlice';
+import { formatMobile } from '../../auth/view-model/authDisplay';
+import { MoneyBookTabs } from '../components/MoneyBookTabs';
+
+/**
+ * More, as the canvas draws it: who is signed in, the app's language
+ * (English · हिंदी), and Sign out in red at the bottom of the list.
+ */
+export function MoreScreen(): React.JSX.Element {
+  const { t } = useTranslation();
+  const dispatch = useAppDispatch();
+  const { session } = useAppSelector(selectAuth);
+  const [leaving, setLeaving] = useState(false);
+  const locale = useAppSelector((state) => state.app.locale);
+  const [picking, setPicking] = useState(false);
+  const mobile = session?.mobile ? formatMobile(session.mobile) : '';
+  const who = session?.name || mobile;
+
+  return (
+    <UbScreen testID="screen-more" title={t('app.more.title')} footer={<MoneyBookTabs />}>
+      <ScrollView contentContainerStyle={styles.list}>
+        <View>
+          <UbListRow title={who} sub={session?.name ? mobile : undefined} avatar={session?.name ? who : undefined} icon={session?.name ? undefined : 'users'} tone="teal" first last />
+        </View>
+        <View>
+          <UbListRow
+            testID="more-language"
+            title={t('app.more.language')}
+            sub={locale === 'hi' ? 'हिंदी' : 'English'}
+            icon="globe"
+            first
+            last
+            chevron
+            onPress={() => setPicking(true)}
+          />
+        </View>
+        <UbButton testID="more-sign-out" variant="outlineGive" fullWidth busy={leaving} onPress={() => { setLeaving(true); void dispatch(signOut()); }}>
+          {t('app.more.signOut')}
+        </UbButton>
+        <UbText variant="small" tone="muted" align="center">
+          {t('app.more.version', { version: '1.0.0' })}
+        </UbText>
+      </ScrollView>
+      <UbActionSheet open={picking} onClose={() => setPicking(false)} title={t('app.more.pickLanguage')} closeLabel={t('moneybook.common.close')}>
+        {(['en', 'hi'] as const).map((l) => (
+          <UbSheetOption
+            key={l}
+            testID={`lang-${l}`}
+            label={l === 'en' ? 'English' : 'हिंदी (Hindi)'}
+            selected={locale === l}
+            onPress={() => {
+              dispatch(localeChanged(l));
+              setPicking(false);
+            }}
+          />
+        ))}
+      </UbActionSheet>
+    </UbScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { padding: 16, paddingTop: 12, gap: 16 },
+});

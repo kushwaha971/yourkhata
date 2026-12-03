@@ -42,3 +42,53 @@ export interface PeopleQuery {
   readonly page?: number;
   readonly pageSize?: number;
 }
+
+/** One line in a person's book: what was given or got, and the balance after it. */
+export type EntryKind = 'gave' | 'got';
+export interface Entry {
+  readonly id: string;
+  readonly personId: string;
+  readonly kind: EntryKind;
+  readonly amount: string;
+  readonly note: string;
+  readonly entryDate: string;
+  readonly createdAt: string;
+  /** Signed, as `Person.balance`; absent on report rows. */
+  readonly balanceAfter: string | null;
+  readonly personName: string;
+}
+
+export interface EntriesPage {
+  readonly rows: Entry[];
+  readonly total: number;
+  readonly page: number;
+}
+
+export interface ReportSummary {
+  readonly youGave: string;
+  readonly youGot: string;
+  readonly toGetNow: string;
+  readonly toGiveNow: string;
+  readonly peopleToGet: number;
+  readonly peopleToGive: number;
+}
+
+export interface ReportPage {
+  readonly rows: Entry[];
+  readonly total: number;
+  readonly summary: ReportSummary;
+}
+
+export interface ReminderLog {
+  readonly id: string;
+  readonly personId: string;
+  readonly openedAt: string;
+}
+
+export interface NewEntry {
+  readonly personId: string;
+  readonly kind: EntryKind;
+  readonly amount: string;
+  readonly note: string;
+  readonly entryDate: string;
+}

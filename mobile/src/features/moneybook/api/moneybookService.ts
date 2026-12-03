@@ -1,12 +1,21 @@
 import { api } from '../../../api/client';
-import type { PeoplePage, PeopleQuery, Person } from '../types';
+import type { Entry, EntriesPage, NewEntry, PeoplePage, PeopleQuery, Person, ReminderLog, ReportPage } from '../types';
 
 /** The Money Book's API (`/moneybook/…`) — the web's `moneybookService.ts`, same paths and mapping. */
 type Wire = Readonly<Record<string, unknown>>;
 
 export const MONEYBOOK_PATHS = {
   PEOPLE: '/moneybook/people',
+  PERSON: (id: string) => `/moneybook/people/${id}`,
+  ENTRIES: (id: string) => `/moneybook/people/${id}/entries`,
+  REPORT: '/moneybook/report',
+  OLD_DUES: '/moneybook/old-dues',
+  REMINDERS: '/moneybook/reminders',
+  REMINDER_TEXT: '/moneybook/reminders/text',
 } as const;
+
+/** Every write carries an idempotency key, so a retry after a dropped answer cannot save twice. */
+const key = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 const str = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
 const strOrNull = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
@@ -51,4 +60,82 @@ export async function listPeople(query: PeopleQuery, signal?: AbortSignal): Prom
       people: Number(t.people),
     },
   };
+}
+
+export const toEntry = (r: Wire): Entry => ({
+  id: str(r.id),
+  personId: str(r.person_id),
+  kind: r.kind === 'got' ? 'got' : 'gave',
+  amount: str(r.amount),
+  note: str(r.note),
+  entryDate: str(r.entry_date),
+  createdAt: str(r.created_at),
+  balanceAfter: strOrNull(r.balance_after),
+  personName: str(r.person_name),
+});
+
+export async function getPerson(id: string, signal?: AbortSignal): Promise<Person> {
+  const { data } = await api.get(MONEYBOOK_PATHS.PERSON(id), { signal });
+  return toPerson(data.data as Wire);
+}
+
+export async function listEntries(id: string, page: number, signal?: AbortSignal): Promise<EntriesPage> {
+  const { data } = await api.get(MONEYBOOK_PATHS.ENTRIES(id), { params: { page, page_size: 50 }, signal });
+  const meta = data.meta as Wire;
+  return { rows: (data.data as Wire[]).map(toEntry), total: Number(meta.total), page: Number(meta.page) };
+}
+
+export async function addPerson(input: { name: string; mobile: string }): Promise<Person> {
+  const { data } = await api.post(MONEYBOOK_PATHS.PEOPLE, input, { headers: { 'Idempotency-Key': key() } });
+  return toPerson(data.data as Wire);
+}
+
+/** Saves the entry and returns it with the person as they are after it. */
+export async function addEntry(input: NewEntry): Promise<{ entry: Entry; person: Person }> {
+  const body = { kind: input.kind, amount: input.amount, note: input.note, entry_date: input.entryDate };
+  const { data } = await api.post(MONEYBOOK_PATHS.ENTRIES(input.personId), body, { headers: { 'Idempotency-Key': key() } });
+  return { entry: toEntry(data.data as Wire), person: toPerson((data.meta as Wire).person as Wire) };
+}
+
+export async function getReport(range: { from: string; to: string }, signal?: AbortSignal): Promise<ReportPage> {
+  const { data } = await api.get(MONEYBOOK_PATHS.REPORT, { params: { from: range.from, to: range.to, page_size: 100 }, signal });
+  const meta = data.meta as Wire;
+  const s = meta.summary as Wire;
+  return {
+    rows: (data.data as Wire[]).map(toEntry),
+    total: Number(meta.total),
+    summary: {
+      youGave: str(s.you_gave),
+      youGot: str(s.you_got),
+      toGetNow: str(s.to_get_now),
+      toGiveNow: str(s.to_give_now),
+      peopleToGet: Number(s.people_to_get),
+      peopleToGive: Number(s.people_to_give),
+    },
+  };
+}
+
+export async function listOldDues(days: number, signal?: AbortSignal): Promise<{ rows: Person[]; total: number }> {
+  const { data } = await api.get(MONEYBOOK_PATHS.OLD_DUES, { params: { days, page_size: 100 }, signal });
+  return { rows: (data.data as Wire[]).map(toPerson), total: Number((data.meta as Wire).total) };
+}
+
+export async function listReminders(signal?: AbortSignal): Promise<ReminderLog[]> {
+  const { data } = await api.get(MONEYBOOK_PATHS.REMINDERS, { params: { page_size: 100 }, signal });
+  return (data.data as Wire[]).map((r) => ({ id: str(r.id), personId: str(r.person_id), openedAt: str(r.opened_at) }));
+}
+
+/** The server writes the reminder, in the owner's language, from the person's own balance. */
+export async function reminderText(personId: string, lang: string): Promise<string> {
+  const { data } = await api.get(MONEYBOOK_PATHS.REMINDER_TEXT, { params: { person: personId, lang } });
+  return str((data.data as Wire).text);
+}
+
+/** Records that WhatsApp was opened with this text, so the Reminders tab can say who was reminded when. */
+export async function logReminder(input: { personId: string; text: string }): Promise<void> {
+  await api.post(
+    MONEYBOOK_PATHS.REMINDERS,
+    { person_id: input.personId, tone: 'polite', channel: 'whatsapp', text: input.text },
+    { headers: { 'Idempotency-Key': key() } }
+  );
 }
