@@ -94,7 +94,16 @@ export const tapXY = (x, y) => shell(`input tap ${x} ${y}`);
 /** `adb input text` takes ASCII only; spaces are %s. */
 export const type = (text) => shell(`input text '${String(text).replace(/ /g, '%s').replace(/'/g, '')}'`);
 export const key = (code) => shell(`input keyevent ${code}`);
-export const back = () => key(4);
+/** Is the on-screen keyboard up? */
+export const keyboardShown = () => /mInputShown=true/.test(shell('dumpsys input_method'));
+/**
+ * Android's back as a person presses it: with the keyboard up, the first
+ * press only closes the keyboard, so press again to actually go back.
+ */
+export const back = () => {
+  if (keyboardShown()) key(4);
+  key(4);
+};
 export const swipe = (x1, y1, x2, y2, ms = 300) => shell(`input swipe ${x1} ${y1} ${x2} ${y2} ${ms}`);
 
 export const screenSize = () => {
@@ -133,12 +142,44 @@ export const reset = () => {
   shell(`pm clear ${PKG}`);
   // pm clear revokes the dev reverse; Metro must still be reachable.
   adb('reverse', 'tcp:8081', 'tcp:8081');
+  // Debug builds only: on Android 17 React Native's dev support asks for local
+  // network access to reach Metro, and that prompt sits over the first screen.
+  // The release manifest does not declare it, so the shipped app never asks.
+  try {
+    shell(`pm grant ${PKG} android.permission.ACCESS_LOCAL_NETWORK`);
+  } catch {
+    // Older Android: the permission does not exist and nothing is asked.
+  }
 };
 
 /** Logcat lines that mean the JS crashed or React Native showed its red screen. */
 export const jsErrors = () => {
   const out = adb('logcat', '-d', '-s', 'ReactNativeJS:E', 'AndroidRuntime:E', '*:F');
-  return out.split('\n').filter((l) => /ReactNativeJS|FATAL|AndroidRuntime/.test(l) && !/^---/.test(l));
+  const lines = out.split('\n').filter((l) => /ReactNativeJS|FATAL|AndroidRuntime/.test(l) && !/^---/.test(l));
+  // uiautomator is a process of its own and sometimes dies mid-dump ("Bad
+  // file descriptor"); that is the harness's crash, not the app's.
+  const pidOf = (l) => l.split(/\s+/)[2];
+  const harness = new Set(lines.filter((l) => /UiAutomation|uiautomator/.test(l)).map(pidOf));
+  return lines.filter((l) => !harness.has(pidOf(l)));
+};
+
+/** The phone's clock, in ms — the same clock logcat stamps lines with. */
+export const deviceNow = () => Math.round(Number(shell('date +%s.%N').trim()) * 1000);
+
+/**
+ * When the app logged `[ready] <screen>` (src/utils/perf.ts), in device ms,
+ * or null. Waits up to `timeout` for the line to appear.
+ */
+export const readyAt = async (screen, timeout = 20000) => {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    const line = adb('logcat', '-d', '-v', 'epoch', '-s', 'ReactNativeJS:I')
+      .split('\n')
+      .find((l) => l.includes(`[ready] ${screen}`));
+    if (line) return Math.round(Number(line.trim().split(/\s+/)[0]) * 1000);
+    await sleep(250);
+  }
+  return null;
 };
 export const clearLogcat = () => adb('logcat', '-c');
 

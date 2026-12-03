@@ -1,4 +1,4 @@
-package in.yourkhata.app
+package `in`.yourkhata.app
 
 import android.app.Application
 import com.facebook.react.PackageList

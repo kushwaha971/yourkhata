@@ -17,6 +17,8 @@
     "sync:check": "node scripts/sync-web.mjs --check"
   },
   "dependencies": {
+    "@formatjs/intl-locale": "4.2.13",
+    "@formatjs/intl-pluralrules": "5.4.6",
     "@hookform/resolvers": "7.0.8",
     "@reduxjs/toolkit": "2.15.0",
     "axios": "1.21.1",

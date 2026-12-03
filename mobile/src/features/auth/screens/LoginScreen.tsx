@@ -1,20 +1,38 @@
 import { useMemo } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 
 import type { ApiError } from '../../../api/client';
-import { UbButton, UbField, UbOtpInput, UbScreen, UbStatusBanner, UbText } from '../../../design-system';
+import {
+  UbButton,
+  UbField,
+  UbOtpInput,
+  UbScreen,
+  UbStatusBanner,
+  UbText,
+} from '../../../design-system';
 import { useCountdown } from '../../../hooks/useCountdown';
+import { useKeyboardAwareScroll } from '../../../hooks/useKeyboardAwareScroll';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { radius, space, useColours } from '../../../theme';
 import { otpCleared, selectAuth } from '../redux/authSlice';
 import { requestOtp, toE164India, verifyOtp } from '../redux/authThunks';
-import { useAuthSchemas, type OtpCodeFormValues, type OtpMobileFormValues } from '../validation/authSchemas';
-import { clock, codeErrorMessage, formatMobile, genericAuthError, RESEND_SECONDS } from '../view-model/authDisplay';
+import {
+  useAuthSchemas,
+  type OtpCodeFormValues,
+  type OtpMobileFormValues,
+} from '../validation/authSchemas';
+import {
+  clock,
+  codeErrorMessage,
+  formatMobile,
+  genericAuthError,
+  RESEND_SECONDS,
+} from '../view-model/authDisplay';
 
 /**
  * Sign-in — the web's `/login` (`OtpSignInPageContent`), the one flow for
@@ -41,7 +59,10 @@ export function LoginScreen(): React.JSX.Element {
     mode: 'onTouched',
     defaultValues: { mobile: '' },
   });
-  const codeSchema = useMemo(() => schemas.otpCodeSchema(codeLength), [schemas, codeLength]);
+  const codeSchema = useMemo(
+    () => schemas.otpCodeSchema(codeLength),
+    [schemas, codeLength],
+  );
   const codeForm = useForm<OtpCodeFormValues>({
     resolver: yupResolver(codeSchema),
     mode: 'onSubmit',
@@ -51,7 +72,8 @@ export function LoginScreen(): React.JSX.Element {
 
   const snack = (error: ApiError, step: 'request' | 'verify'): void => {
     // A 429 is drawn as the banner or moves the resend clock; it is not a snackbar.
-    if (error.status !== 429) dispatch(snackbarShown({ message: genericAuthError(error, t, step) }));
+    if (error.status !== 429)
+      dispatch(snackbarShown({ message: genericAuthError(error, t, step) }));
   };
 
   const sendCode = mobileForm.handleSubmit(async ({ mobile }) => {
@@ -60,7 +82,10 @@ export function LoginScreen(): React.JSX.Element {
     const error = result.payload;
     if (error.code === 'validation_error') {
       const fieldMessage = (error.details?.mobile as string[] | undefined)?.[0];
-      mobileForm.setError('mobile', { type: 'server', message: fieldMessage ?? t('validation.mobile.format') });
+      mobileForm.setError('mobile', {
+        type: 'server',
+        message: fieldMessage ?? t('validation.mobile.format'),
+      });
     } else snack(error, 'request');
   });
 
@@ -79,7 +104,8 @@ export function LoginScreen(): React.JSX.Element {
     if (!otp) return;
     codeForm.reset({ code: '' });
     const result = await dispatch(requestOtp({ mobile: otp.mobile }));
-    if (requestOtp.rejected.match(result) && result.payload) snack(result.payload, 'request');
+    if (requestOtp.rejected.match(result) && result.payload)
+      snack(result.payload, 'request');
   };
 
   const changeNumber = (): void => {
@@ -87,161 +113,210 @@ export function LoginScreen(): React.JSX.Element {
     dispatch(otpCleared());
   };
 
+  const keyboard = useKeyboardAwareScroll();
+
   return (
     <UbScreen testID="screen-login">
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.heading}>
-            <UbText variant="heading" accessibilityRole="header" testID="login-title">
-              {otp ? t('auth.otp.codeTitle') : t('auth.otp.oneHeading')}
-            </UbText>
-            <UbText variant="body" tone="secondary">
-              {otp
-                ? t(viaWhatsApp ? 'auth.otp.metaCodePrompt' : 'auth.otp.sentTo', {
-                    mobile: formatMobile(otp.mobile),
-                    length: codeLength,
-                  })
-                : t('auth.otp.metaPrompt')}
-            </UbText>
-          </View>
+      <ScrollView
+        ref={keyboard.ref}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: space[4] + keyboard.inset },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.heading}>
+          <UbText
+            variant="heading"
+            accessibilityRole="header"
+            testID="login-title"
+          >
+            {otp ? t('auth.otp.codeTitle') : t('auth.otp.oneHeading')}
+          </UbText>
+          <UbText variant="body" tone="secondary">
+            {otp
+              ? t(viaWhatsApp ? 'auth.otp.metaCodePrompt' : 'auth.otp.sentTo', {
+                  mobile: formatMobile(otp.mobile),
+                  length: codeLength,
+                })
+              : t('auth.otp.metaPrompt')}
+          </UbText>
+        </View>
 
-          <View style={[styles.panel, { backgroundColor: colours.surfaceCard, borderColor: colours.borderHairline }]}>
-            {viaWhatsApp && (
-              <UbText variant="bodySm" tone="secondary">
-                {t('auth.otp.metaSafety')}
-              </UbText>
-            )}
-            {locked && (
-              <UbStatusBanner
-                testID="login-throttled"
-                tone="warning"
-                title={t('auth.login.throttled', { minutes: Math.max(1, Math.ceil(throttledSeconds / 60)) })}
-                description={t('auth.otp.throttledBody')}
+        <View
+          style={[
+            styles.panel,
+            {
+              backgroundColor: colours.surfaceCard,
+              borderColor: colours.borderHairline,
+            },
+          ]}
+        >
+          {viaWhatsApp && (
+            <UbText variant="bodySm" tone="secondary">
+              {t('auth.otp.metaSafety')}
+            </UbText>
+          )}
+          {locked && (
+            <UbStatusBanner
+              testID="login-throttled"
+              tone="warning"
+              title={t('auth.login.throttled', {
+                minutes: Math.max(1, Math.ceil(throttledSeconds / 60)),
+              })}
+              description={t('auth.otp.throttledBody')}
+            />
+          )}
+
+          {otp === null ? (
+            <>
+              <Controller
+                control={mobileForm.control}
+                name="mobile"
+                render={({ field, fieldState }) => (
+                  <UbField
+                    testID="login-mobile"
+                    label={t('auth.otp.mobileLabel')}
+                    placeholder={t('auth.otp.mobilePlaceholder')}
+                    prefix="+91"
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.error?.message}
+                    keyboardType="phone-pad"
+                    autoComplete="tel-national"
+                    textContentType="telephoneNumber"
+                    maxLength={12}
+                    returnKeyType="done"
+                    onSubmitEditing={() => void sendCode()}
+                    editable={!locked}
+                  />
+                )}
               />
-            )}
-
-            {otp === null ? (
-              <>
+              <UbButton
+                testID="login-send"
+                size="lg"
+                fullWidth
+                busy={busy === 'sending'}
+                busyLabel={t('auth.otp.sending')}
+                disabled={locked}
+                onPress={() => void sendCode()}
+              >
+                {t('auth.otp.send')}
+              </UbButton>
+            </>
+          ) : (
+            <>
+              <View style={styles.codeBlock}>
+                <UbText variant="label" tone="secondary">
+                  {codeLabel}
+                </UbText>
                 <Controller
-                  control={mobileForm.control}
-                  name="mobile"
+                  control={codeForm.control}
+                  name="code"
                   render={({ field, fieldState }) => (
-                    <UbField
-                      testID="login-mobile"
-                      label={t('auth.otp.mobileLabel')}
-                      placeholder={t('auth.otp.mobilePlaceholder')}
-                      prefix="+91"
-                      value={field.value}
-                      onChangeText={field.onChange}
-                      onBlur={field.onBlur}
-                      error={fieldState.error?.message}
-                      keyboardType="phone-pad"
-                      autoComplete="tel-national"
-                      textContentType="telephoneNumber"
-                      maxLength={12}
-                      returnKeyType="done"
-                      onSubmitEditing={() => void sendCode()}
-                      editable={!locked}
-                    />
+                    <>
+                      <UbOtpInput
+                        testID="login-code"
+                        length={codeLength}
+                        value={field.value}
+                        onChange={field.onChange}
+                        // The last digit is the submit: autofill fills them all at once.
+                        onComplete={() => void verify()}
+                        label={codeLabel}
+                        invalid={!!fieldState.error}
+                        disabled={busy === 'verifying' || locked}
+                        autoFocus
+                      />
+                      {fieldState.error ? (
+                        <UbText
+                          variant="caption"
+                          tone="error"
+                          testID="login-code-error"
+                          accessibilityLiveRegion="polite"
+                        >
+                          {fieldState.error.message}
+                        </UbText>
+                      ) : null}
+                    </>
                   )}
                 />
-                <UbButton
-                  testID="login-send"
-                  size="lg"
-                  fullWidth
-                  busy={busy === 'sending'}
-                  busyLabel={t('auth.otp.sending')}
-                  disabled={locked}
-                  onPress={() => void sendCode()}
-                >
-                  {t('auth.otp.send')}
-                </UbButton>
-              </>
-            ) : (
-              <>
-                <View style={styles.codeBlock}>
-                  <UbText variant="label" tone="secondary">
-                    {codeLabel}
+              </View>
+              <UbButton
+                testID="login-verify"
+                size="lg"
+                fullWidth
+                busy={busy === 'verifying'}
+                busyLabel={t('auth.otp.verifying')}
+                disabled={locked}
+                onPress={() => void verify()}
+              >
+                {t('auth.otp.verify')}
+              </UbButton>
+              <View style={styles.row}>
+                {resendSeconds > 0 ? (
+                  <UbText
+                    variant="bodySm"
+                    tone="tertiary"
+                    accessibilityLiveRegion="polite"
+                    testID="login-resend-in"
+                  >
+                    {t('auth.otp.resendIn', {
+                      time: clock(Math.min(resendSeconds, RESEND_SECONDS)),
+                    })}
                   </UbText>
-                  <Controller
-                    control={codeForm.control}
-                    name="code"
-                    render={({ field, fieldState }) => (
-                      <>
-                        <UbOtpInput
-                          testID="login-code"
-                          length={codeLength}
-                          value={field.value}
-                          onChange={field.onChange}
-                          // The last digit is the submit: autofill fills them all at once.
-                          onComplete={() => void verify()}
-                          label={codeLabel}
-                          invalid={!!fieldState.error}
-                          disabled={busy === 'verifying' || locked}
-                          autoFocus
-                        />
-                        {fieldState.error ? (
-                          <UbText variant="caption" tone="error" testID="login-code-error" accessibilityLiveRegion="polite">
-                            {fieldState.error.message}
-                          </UbText>
-                        ) : null}
-                      </>
-                    )}
-                  />
-                </View>
-                <UbButton
-                  testID="login-verify"
-                  size="lg"
-                  fullWidth
-                  busy={busy === 'verifying'}
-                  busyLabel={t('auth.otp.verifying')}
-                  disabled={locked}
-                  onPress={() => void verify()}
-                >
-                  {t('auth.otp.verify')}
-                </UbButton>
-                <View style={styles.row}>
-                  {resendSeconds > 0 ? (
-                    <UbText variant="bodySm" tone="tertiary" accessibilityLiveRegion="polite" testID="login-resend-in">
-                      {t('auth.otp.resendIn', { time: clock(Math.min(resendSeconds, RESEND_SECONDS)) })}
-                    </UbText>
-                  ) : (
-                    <UbButton
-                      testID="login-resend"
-                      variant="ghost"
-                      size="sm"
-                      busy={busy === 'sending'}
-                      busyLabel={t('auth.otp.sending')}
-                      disabled={locked}
-                      onPress={() => void resend()}
-                    >
-                      {t('auth.otp.resend')}
-                    </UbButton>
-                  )}
+                ) : (
                   <UbButton
-                    testID="login-change-number"
+                    testID="login-resend"
                     variant="ghost"
                     size="sm"
-                    disabled={busy === 'verifying'}
-                    onPress={changeNumber}
+                    busy={busy === 'sending'}
+                    busyLabel={t('auth.otp.sending')}
+                    disabled={locked}
+                    onPress={() => void resend()}
                   >
-                    {t('auth.otp.changeNumber')}
+                    {t('auth.otp.resend')}
                   </UbButton>
-                </View>
-              </>
-            )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+                )}
+                <UbButton
+                  testID="login-change-number"
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy === 'verifying'}
+                  onPress={changeNumber}
+                >
+                  {t('auth.otp.changeNumber')}
+                </UbButton>
+              </View>
+            </>
+          )}
+        </View>
+      </ScrollView>
     </UbScreen>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  scroll: { flexGrow: 1, padding: space[4], paddingTop: space[10], gap: space[6] },
+  scroll: {
+    flexGrow: 1,
+    padding: space[4],
+    paddingTop: space[10],
+    gap: space[6],
+  },
   heading: { gap: space[2] },
-  panel: { gap: space[4], padding: space[5], borderRadius: radius.lg, borderWidth: 1 },
+  panel: {
+    gap: space[4],
+    padding: space[5],
+    borderRadius: radius.lg,
+    borderWidth: 1,
+  },
   codeBlock: { gap: space[2] },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: space[2] },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: space[2],
+  },
 });

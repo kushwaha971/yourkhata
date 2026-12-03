@@ -22,6 +22,7 @@ import { refreshStarted, selectMoneyBook, setQuery } from '../redux/moneybookSli
 import { fetchPeople } from '../redux/moneybookThunks';
 import type { BalanceFilter, PeopleSort, Person } from '../types';
 import { rupees } from '../view-model/moneybookDisplay';
+import { markReady } from '../../../utils/perf';
 
 const BALANCES: readonly BalanceFilter[] = ['all', 'get', 'give', 'settled'];
 const SORTS: readonly PeopleSort[] = ['last_entry', 'name', 'amount'];
@@ -94,6 +95,10 @@ export function PeopleScreen(): React.JSX.Element {
   const firstLoad = !people && book.peopleStatus !== 'failed';
   const emptyBook = !!people && people.total === 0 && !q && balance === 'all';
   const noMatch = !!people && people.total === 0 && !emptyBook;
+
+  useEffect(() => {
+    if (people) markReady('moneybook');
+  }, [people]);
   const hasMore = !!people && rows.length < people.total;
 
   const loading = book.peopleStatus === 'loading';

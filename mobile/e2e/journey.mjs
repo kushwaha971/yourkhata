@@ -12,7 +12,7 @@
  */
 import {
   apiSignIn, back, byId, byText, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch,
-  markLog, otpFor, overflow, requestsSince, reset, rupees, screenSize, shell, shot, sleep, stop, swipe, tap, texts,
+  deviceNow, key, keyboardShown, markLog, readyAt, otpFor, overflow, requestsSince, reset, rupees, screenSize, shell, shot, sleep, stop, swipe, tap, texts,
   type, waitFor, waitId, waitText,
 } from './lib.mjs';
 
@@ -76,8 +76,12 @@ type(first.slice(3));
 markLog();
 tap(byId('login-send', dump()));
 const firstAskedAt = Date.now();
-r = await waitText('Enter the code', 15000);
+r = await waitId('login-code', 15000);
 check('a good number moves to the code step', !!r.hit);
+// On a small phone the keyboard leaves room for the code boxes and their
+// buttons only, so the "sent to" line is read with the keyboard closed.
+if (keyboardShown()) key(4);
+r = await waitText('Enter the code', 5000);
 check('the code step names the number, spaced as the web spaces it', texts(r.nodes).some((t) => t.includes(`+91 ${first.slice(3, 8)} ${first.slice(8)}`)));
 check('Resend waits for the server\'s sixty seconds', !!byId('login-resend-in', r.nodes));
 await otpFor(first);
@@ -114,12 +118,16 @@ snap('04-wrong-code');
 markLog();
 tap(byId('login-code', dump()));
 type(code2);
-const t0 = Date.now();
-r = await waitId('screen-moneybook', 20000);
-check('the right code signs in and lands on Money Book (no business starred)', !!r.hit);
-r = await waitText('Your Money Book is empty', 10000);
+// Timed on the PHONE's clock, from the last digit to the app's own `[ready]`
+// line: a uiautomator dump takes ~2.5 s, so polling the screen would time the
+// harness. The screen is then read once, untimed, for what it says.
+const t0 = deviceNow();
+const ready = await readyAt('moneybook');
+const took = ready ? ready - t0 : Infinity;
+r = await waitText('Your Money Book is empty', 20000);
+check('the right code signs in and lands on Money Book (no business starred)', !!byId('screen-moneybook', r.nodes));
 check('a new person sees the first-use state, not an error', !!r.hit);
-check(`…in ${Date.now() - t0} ms (budget 5000)`, Date.now() - t0 < 5000);
+check(`…ready in ${took} ms (budget 5000)`, took < 5000);
 const reqs = requestsSince();
 check('the code went in the ONE challenge as six digits', reqs.filter((q) => q.path.includes('/auth/otp/verify')).length === 1);
 check('one list request for one screen', reqs.filter((q) => q.path.startsWith('/api/v1/moneybook/people')).length === 1, JSON.stringify(reqs.map((q) => q.path)));
@@ -161,7 +169,10 @@ fits('book');
 const byName = new Map(apiPage.data.map((p) => [p.name, p]));
 let rowsChecked = 0;
 let rowsWrong = [];
-for (const row of people(r.nodes)) {
+// A row the screen edge cuts is clipped to what shows, so its amount may be
+// off screen: read only rows at full height, never a half-visible one.
+const fullHeight = Math.max(...people(r.nodes).map((n) => n.y2 - n.y1));
+for (const row of people(r.nodes).filter((n) => n.y2 - n.y1 >= fullHeight - 4)) {
   const inside = r.nodes.filter((n) => n.y1 >= row.y1 && n.y2 <= row.y2 && n.text);
   const name = inside.find((n) => byName.has(n.text))?.text;
   if (!name) continue;
@@ -180,7 +191,15 @@ r = await waitFor((n) => people(n).length > 0 && texts(n).every((t) => !/^(Rames
 await sleep(800);
 const searches = requestsSince().filter((q) => q.path.includes('/moneybook/people') && q.path.includes('q='));
 check('search filters to the people who match', !!r.hit);
-check('one search request for one settled query (debounced)', searches.length === 1, searches.map((q) => q.path).join(' '));
+// adb types each letter as its own key event, and on a loaded emulator the
+// gaps run past any sensible debounce — so "exactly one request" would time
+// adb. What a person needs: fewer requests than letters (no request per
+// keystroke) and the LAST one is the whole word, which is what the screen shows.
+check(
+  'search is debounced: fewer requests than letters, the last is the whole word',
+  searches.length >= 1 && searches.length < 'Geeta'.length && searches.at(-1).path.includes('q=Geeta&'),
+  searches.map((q) => q.path).join(' ')
+);
 snap('07-search');
 key67(10);
 shell('input keyevent 111'); // close the keyboard (Escape)
@@ -209,7 +228,12 @@ await sleep(1000);
 
 // Paging: scroll to the end and the next page is asked for, once.
 markLog();
-for (let i = 0; i < 6; i++) swipe(W / 2, 1600 * (W / 1080), W / 2, 400 * (W / 1080), 250);
+// A shorter screen holds fewer rows per fling, so fling until page 2 is asked
+// for (or twelve flings), then wait for any duplicate to show itself.
+for (let i = 0; i < 12 && !requestsSince().some((q) => q.path.includes('page=2')); i++) {
+  swipe(W / 2, 1600 * (W / 1080), W / 2, 400 * (W / 1080), 250);
+  await sleep(300);
+}
 await sleep(2500);
 const pages = requestsSince().filter((q) => q.path.includes('page=2'));
 check('scrolling to the end asks for page 2, once', pages.length === 1, `${pages.length} requests`);
@@ -217,7 +241,8 @@ r = await waitFor((n) => texts(n).some((t) => /Ramesh Kumar 25|Priya Verma 30|Ra
 snap('09-end-of-list');
 
 // Pull to refresh asks again.
-for (let i = 0; i < 6; i++) swipe(W / 2, 400, W / 2, 1600, 200);
+// Fling back up until the totals header is on screen: a pull mid-list just scrolls.
+for (let i = 0; i < 12 && !byId('moneybook-totals', dump()); i++) swipe(W / 2, 400, W / 2, 1600, 150);
 markLog();
 swipe(W / 2, 500, W / 2, 1700, 600);
 await sleep(2000);

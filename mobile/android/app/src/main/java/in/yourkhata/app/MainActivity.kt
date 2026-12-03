@@ -1,4 +1,4 @@
-package in.yourkhata.app
+package `in`.yourkhata.app
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
