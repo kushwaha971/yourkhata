@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import {
   UbActionSheet,
@@ -52,6 +52,8 @@ export function SetupScreen(): React.JSX.Element {
   const { t, locale } = useTranslation();
   const dispatch = useAppDispatch();
   const { session } = useAppSelector(selectAuth);
+  // The state sheet takes about half the screen: v2's 56 pt rows left a 420 pt list showing only six.
+  const { height } = useWindowDimensions();
   const [step, setStep] = useState<Step>(1);
   const [kind, setKind] = useState('');
   const [name, setName] = useState('');
@@ -247,7 +249,7 @@ export function SetupScreen(): React.JSX.Element {
           />
         </UbFormBody>
         <UbActionSheet open={statesOpen} onClose={() => setStatesOpen(false)} title={t('app.setup.state')} closeLabel={t('moneybook.common.close')}>
-          <ScrollView style={styles.sheetList}>
+          <ScrollView style={{ maxHeight: Math.round(height * 0.55) }}>
             {GST_STATES.map((s) => (
               <UbSheetOption
                 key={s.code}
@@ -327,5 +329,4 @@ export function SetupScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   list: { paddingHorizontal: 16, paddingBottom: 24, gap: 12 },
   pad: { flex: 1, paddingHorizontal: 16 },
-  sheetList: { maxHeight: 420 },
 });

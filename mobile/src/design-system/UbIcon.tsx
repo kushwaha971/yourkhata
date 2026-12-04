@@ -8,6 +8,9 @@ import Svg, { Path } from 'react-native-svg';
  */
 export const ICONS = {
   home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  share: 'M18 2.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M6 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M18 16.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4',
+  apps: 'M6 4h4v4H6zM14 4h4v4h-4zM6 12h4v4H6zM14 12h4v4h-4z',
   star: 'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',
   wrench: 'M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z',
   book: 'M4 5h16v14H4zM8 9h8M8 13h5',
@@ -37,6 +40,7 @@ export const ICONS = {
   wifi: 'M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01',
   scan: 'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 12h10',
   sort: 'M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4',
+  filter: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5a2 2 0 1 1 0 4a2 2 0 1 1 0-4M10 15a2 2 0 1 1 0 4a2 2 0 1 1 0-4',
 } as const;
 export type IconName = keyof typeof ICONS;
 

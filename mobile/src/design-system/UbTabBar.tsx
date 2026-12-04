@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BRAND, useColours } from '../theme';
+import { useColours } from '../theme';
 
 import { UbIcon, type IconName } from './UbIcon';
 import { UbText } from './UbText';
@@ -23,10 +23,10 @@ function UbTabBarBase<T extends string>({ tabs, current, onSelect }: Readonly<{ 
   const colours = useColours();
   const insets = useSafeAreaInsets();
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: colours.surface, borderTopColor: colours.line, paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
+    <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: colours.surface, borderTopColor: colours.line, paddingBottom: Math.max(insets.bottom, 10) + 4 }]}>
       {tabs.map((tab) => {
         const on = tab.key === current;
-        const ink = on ? BRAND.teal : colours.muted;
+        const ink = on ? colours.tealInk : colours.muted;
         return (
           <Pressable
             key={tab.key}
@@ -37,7 +37,9 @@ function UbTabBarBase<T extends string>({ tabs, current, onSelect }: Readonly<{ 
             onPress={() => onSelect(tab.key)}
             style={styles.tab}
           >
-            <UbIcon name={tab.icon} size={24} color={ink} />
+            <View style={[styles.pill, on && { backgroundColor: colours.tealBg }]}>
+              <UbIcon name={tab.icon} size={22} color={ink} />
+            </View>
             <UbText
               variant={on ? 'tabActive' : 'tab'}
               align="center"
@@ -45,8 +47,6 @@ function UbTabBarBase<T extends string>({ tabs, current, onSelect }: Readonly<{ 
               // Devanagari came out narrower than it draws and shrank-to-fit then cut
               // "होम" to "हो" and "सामान" to "सामा" (Business tabs, emulator).
               style={[styles.label, { color: ink }]}
-              // A word that does not fit shrinks a little rather than splitting ("Reminde / rs" on a 360 pt phone);
-              // two words may still take two lines (Hindi "पुराना बकाया").
               numberOfLines={tab.label.includes(' ') ? 2 : 1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
@@ -61,8 +61,11 @@ function UbTabBarBase<T extends string>({ tabs, current, onSelect }: Readonly<{ 
 }
 
 const styles = StyleSheet.create({
+  // Components v2 (item 11, kept simple at the owner's request): an icon over its
+  // word on a plain white bar; the open tab teal, with a soft pill behind its icon.
   bar: { flexDirection: 'row', borderTopWidth: 1, paddingTop: 8 },
-  tab: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 2, minHeight: 44 },
+  tab: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 2, minHeight: 48 },
+  pill: { width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   label: { alignSelf: 'stretch' },
 });
 

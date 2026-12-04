@@ -7,9 +7,9 @@ import { UbIcon } from './UbIcon';
 import { UbText } from './UbText';
 
 /**
- * The canvas's select field (Sign in and setup, screen 13): the text field's
- * label and 52-tall box, the chosen value, and a down chevron at the end.
- * Tapping it opens a sheet the caller owns.
+ * A choose-one field, Components v2 (item 19): the text field's grey pill
+ * with a round chevron at the end, so it reads as "tap to pick". Tapping it
+ * opens a sheet the caller owns.
  */
 function UbSelectFieldBase({
   label,
@@ -21,10 +21,10 @@ function UbSelectFieldBase({
   testID,
 }: Readonly<{ label: string; value?: string; placeholder?: string; error?: string; hint?: string; onPress: () => void; testID?: string }>) {
   const colours = useColours();
-  const edge = error ? { borderWidth: 2, borderColor: colours.give } : { borderWidth: 1.5, borderColor: colours.strong };
+  const edge = error ? { borderColor: colours.give, backgroundColor: colours.surface } : { borderColor: 'transparent', backgroundColor: colours.fill };
   return (
     <View style={styles.wrap}>
-      <UbText variant="fieldLabel" tone="ink2">
+      <UbText variant="fieldLabel" tone="ink2" style={styles.inset}>
         {label}
       </UbText>
       <Pressable
@@ -32,19 +32,21 @@ function UbSelectFieldBase({
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value ?? placeholder ?? ''}`}
         onPress={onPress}
-        style={[styles.box, edge, { backgroundColor: colours.surface }]}
+        style={[styles.box, edge]}
       >
         <UbText variant="inputValue" tone={value ? 'ink' : 'muted'} style={styles.value} numberOfLines={1}>
           {value ?? placeholder ?? ''}
         </UbText>
-        <UbIcon name="down" size={20} color={colours.muted} />
+        <View style={[styles.chev, { backgroundColor: colours.surface }]}>
+          <UbIcon name="down" size={18} color={colours.ink} />
+        </View>
       </Pressable>
       {error ? (
-        <UbText variant="caption" tone="give" accessibilityLiveRegion="polite" testID={testID && `${testID}-error`}>
+        <UbText variant="caption" tone="give" accessibilityLiveRegion="polite" style={styles.inset} testID={testID && `${testID}-error`}>
           {error}
         </UbText>
       ) : hint ? (
-        <UbText variant="caption" tone="muted">
+        <UbText variant="caption" tone="muted" style={styles.inset}>
           {hint}
         </UbText>
       ) : null}
@@ -54,8 +56,10 @@ function UbSelectFieldBase({
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
-  box: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: radius.field, paddingHorizontal: 14 },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: radius.field, borderWidth: 2, paddingLeft: 18, paddingRight: 8 },
   value: { flex: 1 },
+  chev: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  inset: { paddingHorizontal: 16 },
 });
 
 export const UbSelectField = memo(UbSelectFieldBase);

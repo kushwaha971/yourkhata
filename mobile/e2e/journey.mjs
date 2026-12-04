@@ -212,30 +212,36 @@ key67(10);
 if (keyboardShown()) key(4);
 await sleep(800);
 
-// Filters: the canvas's chips, To give — asserted on the NETWORK (PTY-02's lesson).
+// Filters (Components v2, item 3): the Filter button in the search pill opens
+// one sheet holding Show and Sort by — asserted on the NETWORK (PTY-02's lesson).
+const filterSheet = async () => {
+  tap((await waitId('moneybook-filter', 8000)).hit);
+  return waitId('action-sheet', 5000);
+};
 markLog();
-tap(byId('moneybook-filters-give', dump()));
+r = await filterSheet();
+check('Filter opens the bottom sheet', !!r.hit);
+snap('08b-filter');
+tap(byId('moneybook-filters-give', r.nodes));
 await sleep(1500);
-check('the To give chip asks the server for balance=give', requestsSince().some((q) => q.path.includes('balance=give')));
+check('To give asks the server for balance=give', requestsSince().some((q) => q.path.includes('balance=give')));
 r = await waitFor((n) => people(n).length > 0, { timeout: 8000 });
 // Only inside the rows: the To get / To give tiles above the list keep the whole book's totals.
 const rowWords = people(r.nodes).flatMap((row) => r.nodes.filter((n) => n.y1 >= row.y1 && n.y2 <= row.y2 && (n.text === 'To get' || n.text === 'To give')).map((n) => n.text));
 check('every row left is To give', rowWords.length > 0 && rowWords.every((t) => t === 'To give'), rowWords.join(','));
+check('the Filter button counts one filter on', texts(r.nodes).some((x) => x === '1'), texts(r.nodes).join(' | ').slice(0, 200));
 snap('08-filtered');
-// Sort is the title's button and opens the sheet.
 markLog();
-tap(byId('moneybook-sort', dump()));
-r = await waitId('action-sheet', 5000);
-check('Sort opens the bottom sheet', !!r.hit);
-snap('08b-sort');
+r = await filterSheet();
 tap(byId('sort-name', r.nodes));
 await sleep(1500);
 check('choosing Name asks the server for sort=name', requestsSince().some((q) => q.path.includes('sort=name')));
 // Back to all, by last entry.
-tap(byId('moneybook-filters-all', dump()));
-tap(byId('moneybook-sort', dump()));
-await waitId('action-sheet', 5000);
-tap(byId('sort-last_entry', dump()));
+r = await filterSheet();
+tap(byId('moneybook-filters-all', r.nodes));
+await sleep(800);
+r = await filterSheet();
+tap(byId('sort-last_entry', r.nodes));
 await sleep(1500);
 
 // Paging: scroll to the end and the next page is asked for, once.

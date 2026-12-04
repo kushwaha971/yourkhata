@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 
 import { radius, toneInk, useColours, type Tone } from '../theme';
 
@@ -8,12 +8,13 @@ import { UbIcon, type IconName } from './UbIcon';
 import { UbText } from './UbText';
 
 /**
- * The canvas's list row: at least 64 tall, 10/14 padding, a 44 pt avatar in
- * the row's tone, the title (15 pt, owns its line, truncates last), the line
- * under it (13 pt muted), and the amount (15 pt 800) with its word (12 pt)
- * in the same tone. The list is one white card with 16 corners and a hairline
- * between rows; `first`/`last` round the card's ends so a FlatList can
- * recycle the rows one by one.
+ * A list row, Components v2 (item 17): at least 68 tall, 16 in, a 44 pt
+ * name-coloured avatar or a round teal icon, the title (15 pt, owns its
+ * line, truncates last), the line under it (13 pt muted), and the amount
+ * (15 pt 800) with its word under it. The rows make one white card with 20 pt
+ * corners and no outline; the divider between rows starts after the picture.
+ * `first`/`last` round the card's ends so a FlatList can recycle the rows one
+ * by one.
  */
 export interface UbListRowProps {
   readonly title: string;
@@ -31,14 +32,22 @@ export interface UbListRowProps {
   readonly onPress?: () => void;
   readonly testID?: string;
   readonly accessibilityLabel?: string;
+  /** Extra actions a screen reader offers on the row (the swipe's, item 12). */
+  readonly a11yActions?: readonly { name: string; label: string; run: () => void }[];
 }
 
-function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountWord, trailing, chevron, first, last, onPress, testID, accessibilityLabel }: Readonly<UbListRowProps>) {
+function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountWord, trailing, chevron, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
+  const actions = a11yActions?.length
+    ? {
+        accessibilityActions: a11yActions.map((a) => ({ name: a.name, label: a.label })),
+        onAccessibilityAction: (e: AccessibilityActionEvent) => a11yActions.find((a) => a.name === e.nativeEvent.actionName)?.run(),
+      }
+    : {};
   const colours = useColours();
   const ink = toneInk(colours, tone);
   const body = (
     <>
-      {avatar !== undefined ? <UbAvatar name={avatar} tone={tone === 'ink' ? 'teal' : tone} /> : null}
+      {avatar !== undefined ? <UbAvatar name={avatar} /> : null}
       {icon ? (
         <View style={[styles.icon, { backgroundColor: colours.tealBg }]}>
           <UbIcon name={icon} size={22} color={colours.tealInk} />
@@ -67,17 +76,18 @@ function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountW
         </View>
       ) : null}
       {trailing}
-      {chevron ? <UbIcon name="chevron" size={18} color={colours.chev} /> : null}
+      {chevron ? <UbIcon name="chevron" size={20} color={colours.chev} /> : null}
+      {last ? null : <View style={[styles.divider, avatar !== undefined || icon ? styles.dividerInset : styles.dividerFlush, { backgroundColor: colours.line }]} />}
     </>
   );
   const style = [
     styles.row,
-    { backgroundColor: colours.surface, borderColor: colours.line },
+    { backgroundColor: colours.surface },
     first && styles.first,
-    last ? styles.last : [styles.divider, { borderBottomColor: colours.line2 }],
+    last && styles.last,
   ];
   return onPress ? (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => [style, pressed && { backgroundColor: colours.fill }]}>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel} {...actions} onPress={onPress} style={({ pressed }) => [style, pressed && { backgroundColor: colours.fill }]}>
       {body}
     </Pressable>
   ) : (
@@ -88,12 +98,14 @@ function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountW
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, borderLeftWidth: 1, borderRightWidth: 1 },
-  first: { borderTopWidth: 1, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  last: { borderBottomWidth: 1, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
-  divider: { borderBottomWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 10, paddingHorizontal: 16 },
+  first: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  last: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
+  divider: { position: 'absolute', bottom: 0, right: 16, height: StyleSheet.hairlineWidth * 2 },
+  dividerInset: { left: 72 },
+  dividerFlush: { left: 16 },
   text: { flex: 1, minWidth: 0 },
-  icon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   amount: { alignItems: 'flex-end', gap: 2 },
 });
 

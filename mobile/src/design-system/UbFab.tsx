@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BRAND } from '../theme';
 
@@ -20,7 +20,9 @@ function UbFabBase({ label, onPress, aboveTabs, testID }: Readonly<{ label: stri
       testID={testID}
       style={({ pressed }) => [styles.fab, { bottom: aboveTabs ? 16 : 28 }, pressed && styles.pressed]}
     >
-      <UbIcon name="plus" size={22} strokeWidth={2.4} color={BRAND.white} />
+      <View style={styles.plus}>
+        <UbIcon name="plus" size={24} strokeWidth={2.6} color={BRAND.teal} />
+      </View>
       <UbText variant="button" tone="white">
         {label}
       </UbText>
@@ -32,20 +34,22 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 16,
-    height: 56,
-    paddingLeft: 16,
-    paddingRight: 20,
-    borderRadius: 28,
+    // Components v2 (item 28): a white circle holding the plus, then the word.
+    height: 60,
+    paddingLeft: 8,
+    paddingRight: 22,
+    borderRadius: 30,
     backgroundColor: BRAND.teal,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
     elevation: 6,
     shadowColor: BRAND.teal,
     shadowOpacity: 0.35,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
+  plus: { width: 44, height: 44, borderRadius: 22, backgroundColor: BRAND.white, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.98 }] },
 });
 

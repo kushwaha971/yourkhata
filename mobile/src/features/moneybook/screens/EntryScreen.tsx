@@ -117,7 +117,7 @@ export function EntryScreen({ personId, kind }: Readonly<{ personId: string; kin
           {t('app.entry.save')}
         </UbButton>
       </View>
-      <View style={[styles.keys, { backgroundColor: colours.keys }]}>
+      <View style={[styles.keys, { backgroundColor: colours.surface }]}>
         {KEYS.map((key) => (
           <Pressable
             key={key}
@@ -128,7 +128,7 @@ export function EntryScreen({ personId, kind }: Readonly<{ personId: string; kin
               setError(null);
               setAmount((a) => typeKey(a, key));
             }}
-            style={({ pressed }) => [styles.key, { backgroundColor: pressed ? colours.fill : colours.surface }]}
+            style={({ pressed }) => [styles.key, { backgroundColor: pressed ? colours.line : colours.fill }]}
           >
             <UbText variant="screenTitle" weight="semibold" style={styles.keyText}>
               {key}
@@ -145,7 +145,8 @@ const styles = StyleSheet.create({
   amount: { alignItems: 'center', gap: 6, paddingTop: 24, paddingBottom: 8 },
   dateRow: { gap: 6 },
   footer: { paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1 },
-  keys: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 6, paddingTop: 8, paddingBottom: 28, gap: 6 },
-  key: { width: '31.9%', height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  // Components v2 (item 21): separate rounded tiles with gaps, so a thumb lands on one key.
+  keys: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, paddingTop: 10, paddingBottom: 28, gap: 8 },
+  key: { width: '31.6%', height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   keyText: { fontSize: 22 },
 });

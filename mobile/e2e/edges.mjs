@@ -61,8 +61,12 @@ await waitFor((n) => texts(n).includes('Offline Test'), { timeout: 10000 });
 
 shell('svc wifi disable; svc data disable');
 await sleep(1500);
-swipe(540, 950, 540, 1900, 600);
-let r = await waitId('snackbar', 20000);
+// Pull from the top of the list (the tiles), not from a row a finger might press.
+// ONE pull: a second one aborts the first and restarts its clock. On the
+// emulator a connection opened moments before the network drops is held until
+// the 30 s request limit (seen by hand: a cold one fails in 6 s), so wait past it.
+swipe(540, 700, 540, 1900, 600);
+let r = await waitId('snackbar', 45000);
 check('E1 no signal: the snackbar says so', !!r.hit && texts(r.nodes).includes('No signal — showing saved data'), texts(r.nodes).join(' | ').slice(0, 200));
 check('E1 …and the list is still on screen', texts(r.nodes).includes('Offline Test'));
 check('E1 …and nobody was signed out', !byId('login-title', r.nodes));

@@ -113,5 +113,6 @@ export function OldDuesScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   list: { padding: 16, paddingTop: 12, gap: 12 },
   grow: { flexGrow: 1 },
-  badge: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center' },
+  // Components v2 (item 22): a 36 pt pill, still a button.
+  badge: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center' },
 });

@@ -51,22 +51,31 @@ export const UbSheetOption = memo(function UbSheetOptionBase({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.option, selected && { backgroundColor: colours.tealBg }, pressed && !selected && { backgroundColor: colours.fill }]}
+      style={({ pressed }) => [styles.option, { backgroundColor: selected ? colours.tealBg : pressed ? colours.line : colours.fill }]}
     >
       <UbText variant={selected ? 'rowTitle' : 'input'} tone={selected ? 'teal' : 'ink'} style={styles.optionText}>
         {label}
       </UbText>
-      {selected ? <UbIcon name="check" size={22} color={colours.tealInk} strokeWidth={2.4} /> : null}
+      {selected ? (
+        <View style={[styles.tick, { backgroundColor: BRAND.teal }]}>
+          <UbIcon name="check" size={14} color={BRAND.white} strokeWidth={3.2} />
+        </View>
+      ) : (
+        <View style={[styles.ring, { borderColor: colours.strong }]} />
+      )}
     </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  sheet: { borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 10, paddingHorizontal: space[4], gap: 4 },
+  sheet: { borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 10, paddingHorizontal: space[4], gap: 8 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3 },
   title: { marginTop: 14, marginBottom: 6, marginHorizontal: 4 },
-  option: { minHeight: 52, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // Components v2 (item 24): each choice a pill; the chosen one light teal with a round tick.
+  option: { minHeight: 56, borderRadius: 28, paddingLeft: 20, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  tick: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: 24, height: 24, borderRadius: 12, borderWidth: 2 },
   optionText: { flex: 1 },
 });
 

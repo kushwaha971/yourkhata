@@ -47,7 +47,8 @@ describe('Money Book flows', () => {
     await renderApp({ signedIn: true });
     expect(await screen.findByText('₹4,500')).toBeTruthy();
     toGet = '5000.00';
-    await fireEvent.press(screen.getByText(/^To get · /));
+    await fireEvent.press(screen.getByTestId('moneybook-filter'));
+    await fireEvent.press(await screen.findByText(/^To get · /));
     expect(await screen.findByText('₹5,000')).toBeTruthy();
   });
 

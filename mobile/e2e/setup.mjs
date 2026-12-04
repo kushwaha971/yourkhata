@@ -62,6 +62,23 @@ const fits = (label, width) => {
   const over = overflow(dump(), width);
   check(`${label}: nothing runs past the ${width}px screen`, over.length === 0, over.map((n) => n.text || n.id).join(', '));
 };
+// The state sheet scrolls: swipe up inside it until the state is fully on screen, then tap it.
+const pickState = async (code) => {
+  for (let i = 0; i < 8; i += 1) {
+    const nodes = dump();
+    const row = byId(`setup-state-${code}`, nodes);
+    const { h } = screenSize();
+    if (row && row.y1 > 0 && row.y2 < h * 0.92) {
+      tap(row);
+      return { hit: row, nodes };
+    }
+    const { w } = screenSize();
+    shell(`input swipe ${Math.round(w / 2)} ${Math.round(h * 0.85)} ${Math.round(w / 2)} ${Math.round(h * 0.6)} 400`);
+    await sleep(500);
+  }
+  return { hit: null, nodes: dump() };
+};
+
 const field = async (id, text) => {
   tap((await waitId(id, 8000)).hit);
   shell('input keyevent KEYCODE_MOVE_END');
@@ -116,8 +133,7 @@ for (const { size, density, hi } of SIZES) {
   await field('setup-name', 'Verma%sTypo');
   await field('setup-city', 'Lucknow');
   tap(byId('setup-state', dump()));
-  r = await waitId('setup-state-09', 5000);
-  tap(r.hit);
+  r = await pickState('09');
   await sleep(600);
   if (SHOTS) shot(`setup-2-${size}`);
   fits(`step 2 filled ${at}`, width);

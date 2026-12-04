@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { BRAND, radius, useColours } from '../theme';
 
+import { UbIcon } from './UbIcon';
 import { UbText } from './UbText';
 
 /**
@@ -33,8 +34,9 @@ function UbChipsBase<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
             onPress={() => onSelect(chip.value)}
-            style={[styles.chip, on ? { backgroundColor: BRAND.teal } : { backgroundColor: colours.surface, borderWidth: 1, borderColor: colours.strong }]}
+            style={[styles.chip, { backgroundColor: on ? BRAND.teal : colours.fill }]}
           >
+            {on ? <UbIcon name="check" size={16} color="#ffffff" strokeWidth={2.6} /> : null}
             <UbText variant="chip" tone={on ? 'white' : 'ink'} numberOfLines={1}>
               {chip.label}
             </UbText>
@@ -47,7 +49,8 @@ function UbChipsBase<T extends string>({
 
 const styles = StyleSheet.create({
   row: { gap: 8 },
-  chip: { height: 34, paddingHorizontal: 14, borderRadius: radius.chip, justifyContent: 'center' },
+  // Components v2 (item 29): soft pills; the chosen one solid teal with a tick.
+  chip: { height: 40, paddingHorizontal: 16, borderRadius: radius.chip, flexDirection: 'row', alignItems: 'center', gap: 6 },
 });
 
 export const UbChips = memo(UbChipsBase) as typeof UbChipsBase;

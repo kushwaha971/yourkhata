@@ -218,5 +218,11 @@
   "app.setup.readyHead": "{name} is ready",
   "app.setup.readyBody": "Add your first customer or make your first bill. Your old book can be imported any time.",
   "app.setup.firstBill": "Make the first bill",
-  "app.setup.gstinInUse": "This GSTIN is already used by another business. Check the number, or ask that business's owner."
+  "app.setup.gstinInUse": "This GSTIN is already used by another business. Check the number, or ask that business's owner.",
+  "app.home.collectNow": "Collect now",
+  "app.home.gotMoney": "Got money",
+  "app.home.addItem": "Add item",
+  "app.home.customers": "{count, plural, one {from # customer} other {from # customers}}",
+  "app.mb.filter": "Filter",
+  "app.mb.show": "Show"
 }

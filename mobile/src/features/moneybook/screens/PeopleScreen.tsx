@@ -4,13 +4,13 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View, type Lis
 import {
   UbActionSheet,
   UbButton,
-  UbChips,
   UbEmptyState,
   UbFab,
   UbScreen,
   UbSearchInput,
   UbSheetOption,
   UbSkeleton,
+  UbText,
   UbTiles,
   type UbChip,
 } from '../../../design-system';
@@ -23,6 +23,7 @@ import { todayIst } from '../../../utils/dates';
 import { markReady } from '../../../utils/perf';
 import { MoneyBookTabs } from '../components/MoneyBookTabs';
 import { PersonRow } from '../components/MoneyBookParts';
+import { useRemind } from '../hooks/useRemind';
 import { useMoneyBookNav } from '../navigation';
 import { refreshStarted, selectMoneyBook, setQuery } from '../redux/moneybookSlice';
 import { fetchPeople } from '../redux/moneybookThunks';
@@ -115,11 +116,18 @@ export function PeopleScreen(): React.JSX.Element {
   }, [hasMore, loading, load, people?.page]);
 
   const open = useCallback((id: string) => nav.push({ name: 'person', id }), [nav]);
+  const { remind } = useRemind();
+  const remindPerson = useCallback((p: Person) => void remind(p), [remind]);
+  const gotFrom = useCallback((id: string) => nav.push({ name: 'entry', personId: id, kind: 'got' }), [nav]);
   const renderItem = useCallback<ListRenderItem<Person>>(
-    ({ item, index }) => <PersonRow person={item} today={today} t={t} first={index === 0} last={index === rows.length - 1} onOpen={open} />,
-    [today, t, rows.length, open]
+    ({ item, index }) => (
+      <PersonRow person={item} today={today} t={t} first={index === 0} last={index === rows.length - 1} onOpen={open} onRemind={remindPerson} onGot={gotFrom} />
+    ),
+    [today, t, rows.length, open, remindPerson, gotFrom]
   );
 
+  // On = anything other than the whole book in its usual order.
+  const filterCount = (balance !== 'all' ? 1 : 0) + (sort !== 'last_entry' ? 1 : 0);
   const chips = useMemo<readonly UbChip<BalanceFilter>[]>(
     () => [
       { value: 'all', label: t('app.mb.chip.all', { count: totals?.people ?? 0 }) },
@@ -144,8 +152,15 @@ export function PeopleScreen(): React.JSX.Element {
             ]}
           />
         ) : null}
-        <UbSearchInput testID="moneybook-search" value={search} onChange={setSearch} placeholder={t('moneybook.people.search')} clearLabel={t('moneybook.common.close')} />
-        <UbChips testID="moneybook-filters" chips={chips} selected={balance} onSelect={(value) => dispatch(setQuery({ balance: value }))} />
+        {/* Components v2 (item 3): one search pill; Filter opens the sheet that holds what the chips row and Sort held. */}
+        <UbSearchInput
+          testID="moneybook-search"
+          value={search}
+          onChange={setSearch}
+          placeholder={t('moneybook.people.search')}
+          clearLabel={t('moneybook.common.close')}
+          filter={{ label: t('app.mb.filter'), count: filterCount, onPress: () => setSortOpen(true), testID: 'moneybook-filter' }}
+        />
       </View>
     );
 
@@ -206,7 +221,6 @@ export function PeopleScreen(): React.JSX.Element {
     <UbScreen
       testID="screen-moneybook"
       title={t('app.mb.title')}
-      action={emptyBook ? undefined : { label: t('app.mb.sort'), onPress: () => setSortOpen(true), testID: 'moneybook-sort' }}
       seamless={!!header}
       footer={<MoneyBookTabs />}
       overlay={emptyBook || firstLoad ? null : <UbFab testID="moneybook-add" label={t('app.mb.addPerson')} aboveTabs onPress={() => addPerson()} />}
@@ -234,7 +248,25 @@ export function PeopleScreen(): React.JSX.Element {
         // Not `removeClippedSubviews`: with the sideways chips in the list's header, the
         // journey left the rows deaf to taps until the screen was rebuilt (emulator).
       />
-      <UbActionSheet open={sortOpen} onClose={() => setSortOpen(false)} title={t('app.mb.sortBy')} closeLabel={t('moneybook.common.close')}>
+      <UbActionSheet open={sortOpen} onClose={() => setSortOpen(false)} title={t('app.mb.filter')} closeLabel={t('moneybook.common.close')}>
+        <UbText variant="fieldLabel" tone="ink2" style={styles.sheetHead}>
+          {t('app.mb.show')}
+        </UbText>
+        {chips.map((chip) => (
+          <UbSheetOption
+            key={chip.value}
+            testID={`moneybook-filters-${chip.value}`}
+            label={chip.label}
+            selected={balance === chip.value}
+            onPress={() => {
+              dispatch(setQuery({ balance: chip.value }));
+              setSortOpen(false);
+            }}
+          />
+        ))}
+        <UbText variant="fieldLabel" tone="ink2" style={styles.sheetHead}>
+          {t('app.mb.sortBy')}
+        </UbText>
         {SORTS.map((value) => (
           <UbSheetOption
             key={value}
@@ -258,6 +290,7 @@ const styles = StyleSheet.create({
   listHeader: { marginHorizontal: -16, marginBottom: 12, paddingHorizontal: 16, paddingBottom: 12, gap: 12, borderBottomWidth: 1 },
   fill: { flexGrow: 1 },
   more: { marginVertical: 16 },
+  sheetHead: { marginTop: 6, marginHorizontal: 8 },
   // Room under the last row so the floating button never covers it.
   fabRoom: { height: 88 },
 });

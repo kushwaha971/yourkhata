@@ -6,9 +6,9 @@ import { BRAND, useColours } from '../theme';
 import { UbText } from './UbText';
 
 /**
- * The canvas's switch field (Sign in and setup, screen 13): a 52-tall white
- * box with 14 corners and a 1 pt line, a 15/600 label with an optional 12 pt
- * hint, and the switch at the end. The whole row toggles, not only the knob.
+ * A switch row, Components v2 (item 8): a 56 pt grey pill, a 15/600 label
+ * with an optional 12 pt hint, and the switch at the end. The whole row
+ * toggles, not only the knob.
  */
 function UbToggleRowBase({
   label,
@@ -25,7 +25,7 @@ function UbToggleRowBase({
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={() => onChange(!value)}
-      style={[styles.box, { backgroundColor: colours.surface, borderColor: colours.line }]}
+      style={[styles.box, { backgroundColor: colours.fill }]}
     >
       <View style={styles.text}>
         <UbText variant="rowTitle">
@@ -49,7 +49,8 @@ function UbToggleRowBase({
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14 },
+  // Components v2 (item 8): a 56 pt pill row; the whole row toggles.
+  box: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: 28, paddingLeft: 20, paddingRight: 10 },
   text: { flex: 1 },
 });
 

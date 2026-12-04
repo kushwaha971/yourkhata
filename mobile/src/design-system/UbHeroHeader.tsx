@@ -1,17 +1,18 @@
 import { memo } from 'react';
-import { Pressable, StatusBar, StyleSheet, View } from 'react-native';
+import { Pressable, StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { initialsOf } from '../utils/text';
-import { BRAND, toneInk, useColours, type Tone } from '../theme';
+import { toneInk, useColours, type Tone } from '../theme';
 
+import { UbAvatar } from './UbAvatar';
 import { UbIcon } from './UbIcon';
 import { UbText } from './UbText';
 
 /**
- * The canvas's teal header for one person's (or party's, student's,
- * borrower's) page: back, initials, name and number, then a white card with
- * the balance in its tone and one action beside it (Remind).
+ * One person's (or party's, student's, borrower's) page header, Components
+ * v2 (item 25): a round back button, then one compact line — coloured
+ * initials with the name and number beside them — then a soft card with the
+ * balance in its tone and one action as a light-teal pill (Remind).
  */
 function UbHeroHeaderBase({
   name,
@@ -33,34 +34,39 @@ function UbHeroHeaderBase({
   action?: { label: string; onPress: () => void; testID?: string };
 }>) {
   const colours = useColours();
+  const dark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
   const ink = toneInk(colours, tone);
   return (
-    <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: colours.surface }]}>
+      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
+      {/* Compact (owner, 5 Dec): back, then the picture with the name beside it, so the
+          screen's space goes to the money rather than to a big centred portrait. */}
       <View style={styles.top}>
-        <Pressable testID="person-back" accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} hitSlop={8} style={styles.icon}>
-          <UbIcon name="back" size={24} strokeWidth={2.2} color={BRAND.white} />
+        <Pressable
+          testID="person-back"
+          accessibilityRole="button"
+          accessibilityLabel={backLabel}
+          onPress={onBack}
+          style={({ pressed }) => [styles.round, { backgroundColor: pressed ? colours.line : colours.fill }]}
+        >
+          <UbIcon name="back" size={22} strokeWidth={2.2} color={colours.ink} />
         </Pressable>
-        <View style={styles.disc}>
-          <UbText variant="rowTitle" tone="white" weight="bold">
-            {initialsOf(name).toUpperCase()}
-          </UbText>
-        </View>
-        <View style={styles.name}>
-          <UbText variant="sheetTitle" tone="white" weight="bold" numberOfLines={1}>
+        <UbAvatar name={name} />
+        <View style={styles.who}>
+          <UbText variant="sheetTitle" numberOfLines={1} accessibilityRole="header">
             {name}
           </UbText>
           {sub ? (
-            <UbText variant="caption" tone="tealSub" numberOfLines={1}>
+            <UbText variant="caption" tone="muted" numberOfLines={1}>
               {sub}
             </UbText>
           ) : null}
         </View>
       </View>
-      <View style={[styles.card, { backgroundColor: colours.surface }]}>
+      <View style={[styles.card, { backgroundColor: colours.fill }]}>
         <View style={styles.cardText}>
-          <UbText variant="caption" weight="semibold" style={{ color: ink }}>
+          <UbText variant="caption" weight="semibold" tone="muted">
             {label}
           </UbText>
           <UbText testID="person-balance" variant="heroFigure" tabular style={{ color: ink }} numberOfLines={1} adjustsFontSizeToFit>
@@ -68,7 +74,7 @@ function UbHeroHeaderBase({
           </UbText>
         </View>
         {action ? (
-          <Pressable testID={action.testID} accessibilityRole="button" onPress={action.onPress} style={[styles.action, { borderColor: BRAND.teal }]}>
+          <Pressable testID={action.testID} accessibilityRole="button" onPress={action.onPress} style={[styles.action, { backgroundColor: colours.tealBg }]}>
             <UbText variant="action" tone="teal">
               {action.label}
             </UbText>
@@ -80,14 +86,13 @@ function UbHeroHeaderBase({
 }
 
 const styles = StyleSheet.create({
-  header: { backgroundColor: BRAND.teal, paddingHorizontal: 8, paddingBottom: 16, gap: 14 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  disc: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1, minWidth: 0, paddingLeft: 6 },
-  card: { marginHorizontal: 8, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  header: { paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  who: { flex: 1, minWidth: 0 },
+  card: { borderRadius: 24, paddingVertical: 14, paddingLeft: 18, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardText: { flex: 1, minWidth: 0 },
-  action: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, justifyContent: 'center' },
+  action: { height: 44, paddingHorizontal: 18, borderRadius: 22, justifyContent: 'center' },
 });
 
 export const UbHeroHeader = memo(UbHeroHeaderBase);

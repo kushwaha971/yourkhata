@@ -49,6 +49,15 @@ describe('Business · Home', () => {
     await renderApp({ signedIn: true });
     expect(await screen.findByText('₹500')).toBeTruthy();
     expect(screen.queryByText('Sales today')).toBeNull();
+    expect(screen.getByTestId('home-collect')).toBeTruthy();
+  });
+
+  /** A shop with nothing to collect was offered "Collect now", which led to an empty list (emulator). */
+  it('offers Collect now only when there is something to collect', async () => {
+    server(() => ok({ ...DASH, tiles: { to_collect: { amount: '0.00' } } }));
+    await renderApp({ signedIn: true });
+    expect(await screen.findByText('₹0')).toBeTruthy();
+    expect(screen.queryByTestId('home-collect')).toBeNull();
   });
 
   it('says plainly when this role may not see Home', async () => {

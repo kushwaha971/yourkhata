@@ -218,5 +218,11 @@
   "app.setup.readyHead": "{name} तैयार है",
   "app.setup.readyBody": "पहला ग्राहक जोड़ें या पहला बिल बनाएँ। पुरानी बही कभी भी जोड़ सकते हैं।",
   "app.setup.firstBill": "पहला बिल बनाएँ",
-  "app.setup.gstinInUse": "यह GSTIN किसी और व्यापार में पहले से लगा है। नंबर जाँचें, या उस व्यापार के मालिक से पूछें।"
+  "app.setup.gstinInUse": "यह GSTIN किसी और व्यापार में पहले से लगा है। नंबर जाँचें, या उस व्यापार के मालिक से पूछें।",
+  "app.home.collectNow": "अभी वसूलें",
+  "app.home.gotMoney": "पैसे मिले",
+  "app.home.addItem": "सामान जोड़ें",
+  "app.home.customers": "{count, plural, one {# ग्राहक से} other {# ग्राहकों से}}",
+  "app.mb.filter": "फ़िल्टर",
+  "app.mb.show": "दिखाएँ"
 }

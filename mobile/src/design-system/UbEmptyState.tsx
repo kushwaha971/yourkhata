@@ -25,7 +25,7 @@ function UbEmptyStateBase({
   return (
     <View testID={testID} accessibilityRole={alert ? 'alert' : undefined} style={styles.wrap}>
       <View style={[styles.disc, { backgroundColor: toneBg(colours, tone) }]}>
-        <UbIcon name={icon} size={52} strokeWidth={1.6} color={toneInk(colours, tone)} />
+        <UbIcon name={icon} size={56} strokeWidth={1.6} color={toneInk(colours, tone)} />
       </View>
       <UbText variant="emptyTitle" align="center" accessibilityRole="header" style={styles.title}>
         {title}
@@ -42,7 +42,7 @@ function UbEmptyStateBase({
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 40, paddingBottom: 40 },
-  disc: { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center' },
+  disc: { width: 120, height: 120, borderRadius: 60, alignItems: 'center', justifyContent: 'center' },
   title: { marginTop: 4 },
   action: { marginTop: 6, alignSelf: 'stretch' },
 });

@@ -87,7 +87,7 @@ export function ReportScreen(): React.JSX.Element {
     if (!report.total) return <UbEmptyState icon="chart" tone="muted" title={t('app.rep.empty.title')} description={t('app.rep.empty.body')} />;
     return (
       <>
-        <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+        <View style={[styles.card, { backgroundColor: colours.surface }]}>
           <UbText variant="sectionHead" tone="muted">
             {t('app.rep.bars')}
           </UbText>
@@ -124,9 +124,11 @@ export function ReportScreen(): React.JSX.Element {
       title={t('app.tab.report')}
       header={
         <>
-          <Pressable testID="report-period" accessibilityRole="button" onPress={() => setPicking(true)} style={[styles.period, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+          <Pressable testID="report-period" accessibilityRole="button" onPress={() => setPicking(true)} style={[styles.period, { backgroundColor: colours.surface }]}>
             <UbText variant="rowTitle">{periodLabel(period)}</UbText>
-            <UbIcon name="down" size={20} color={colours.muted} />
+            <View style={[styles.chev, { backgroundColor: colours.fill }]}>
+              <UbIcon name="down" size={18} color={colours.ink} />
+            </View>
           </Pressable>
           {report ? (
             <UbTiles
@@ -168,8 +170,10 @@ export function ReportScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   list: { padding: 16, paddingTop: 12, gap: 12 },
   grow: { flexGrow: 1 },
-  period: { height: 44, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
+  // Components v2 (items 17, 19): the period is a pill picker, the chart a card with no outline.
+  period: { height: 56, borderRadius: 28, paddingLeft: 20, paddingRight: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  card: { borderRadius: 20, padding: 16, gap: 10 },
+  chev: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   bars: { height: 120, flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   barCol: { flex: 1, alignItems: 'center', gap: 6 },
   bar: { width: '100%', borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },

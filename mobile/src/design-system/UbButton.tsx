@@ -6,19 +6,19 @@ import { BRAND, radius, space, toneInk, useColours } from '../theme';
 import { UbText, type UbTextTone } from './UbText';
 
 /**
- * The canvas's buttons (Foundations › Buttons):
- * - `primary`: saffron, 52 tall, the one main action on a screen;
- * - `get` / `give` / `teal`: the money buttons, 54 tall, white text (dark text in dark mode);
- * - `outline`: the safe choice in a dialog, 48 tall;
- * - `outlineGive`: Sign out and other leaving actions, red text on a pale red edge, 52 tall;
- * - `text`: a teal text button, 44 tall.
+ * Buttons, Components v2 (items 4 and 27): every button is a full pill.
+ * - `primary`: saffron, 56 tall, the one main action on a screen;
+ * - `get` / `give` / `teal`: the money buttons, 52 tall, white text (dark text in dark mode);
+ * - `outline`: the second choice — a light-teal pill with teal words, 52 tall;
+ * - `outlineGive`: a risky or leaving action — a light-red pill with red words, 52 tall;
+ * - `text`: a quiet teal word (Cancel, Skip), 48 tall.
  *
  * `busy` keeps the label (or `busyLabel`) beside a spinner, so the button
  * does not change width under the finger, and cannot be pressed twice.
  */
 export type UbButtonVariant = 'primary' | 'get' | 'give' | 'teal' | 'outline' | 'outlineGive' | 'text';
 
-const HEIGHT: Readonly<Record<UbButtonVariant, number>> = { primary: 52, get: 54, give: 54, teal: 54, outline: 48, outlineGive: 52, text: 44 };
+const HEIGHT: Readonly<Record<UbButtonVariant, number>> = { primary: 56, get: 52, give: 52, teal: 52, outline: 52, outlineGive: 52, text: 48 };
 
 export interface UbButtonProps {
   readonly children: string;
@@ -50,12 +50,14 @@ function UbButtonBase({
   const fill =
     variant === 'primary'
       ? BRAND.saffron
-      : variant === 'outline' || variant === 'outlineGive'
-        ? colours.surface
-        : variant === 'text'
+      : variant === 'outline'
+        ? colours.tealBg
+        : variant === 'outlineGive'
+          ? colours.giveBg
+          : variant === 'text'
           ? 'transparent'
           : toneInk(colours, variant);
-  const textTone: UbTextTone = variant === 'primary' ? 'onSaffron' : variant === 'outline' ? 'ink' : variant === 'outlineGive' ? 'give' : variant === 'text' ? 'teal' : 'onTone';
+  const textTone: UbTextTone = variant === 'primary' ? 'onSaffron' : variant === 'outline' ? 'teal' : variant === 'outlineGive' ? 'give' : variant === 'text' ? 'teal' : 'onTone';
   return (
     <Pressable
       accessibilityRole="button"
@@ -66,9 +68,7 @@ function UbButtonBase({
       testID={testID}
       style={({ pressed }) => [
         styles.base,
-        { height: HEIGHT[variant], backgroundColor: fill, borderRadius: variant === 'outline' ? 12 : radius.button },
-        variant === 'outline' && { borderWidth: 1.5, borderColor: colours.strong },
-        variant === 'outlineGive' && { borderWidth: 1.5, borderColor: colours.giveLine },
+        { height: HEIGHT[variant], backgroundColor: fill, borderRadius: radius.button },
         fullWidth && styles.full,
         pressed && styles.pressed,
         inactive && styles.inactive,

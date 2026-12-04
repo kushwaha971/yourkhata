@@ -36,6 +36,23 @@ const signIn = async () => {
   type(code);
   return waitFor((n) => byId('screen-moneybook', n) || byId('screen-business-home', n), { timeout: 30000 });
 };
+// The state sheet scrolls: swipe up inside it until the state is fully on screen, then tap it.
+const pickState = async (code) => {
+  for (let i = 0; i < 8; i += 1) {
+    const nodes = dump();
+    const row = byId(`setup-state-${code}`, nodes);
+    const { h } = screenSize();
+    if (row && row.y1 > 0 && row.y2 < h * 0.92) {
+      tap(row);
+      return { hit: row, nodes };
+    }
+    const { w } = screenSize();
+    shell(`input swipe ${Math.round(w / 2)} ${Math.round(h * 0.85)} ${Math.round(w / 2)} ${Math.round(h * 0.6)} 400`);
+    await sleep(500);
+  }
+  return { hit: null, nodes: dump() };
+};
+
 const field = async (id, text) => {
   tap((await waitId(id, 8000)).hit);
   shell('input keyevent KEYCODE_MOVE_END');
@@ -60,7 +77,7 @@ const fillShop = async (name) => {
   await field('setup-name', name);
   await field('setup-city', 'Kanpur');
   tap(byId('setup-state', dump()));
-  tap((await waitId('setup-state-09', 5000)).hit);
+  await pickState('09');
   await sleep(600);
 };
 
@@ -88,6 +105,9 @@ await fillShop('Gupta%sMedical');
 // The API stops answering. Not the phone's Wi-Fi: a debug build then loses Metro
 // too, and React Native's own warning bar covers the Next button.
 const apiPid = execSync("pgrep -f 'manage.py runserver 0.0.0.0:8000'").toString().trim().split('\n')[0];
+// Whatever happens next, the API is woken again: a crash here once left it paused
+// and every later suite timed out against it.
+process.on('exit', () => { try { execSync(`kill -CONT ${apiPid}`); } catch { /* already running */ } });
 execSync(`kill -STOP ${apiPid}`);
 await sleep(500);
 tap(byId('setup-next', dump()));

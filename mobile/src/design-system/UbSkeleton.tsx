@@ -18,8 +18,8 @@ function UbSkeletonBase({ count = 6, label }: Readonly<{ count?: number; label: 
       if (reduce) return;
       loop = Animated.loop(
         Animated.sequence([
-          Animated.timing(pulse, { toValue: 0.5, duration: 600, useNativeDriver: true }),
-          Animated.timing(pulse, { toValue: 1, duration: 600, useNativeDriver: true }),
+          Animated.timing(pulse, { toValue: 0.45, duration: 800, useNativeDriver: true }),
+          Animated.timing(pulse, { toValue: 1, duration: 800, useNativeDriver: true }),
         ])
       );
       loop.start();
@@ -28,9 +28,9 @@ function UbSkeletonBase({ count = 6, label }: Readonly<{ count?: number; label: 
   }, [pulse]);
   const bar = { backgroundColor: colours.fill };
   return (
-    <View accessible accessibilityLabel={label} accessibilityRole="progressbar" testID="skeleton" style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+    <View accessible accessibilityLabel={label} accessibilityRole="progressbar" testID="skeleton" style={[styles.card, { backgroundColor: colours.surface }]}>
       {Array.from({ length: count }, (_, i) => (
-        <Animated.View key={i} style={[styles.row, { opacity: pulse }, i < count - 1 && { borderBottomWidth: 1, borderBottomColor: colours.line2 }]}>
+        <Animated.View key={i} style={[styles.row, { opacity: pulse }, ]}>
           <View style={[styles.disc, bar]} />
           <View style={styles.lines}>
             <View style={[styles.line, styles.long, bar]} />
@@ -44,11 +44,12 @@ function UbSkeletonBase({ count = 6, label }: Readonly<{ count?: number; label: 
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.card, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14 },
+  // Components v2 (item 26): the list card's own shape (17), no outline.
+  card: { borderRadius: radius.card, overflow: 'hidden', paddingVertical: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingHorizontal: 16 },
   disc: { width: 44, height: 44, borderRadius: 22 },
   lines: { flex: 1, gap: 8 },
-  line: { height: 12, borderRadius: 4 },
+  line: { height: 13, borderRadius: 7 },
   long: { width: '60%' },
   short: { width: '35%' },
   amount: { width: 64 },

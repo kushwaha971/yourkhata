@@ -51,8 +51,9 @@ function UbOtpInputBase({ length, value, onChange, onComplete, label, invalid, d
             style={[
               styles.cell,
               {
-                backgroundColor: invalid ? colours.giveBg : colours.surface,
-                borderColor: invalid ? colours.give : current ? colours.tealInk : colours.strong,
+                // Components v2 (item 20): grey tiles; the one being typed is teal-ringed, filled ones white.
+                backgroundColor: invalid ? colours.giveBg : current || value[i] ? colours.surface : colours.fill,
+                borderColor: invalid ? colours.give : current ? colours.tealInk : value[i] ? colours.line : 'transparent',
               },
             ]}
           >
@@ -82,7 +83,7 @@ function UbOtpInputBase({ length, value, onChange, onComplete, label, invalid, d
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
-  cell: { flex: 1, height: 56, borderRadius: radius.otp, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  cell: { flex: 1, height: 60, borderRadius: radius.otp, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   // Kept on screen and sized, because an off-screen input does not receive autofill on iOS.
   hidden: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.011, color: 'transparent' },
 });

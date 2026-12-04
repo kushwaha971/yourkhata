@@ -94,17 +94,18 @@ export const space = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 
 
 /** Corner radius by what it rounds, as the Foundations page lists them. */
 export const radius = {
-  key: 10,
-  otp: 12,
-  search: 12,
-  note: 12,
-  tile: 14,
-  button: 14,
-  field: 14,
-  card: 16,
-  chip: 17,
-  dialog: 20,
-  sheet: 24,
+  // Components v2 (owner-approved, 5 Dec 2026): rounder and softer throughout.
+  key: 18,
+  otp: 18,
+  search: 28,
+  note: 20,
+  tile: 20,
+  button: 28,
+  field: 28,
+  card: 20,
+  chip: 20,
+  dialog: 24,
+  sheet: 28,
   pill: 999,
 } as const;
 
@@ -166,7 +167,7 @@ export const TYPE = {
   action: { fontSize: 14, lineHeight: 18, weight: 'bold' },
   snack: { fontSize: 14, lineHeight: 20, weight: 'regular' },
   caption: { fontSize: 13, lineHeight: 18, weight: 'regular' },
-  sectionHead: { fontSize: 13, lineHeight: 18, weight: 'bold' },
+  sectionHead: { fontSize: 17, lineHeight: 23, weight: 'bold' },
   amount: { fontSize: 15, lineHeight: 20, weight: 'extrabold' },
   amountWord: { fontSize: 12, lineHeight: 16, weight: 'semibold' },
   tileLabel: { fontSize: 12, lineHeight: 16, weight: 'semibold' },

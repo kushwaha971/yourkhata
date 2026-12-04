@@ -3,15 +3,15 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   UbBadge,
+  UbBalanceCard,
   UbButton,
   UbEmptyState,
-  UbFab,
   UbListRow,
+  UbQuickActions,
   UbScreen,
   UbSection,
   UbSkeleton,
-  UbTiles,
-  type UbTile,
+  type UbBalanceFigure,
 } from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
@@ -56,14 +56,16 @@ export function HomeScreen(): React.JSX.Element {
 
   const open = (row: HomeRow) => nav.push({ name: 'web', path: row.path, part: row.title });
 
-  const tiles = useMemo<UbTile[]>(() => {
-    if (!home) return [];
-    const out: UbTile[] = [];
+  // Components v2 (item 9): one balance card — To collect large, Sales today beside it.
+  const figures = useMemo<{ main?: UbBalanceFigure; side?: UbBalanceFigure }>(() => {
+    if (!home) return {};
     const { todaySales, toCollect } = home.tiles;
-    if (todaySales) out.push({ label: t('app.home.salesToday'), value: rupees(todaySales.amount), tone: 'teal', sub: t('app.home.bills', { count: todaySales.count }) });
-    if (toCollect) out.push({ label: t('app.home.toCollect'), value: rupees(toCollect.amount), tone: 'get' });
-    return out;
+    return {
+      main: toCollect ? { label: t('app.home.toCollect'), value: rupees(toCollect.amount) } : undefined,
+      side: todaySales ? { label: t('app.home.salesToday'), value: rupees(todaySales.amount), sub: t('app.home.bills', { count: todaySales.count }) } : undefined,
+    };
   }, [home, t]);
+  const web = (path: string, part: string) => () => nav.push({ name: 'web', path, part });
 
   const body = (() => {
     if (!home && homeStatus === 'failed') {
@@ -105,6 +107,16 @@ export function HomeScreen(): React.JSX.Element {
     );
     return (
       <>
+        {/* Components v2 (item 10): the counter's four jobs, one tap each. */}
+        <UbQuickActions
+          testID="home-quick"
+          actions={[
+            { key: 'bill', icon: 'bill', label: t('app.home.newBill'), onPress: web('/sales/invoices/new', t('app.home.newBill')) },
+            { key: 'got', icon: 'cash', label: t('app.home.gotMoney'), onPress: web('/payments', t('app.home.gotMoney')) },
+            { key: 'item', icon: 'box', label: t('app.home.addItem'), onPress: web('/items', t('app.home.addItem')) },
+            { key: 'remind', icon: 'bell', label: t('app.home.remind'), onPress: web('/parties?balance=due', t('app.home.remind')) },
+          ]}
+        />
         {setup ? (
           <UbSection testID="home-setup" head={t('app.home.setup.head', { done: doneCount(setup), total: setup.length })}>
             {setup.map(row)}
@@ -132,7 +144,7 @@ export function HomeScreen(): React.JSX.Element {
             ))}
           </UbSection>
         ) : null}
-        <View style={styles.fabRoom} />
+        <View style={styles.tail} />
       </>
     );
   })();
@@ -142,20 +154,20 @@ export function HomeScreen(): React.JSX.Element {
       testID="screen-business-home"
       title={name}
       sub={longDay(today, locale.startsWith('hi') ? 'hi' : 'en')}
-      action={{ label: t('app.home.switch'), onPress: () => dispatch(placeChanged({ screen: 'hub' })), testID: 'home-switch' }}
-      // The canvas draws the two tiles in the white header, under the title.
-      header={tiles.length ? <UbTiles testID="home-tiles" tiles={tiles} /> : undefined}
-      footer={<BusinessTabs />}
-      overlay={
-        home ? (
-          <UbFab
-            testID="home-new-bill"
-            label={t('app.home.newBill')}
-            aboveTabs
-            onPress={() => nav.push({ name: 'web', path: '/sales/invoices/new', part: t('app.home.newBill') })}
+      // Components v2 (item 1): Your businesses is the round grid button above the title.
+      icons={{ start: { icon: 'apps', label: t('app.hub.title'), onPress: () => dispatch(placeChanged({ screen: 'hub' })), testID: 'home-switch' } }}
+      header={
+        figures.main || figures.side ? (
+          <UbBalanceCard
+            testID="home-tiles"
+            main={figures.main}
+            side={figures.side}
+            // Nothing to collect, no Collect now: a button that leads to an empty list.
+            action={figures.main && Number(home?.tiles.toCollect?.amount ?? 0) > 0 ? { label: t('app.home.collectNow'), onPress: web('/parties?balance=due', t('app.home.collectNow')), testID: 'home-collect' } : undefined}
           />
-        ) : null
+        ) : undefined
       }
+      footer={<BusinessTabs />}
     >
       <ScrollView
         overScrollMode="never"
@@ -171,5 +183,5 @@ export function HomeScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   // The canvas's main: 12 down, 16 in, 12 between sections.
   list: { padding: 16, paddingTop: 12, gap: 12, flexGrow: 1 },
-  fabRoom: { height: 72 },
+  tail: { height: 16 },
 });

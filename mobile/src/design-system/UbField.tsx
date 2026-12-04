@@ -30,13 +30,14 @@ const UbFieldBase = forwardRef<TextInputRef, UbFieldProps>(function UbField(
   const colours = useColours();
   const [focused, setFocused] = useState(false);
   const { font } = useFont();
-  const edge = error ? { borderWidth: 2, borderColor: colours.give } : focused ? { borderWidth: 2, borderColor: colours.tealInk } : { borderWidth: 1.5, borderColor: colours.strong };
+  // Components v2 (item 18): a soft grey pill at rest; a teal ring while typing, a red one when refused.
+  const edge = error ? { borderWidth: 2, borderColor: colours.give, backgroundColor: colours.surface } : focused ? { borderWidth: 2, borderColor: colours.tealInk, backgroundColor: colours.surface } : { borderWidth: 2, borderColor: 'transparent', backgroundColor: colours.fill };
   return (
     <View style={styles.wrap}>
-      <UbText variant="fieldLabel" tone="ink2">
+      <UbText variant="fieldLabel" tone="ink2" style={styles.inset}>
         {label}
       </UbText>
-      <View style={[styles.box, edge, { backgroundColor: colours.surface }, !editable && styles.locked]}>
+      <View style={[styles.box, edge, !editable && styles.locked]}>
         {prefix ? (
           <>
             <UbText variant="inputValue" tone="muted">
@@ -67,11 +68,11 @@ const UbFieldBase = forwardRef<TextInputRef, UbFieldProps>(function UbField(
         {trailing}
       </View>
       {error ? (
-        <UbText variant="caption" tone="give" accessibilityLiveRegion="polite" testID={input.testID && `${input.testID}-error`}>
+        <UbText variant="caption" tone="give" accessibilityLiveRegion="polite" style={styles.inset} testID={input.testID && `${input.testID}-error`}>
           {error}
         </UbText>
       ) : hint ? (
-        <UbText variant="caption" tone="muted">
+        <UbText variant="caption" tone="muted" style={styles.inset}>
           {hint}
         </UbText>
       ) : null}
@@ -81,10 +82,11 @@ const UbFieldBase = forwardRef<TextInputRef, UbFieldProps>(function UbField(
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
-  box: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: radius.field, paddingHorizontal: 14 },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: radius.field, paddingLeft: 18, paddingRight: 8 },
   divider: { width: 1, height: 22 },
   input: { flex: 1, fontSize: TYPE.input.fontSize, paddingVertical: space[2] },
   locked: { opacity: 0.6 },
+  inset: { paddingHorizontal: 16 },
 });
 
 export const UbField = memo(UbFieldBase);

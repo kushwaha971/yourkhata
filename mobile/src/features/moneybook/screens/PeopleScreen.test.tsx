@@ -30,8 +30,8 @@ describe('PeopleScreen', () => {
     // Once as the To get figure, once on the row.
     expect(screen.getAllByText('₹4,500')).toHaveLength(2);
     expect(screen.getAllByText('₹1,500')).toHaveLength(2);
-    // The settled row says it, and so does the Settled chip.
-    expect(screen.getAllByText('Settled').length).toBeGreaterThanOrEqual(2);
+    // The settled row says it (the Settled choice now lives in the Filter sheet).
+    expect(screen.getAllByText('Settled').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('No entries yet')).toHaveLength(2);
     // The rows' sides AND the figure labels both say To get / To give.
     expect(screen.getAllByText('To get').length).toBeGreaterThanOrEqual(2);
@@ -62,9 +62,10 @@ describe('PeopleScreen', () => {
     withPeople(() => ok([person('p1', 'Ramesh', '10.00')], PEOPLE_META(1)));
     await renderApp({ signedIn: true });
     await screen.findByText('Ramesh');
-    // Balance is a chip on the screen; sort is the Sort button's sheet (the canvas's Money Book screens 1 and 4).
-    await fireEvent.press(screen.getByTestId('moneybook-filters-give'));
-    await fireEvent.press(screen.getByTestId('moneybook-sort'));
+    // Components v2: both live in the Filter sheet opened from the search pill.
+    await fireEvent.press(screen.getByTestId('moneybook-filter'));
+    await fireEvent.press(await screen.findByTestId('moneybook-filters-give'));
+    await fireEvent.press(screen.getByTestId('moneybook-filter'));
     const sheet = await screen.findByTestId('action-sheet');
     await fireEvent.press(within(sheet).getByText('Name, A to Z'));
     await waitFor(() =>
