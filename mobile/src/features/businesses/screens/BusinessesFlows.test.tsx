@@ -20,6 +20,7 @@ const server = (switchAnswer?: () => ReturnType<typeof ok> | ReturnType<typeof a
     if (call.url === '/auth/switch-tenant')
       return switchAnswer?.() ?? ok({ ...ME, active_tenant_id: 't2', access_token: 'a2', refresh_token: 'r2' });
     if (call.url === '/moneybook/people') return ok([], PEOPLE_META(0));
+    if (call.url === '/reports/dashboard') return ok({ tiles: {}, recent_activity: [], low_stock_items: [], first_use: {} });
     return apiError(404, 'not_found');
   });
 
@@ -81,12 +82,12 @@ describe('the Apps hub', () => {
     expect(screen.getByTestId('screen-hub')).toBeTruthy();
   });
 
-  /** The open business named nothing: "This part opens on the website", not which shop or app. */
-  it('names the shop and app when the business already open is tapped', async () => {
+  /** The business already open is opened, not switched to again: no second token pair for nothing. */
+  it('opens the Business app for the business already open, without a switch', async () => {
     server();
     await openHub();
     await fireEvent.press(await screen.findByText('Sharma Kirana Store'));
-    expect(await screen.findByText('Business opens on the website for now')).toBeTruthy();
+    expect(await screen.findByTestId('screen-business-home')).toBeTruthy();
     expect(calls.some((c) => c.url === '/auth/switch-tenant')).toBe(false);
   });
 

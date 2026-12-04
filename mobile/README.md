@@ -130,6 +130,7 @@ MOBILE_API_LOG=/path/to/api.log node e2e/journey.mjs --shots
 MOBILE_API_LOG=/path/to/api.log node e2e/journey.mjs --shots --size=720x1280
 MOBILE_API_LOG=/path/to/api.log node e2e/edges.mjs
 MOBILE_API_LOG=/path/to/api.log node e2e/hub.mjs            # the Apps hub, both sizes, en + hi
+MOBILE_API_LOG=/path/to/api.log node e2e/home.mjs           # Business Home, both sizes, en + hi
 MOBILE_API_LOG=/path/to/api.log node e2e/monkey.mjs          # 3 seeds × 2 sizes × 300 steps
 ```
 
@@ -167,9 +168,9 @@ out). Light and dark, English and Hindi.
 Next, in the canvas's order — each built, run on the emulator against its
 artboard, and fixed before the next:
 
-1. **The Business app**: Home, parties and khata, sales documents, items,
-   stock, purchases, payments, reports. Each one, when built, joins
-   `APPS_ON_PHONE` and stops opening on the website.
+1. **The Business app**: parties and khata, sales documents, items, stock,
+   purchases, payments, reports. Home is built; Sales, Items and Parties
+   are tabs that say they open on the website until each is built here.
 2. **Settings**, team and access groups, activity log.
 3. **Library** and **Lending** apps.
 4. **Store builds:** app icon, splash, signing, Play internal track and

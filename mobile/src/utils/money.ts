@@ -53,3 +53,9 @@ export const formatInr = (value: MoneyString | null | undefined): string => {
   const p = parts(value);
   return `${p.negative ? '-' : ''}₹${groupIndian(p.rupees)}.${p.paise}`;
 };
+
+/** ₹4,500 — the design's figures carry no paise when there are none. */
+export const rupees = (value: string | null | undefined): string => {
+  const text = formatInr(value ? absMoney(value) : '0.00');
+  return text.endsWith('.00') ? text.slice(0, -3) : text;
+};

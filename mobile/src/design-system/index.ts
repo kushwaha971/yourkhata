@@ -12,6 +12,7 @@ export { UbListRow } from './UbListRow';
 export { UbOtpInput } from './UbOtpInput';
 export { UbFormTitle, UbScreen } from './UbScreen';
 export { UbSearchInput } from './UbSearchInput';
+export { UbSection } from './UbSection';
 export { UbSkeleton } from './UbSkeleton';
 export { UbSnackbar } from './UbSnackbar';
 export { UbStatusBanner } from './UbStatusBanner';

@@ -41,7 +41,10 @@ function UbTabBarBase<T extends string>({ tabs, current, onSelect }: Readonly<{ 
             <UbText
               variant={on ? 'tabActive' : 'tab'}
               align="center"
-              style={{ color: ink }}
+              // The column's whole width, not the text's own measure: sized to itself,
+              // Devanagari came out narrower than it draws and shrank-to-fit then cut
+              // "होम" to "हो" and "सामान" to "सामा" (Business tabs, emulator).
+              style={[styles.label, { color: ink }]}
               // A word that does not fit shrinks a little rather than splitting ("Reminde / rs" on a 360 pt phone);
               // two words may still take two lines (Hindi "पुराना बकाया").
               numberOfLines={tab.label.includes(' ') ? 2 : 1}
@@ -60,6 +63,7 @@ function UbTabBarBase<T extends string>({ tabs, current, onSelect }: Readonly<{ 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: 1, paddingTop: 8 },
   tab: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 2, minHeight: 44 },
+  label: { alignSelf: 'stretch' },
 });
 
 export const UbTabBar = memo(UbTabBarBase) as typeof UbTabBarBase;

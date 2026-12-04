@@ -6,7 +6,7 @@ import { appsPerBusiness } from '../../auth/api/authService';
 import { bootstrapSession, signOut, switchBusiness, verifyOtp } from '../../auth/redux/authThunks';
 import { entryDestination, type EntryDestination } from '../../auth/view-model/entryRoute';
 import type { Session } from '../../auth/types';
-import { APPS_ON_PHONE, appOf, WEB_HOME } from '../view-model/businessDisplay';
+import { APPS_ON_PHONE, appOf, PHONE_PLACE, WEB_HOME } from '../view-model/businessDisplay';
 
 /**
  * Which place is open — Money Book, the Apps hub, or an app the phone does not
@@ -87,7 +87,7 @@ const businessesSlice = createSlice({
         const tenant = action.payload.tenants.find((t) => t.id === action.meta.arg.tenantId);
         if (!tenant) return;
         const app = appOf(tenant, state.apps[tenant.id]);
-        if (APPS_ON_PHONE.has(app)) state.place = { screen: 'moneybook' };
+        if (APPS_ON_PHONE.has(app)) state.place = { screen: PHONE_PLACE[app] };
         else {
           state.place = { screen: 'web', path: WEB_HOME[app] ?? WEB_HOME.shop };
           state.webApp = { name: tenant.name, app };

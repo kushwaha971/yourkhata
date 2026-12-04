@@ -12,10 +12,11 @@ import { formatMobile } from '../../auth/view-model/authDisplay';
 import { MoneyBookTabs } from '../components/MoneyBookTabs';
 
 /**
- * More, as the canvas draws it: who is signed in, the app's language
+ * More, as the canvas draws it — shared by Money Book and the Business app,
+ * each passing its own tab bar: who is signed in, the app's language
  * (English · हिंदी), and Sign out in red at the bottom of the list.
  */
-export function MoreScreen(): React.JSX.Element {
+export function MoreScreen({ footer }: Readonly<{ footer?: React.ReactNode }> = {}): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const { session } = useAppSelector(selectAuth);
@@ -26,7 +27,7 @@ export function MoreScreen(): React.JSX.Element {
   const who = session?.name || mobile;
 
   return (
-    <UbScreen testID="screen-more" title={t('app.more.title')} footer={<MoneyBookTabs />}>
+    <UbScreen testID="screen-more" title={t('app.more.title')} footer={footer ?? <MoneyBookTabs />}>
       <ScrollView contentContainerStyle={styles.list}>
         <View>
           <UbListRow title={who} sub={session?.name ? mobile : undefined} avatar={session?.name ? who : undefined} icon={session?.name ? undefined : 'users'} tone="teal" first last />
@@ -81,5 +82,5 @@ export function MoreScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: 16, paddingTop: 12, gap: 16 },
+  list: { padding: 16, paddingTop: 12, gap: 12 },
 });

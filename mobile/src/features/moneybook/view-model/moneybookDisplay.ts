@@ -1,6 +1,5 @@
 import type { TranslateFn } from '../../../i18n/useTranslation';
 import { daysBetweenIso } from '../../../utils/dates';
-import { absMoney, formatInr } from '../../../utils/money';
 import type { Person } from '../types';
 
 /**
@@ -9,11 +8,8 @@ import type { Person } from '../types';
  * identically in the browser and the app. No React; ids and strings only.
  */
 
-/** ₹4,500 — the design's figures carry no paise when there are none. */
-export const rupees = (value: string | null | undefined): string => {
-  const text = formatInr(value ? absMoney(value) : '0.00');
-  return text.endsWith('.00') ? text.slice(0, -3) : text;
-};
+/** ₹4,500 — shared with the Business app; it lives in utils/money. */
+export { rupees } from '../../../utils/money';
 
 export type Side = 'get' | 'give' | 'settled';
 
@@ -56,15 +52,9 @@ export const lastEntryLine = (person: Person, today: string, t: TranslateFn): st
   return person.lastEntryNote ? `${day} · ${person.lastEntryNote}` : day;
 };
 
-const IST_MS = 330 * 60_000;
 
 /** "2:40 pm" — the time an entry was written, in India's time whatever the phone's zone. */
-export const timeOfDay = (isoDateTime: string): string => {
-  const at = new Date(Date.parse(isoDateTime) + IST_MS);
-  const h = at.getUTCHours();
-  const m = String(at.getUTCMinutes()).padStart(2, '0');
-  return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
-};
+export { timeOfDay } from '../../../utils/dates';
 
 /** "Nov 2026" for a `YYYY-MM-DD`. */
 export const monthLabel = (iso: string): string => {

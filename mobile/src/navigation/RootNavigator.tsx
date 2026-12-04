@@ -6,6 +6,7 @@ import { otpCleared, selectAuth } from '../features/auth/redux/authSlice';
 import { bootstrapSession, signOut } from '../features/auth/redux/authThunks';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { placeChanged, selectBusinesses } from '../features/businesses/redux/businessesSlice';
+import { BusinessApp } from '../features/business/BusinessApp';
 import { BusinessesScreen } from '../features/businesses/screens/BusinessesScreen';
 import { MoneyBookApp } from '../features/moneybook/MoneyBookApp';
 import { useTranslation } from '../i18n/useTranslation';
@@ -48,6 +49,7 @@ export function RootNavigator(): React.JSX.Element {
   if (status === 'bootFailed') return <BootFailed onRetry={() => dispatch(bootstrapSession())} />;
   if (status === 'signedOut' || !session) return <LoginScreen />;
   if (destination?.screen === 'hub') return <BusinessesScreen key={locale} />;
+  if (destination?.screen === 'business') return <BusinessApp key={`${locale}:${session.activeTenantId}`} />;
   if (destination?.screen === 'web')
     return (
       <WebOnly

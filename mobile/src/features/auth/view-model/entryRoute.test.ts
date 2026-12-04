@@ -20,10 +20,9 @@ describe('entryDestination', () => {
     expect(entryDestination(null, [])).toEqual({ screen: 'moneybook' });
   });
 
-  it('sends a starred business to where the web would open it', () => {
+  it('opens a starred business on its Home, where the web would open its dashboard', () => {
     expect(entryDestination(app, [{ isDefault: true, primaryApp: 'shop', status: 'active' }])).toEqual({
-      screen: 'web',
-      path: '/dashboard',
+      screen: 'business',
     });
   });
 

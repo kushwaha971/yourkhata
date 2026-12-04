@@ -103,16 +103,15 @@ for (const size of SIZES) {
   }) ?? made[0];
   markLog();
   tap(byText(other.name, dump()));
-  r = await waitId('screen-web-only', 15000);
+  r = await waitId('screen-business-home', 15000);
   const switched = requestsSince().filter((q) => q.path.includes('/auth/switch-tenant'));
   check(`opening the other business switches on the server once ${at}`, switched.length === 1 && switched[0].status === 200, JSON.stringify(switched));
-  check(`…and says by name that Business opens on the website ${at}`, !!byText('Business opens on the website for now', r.nodes), texts(r.nodes).join(' | '));
-  fits(`website screen ${at}`, W);
-  if (SHOTS) shot(`hub-web-${size}`);
+  check(`…and opens that shop's Business Home, under its name ${at}`, !!r.hit && !!byText(other.name, r.nodes), texts(r.nodes).join(' | '));
+  if (SHOTS) shot(`hub-opened-${size}`);
 
-  back();
+  tap(byId('home-switch', dump()));
   r = await waitId('screen-hub', 10000);
-  check(`Android back returns to the hub ${at}`, !!r.hit);
+  check(`Home's Switch returns to the hub ${at}`, !!r.hit);
   r = await waitText('Current', 5000);
   const currentRow = byId('hub-current', r.nodes);
   const otherRow = byText(other.name, r.nodes);

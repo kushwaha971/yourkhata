@@ -16,6 +16,8 @@ export type EntryDestination =
   | { readonly screen: 'moneybook' }
   /** The Apps hub — "Your businesses", the web's chooser at `/switch`. */
   | { readonly screen: 'hub' }
+  /** The Business app, opening on its Home — the web's `/dashboard`. */
+  | { readonly screen: 'business' }
   | { readonly screen: 'web'; readonly path: string };
 
 /** The web's `ROUTES` this rule can produce (`frontend/src/routes.ts`). */
@@ -52,6 +54,7 @@ const landingPath = (landing: Landing | null): string => {
 const toDestination = (path: string): EntryDestination => {
   if (path === WEB_PATHS.KHATA || path.startsWith(`${WEB_PATHS.KHATA}/`)) return { screen: 'moneybook' };
   if (path === WEB_PATHS.CHOOSER) return { screen: 'hub' };
+  if (path === WEB_PATHS.DASHBOARD) return { screen: 'business' };
   return { screen: 'web', path };
 };
 

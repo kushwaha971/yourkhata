@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, ScrollView, StyleSheet, View } from 'react-native';
 
-import { UbBadge, UbButton, UbEmptyState, UbListRow, UbScreen, UbSearchInput, UbText } from '../../../design-system';
+import { UbBadge, UbButton, UbEmptyState, UbListRow, UbScreen, UbSearchInput, UbSection } from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -11,7 +11,7 @@ import { selectAuth } from '../../auth/redux/authSlice';
 import { switchBusiness } from '../../auth/redux/authThunks';
 import type { SessionTenant } from '../../auth/types';
 import { fetchBusinessApps, openedOnWeb, placeChanged, selectBusinesses } from '../redux/businessesSlice';
-import { appOf, filterByName, groupBusinesses, needsSearch, APPS_ON_PHONE, WEB_HOME } from '../view-model/businessDisplay';
+import { appOf, filterByName, groupBusinesses, needsSearch, APPS_ON_PHONE, PHONE_PLACE, WEB_HOME } from '../view-model/businessDisplay';
 
 /** Where "Start another business" goes: setup is on the website until the phone has it. */
 const START_URL = 'https://yourkhata.com/onboarding/step/1';
@@ -61,7 +61,7 @@ export function BusinessesScreen(): React.JSX.Element {
     if (opening.current) return;
     if (tenant.id === session?.activeTenantId) {
       const app = appOf(tenant, apps[tenant.id]);
-      if (APPS_ON_PHONE.has(app)) dispatch(placeChanged({ screen: 'moneybook' }));
+      if (APPS_ON_PHONE.has(app)) dispatch(placeChanged({ screen: PHONE_PLACE[app] }));
       else dispatch(openedOnWeb({ path: WEB_HOME[app] ?? WEB_HOME.shop, name: tenant.name, app }));
       return;
     }
@@ -152,25 +152,25 @@ export function BusinessesScreen(): React.JSX.Element {
           />
         ) : null}
         {owned.length ? (
-          <Section head={t('app.hub.owned')}>{businessRows(owned)}</Section>
+          <UbSection head={t('app.hub.owned')}>{businessRows(owned)}</UbSection>
         ) : null}
         {working.length ? (
-          <Section head={t('app.hub.working')}>{businessRows(working)}</Section>
+          <UbSection head={t('app.hub.working')}>{businessRows(working)}</UbSection>
         ) : null}
         {groups.invited.length && !filtered ? (
-          <Section head={t('app.hub.invitations')} note={t('app.hub.invitationsBody')}>
+          <UbSection head={t('app.hub.invitations')} note={t('app.hub.invitationsBody')}>
             {listed(groups.invited, t('app.hub.invited'), 'info')}
-          </Section>
+          </UbSection>
         ) : null}
         {groups.suspended.length && !filtered ? (
           <View style={styles.greyed}>
-            <Section head={t('app.hub.suspended')} note={t('app.hub.suspendedBody')}>
+            <UbSection head={t('app.hub.suspended')} note={t('app.hub.suspendedBody')}>
               {listed(groups.suspended, t('app.hub.suspended'), 'warn')}
-            </Section>
+            </UbSection>
           </View>
         ) : null}
         {filtered ? null : (
-          <Section head={t('app.hub.personal')}>
+          <UbSection head={t('app.hub.personal')}>
             <UbListRow
               testID="hub-moneybook"
               title={t('app.hub.moneybook')}
@@ -181,7 +181,7 @@ export function BusinessesScreen(): React.JSX.Element {
               chevron
               onPress={toMoneyBook}
             />
-          </Section>
+          </UbSection>
         )}
         {appsStatus === 'loading' && activeCount > 0 ? <ActivityIndicator testID="hub-apps-loading" color={BRAND.teal} /> : null}
         <UbButton testID="hub-start" variant="text" fullWidth onPress={() => void Linking.openURL(START_URL)}>
@@ -192,25 +192,8 @@ export function BusinessesScreen(): React.JSX.Element {
   );
 }
 
-function Section({ head, note, children }: Readonly<{ head: string; note?: string; children: React.ReactNode }>) {
-  return (
-    <View style={styles.section}>
-      <UbText variant="sectionHead" tone="ink2" style={styles.head}>
-        {head}
-      </UbText>
-      <View>{children}</View>
-      {note ? (
-        <UbText variant="caption" tone="muted" style={styles.head}>
-          {note}
-        </UbText>
-      ) : null}
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
-  list: { padding: 16, paddingTop: 12, gap: 16, paddingBottom: 32 },
-  section: { gap: 8 },
-  head: { marginHorizontal: 4, marginTop: 4 },
+  list: { padding: 16, paddingTop: 12, gap: 12, paddingBottom: 32 },
   greyed: { opacity: 0.6 },
 });
