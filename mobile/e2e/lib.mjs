@@ -152,6 +152,9 @@ export const stop = () => shell(`am force-stop ${PKG}`);
 /** A clean install's state: no session, no data. Keychain entries go with it. */
 export const reset = () => {
   stop();
+  // A monkey swipe from the top edge can leave the notification shade open over
+  // the next run; every tap then lands on Android, not the app.
+  shell('cmd statusbar collapse');
   shell(`pm clear ${PKG}`);
   // pm clear revokes the dev reverse; Metro must still be reachable.
   adb('reverse', 'tcp:8081', 'tcp:8081');
