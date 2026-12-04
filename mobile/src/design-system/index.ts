@@ -1,6 +1,7 @@
 /** The app's design system — the mobile design canvas's components, on React Native primitives. */
 export { UbActionSheet, UbSheetOption } from './UbActionSheet';
 export { UbAvatar } from './UbAvatar';
+export { UbBadge } from './UbBadge';
 export { UbButton, type UbButtonVariant } from './UbButton';
 export { UbChips, type UbChip } from './UbChips';
 export { UbEmptyState } from './UbEmptyState';

@@ -3,7 +3,7 @@ import { createSlice } from '@reduxjs/toolkit';
 import type { RootState } from '../../../store';
 import type { OtpChallenge, Session } from '../types';
 
-import { bootstrapSession, requestOtp, signOut, verifyOtp } from './authThunks';
+import { bootstrapSession, requestOtp, signOut, switchBusiness, verifyOtp } from './authThunks';
 
 /**
  * The session and the sign-in flow — the web's `authSlice`, holding what the
@@ -96,6 +96,10 @@ const authSlice = createSlice({
       .addCase(verifyOtp.rejected, (state, action) => {
         state.busy = null;
         if (action.payload?.status === 429) state.throttledUntil = Date.now() + retryAfterMs(action.payload.details);
+      })
+      // The new business's session replaces the old one; who is signed in does not change.
+      .addCase(switchBusiness.fulfilled, (state, action) => {
+        state.session = action.payload;
       })
       .addCase(signOut.fulfilled, () => ({ ...initialState, status: 'signedOut' }));
   },

@@ -6,6 +6,7 @@ import { useTranslation } from '../../../i18n/useTranslation';
 import { localeChanged } from '../../../store/appSlice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { signOut } from '../../auth/redux/authThunks';
+import { placeChanged } from '../../businesses/redux/businessesSlice';
 import { selectAuth } from '../../auth/redux/authSlice';
 import { formatMobile } from '../../auth/view-model/authDisplay';
 import { MoneyBookTabs } from '../components/MoneyBookTabs';
@@ -29,6 +30,18 @@ export function MoreScreen(): React.JSX.Element {
       <ScrollView contentContainerStyle={styles.list}>
         <View>
           <UbListRow title={who} sub={session?.name ? mobile : undefined} avatar={session?.name ? who : undefined} icon={session?.name ? undefined : 'users'} tone="teal" first last />
+        </View>
+        <View>
+          <UbListRow
+            testID="more-businesses"
+            title={t('app.hub.open')}
+            sub={t('app.hub.moreSub', { count: session?.tenants.length ?? 0 })}
+            icon="home"
+            first
+            last
+            chevron
+            onPress={() => dispatch(placeChanged({ screen: 'hub' }))}
+          />
         </View>
         <View>
           <UbListRow

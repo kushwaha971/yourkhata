@@ -13,10 +13,16 @@ export type Landing =
 
 export interface SessionTenant {
   readonly id: string;
+  readonly membershipId: string;
   readonly name: string;
+  /** The role's code: `owner`, `manager`, `cashier`… */
+  readonly role: string;
   readonly isDefault: boolean;
   readonly primaryApp: string;
+  /** The MEMBERSHIP's status: `active`, `invited`. */
   readonly status: string;
+  /** The BUSINESS's status: `active`, `suspended`. */
+  readonly tenantStatus: string;
 }
 
 export interface Session {

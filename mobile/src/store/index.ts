@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 
 import { setSessionExpiredHandler } from '../api/client';
 import authReducer, { sessionExpired } from '../features/auth/redux/authSlice';
+import businessesReducer from '../features/businesses/redux/businessesSlice';
 import moneybookReducer from '../features/moneybook/redux/moneybookSlice';
 
 import appReducer from './appSlice';
@@ -17,6 +18,7 @@ export const makeStore = () => {
     reducer: {
       app: appReducer,
       auth: authReducer,
+      businesses: businessesReducer,
       moneybook: moneybookReducer,
       snackbar: snackbarReducer,
     },

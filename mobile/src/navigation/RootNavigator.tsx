@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, BackHandler, Linking, StyleSheet, View } from 'react-native';
 
 import { UbButton, UbEmptyState, UbScreen } from '../design-system';
 import { otpCleared, selectAuth } from '../features/auth/redux/authSlice';
 import { bootstrapSession, signOut } from '../features/auth/redux/authThunks';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
-import { entryDestination, type EntryDestination } from '../features/auth/view-model/entryRoute';
+import { placeChanged, selectBusinesses } from '../features/businesses/redux/businessesSlice';
+import { BusinessesScreen } from '../features/businesses/screens/BusinessesScreen';
 import { MoneyBookApp } from '../features/moneybook/MoneyBookApp';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -25,16 +26,13 @@ export function RootNavigator(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const { status, session, otp } = useAppSelector(selectAuth);
   const locale = useAppSelector((state) => state.app.locale);
-  // Decided once per sign-in, as the web decides it once at the login redirect.
-  const [destination, setDestination] = useState<EntryDestination | null>(null);
+  // Decided once per sign-in by the landing rule, then moved only by the person
+  // (the hub, a business, Money Book) — see businessesSlice.
+  const { place: destination, webApp } = useAppSelector(selectBusinesses);
 
   useEffect(() => {
     dispatch(bootstrapSession());
   }, [dispatch]);
-
-  useEffect(() => {
-    setDestination(session ? entryDestination(session.landing, session.tenants) : null);
-  }, [session]);
 
   // Android's back on the code step goes back to the number, as the web's "Change number" does.
   useEffect(() => {
@@ -49,11 +47,15 @@ export function RootNavigator(): React.JSX.Element {
   if (status === 'booting') return <Splash />;
   if (status === 'bootFailed') return <BootFailed onRetry={() => dispatch(bootstrapSession())} />;
   if (status === 'signedOut' || !session) return <LoginScreen />;
+  if (destination?.screen === 'hub') return <BusinessesScreen key={locale} />;
   if (destination?.screen === 'web')
     return (
       <WebOnly
+        key={locale}
         path={destination.path}
-        onMoneyBook={() => setDestination({ screen: 'moneybook' })}
+        app={webApp}
+        onHub={() => dispatch(placeChanged({ screen: 'hub' }))}
+        onMoneyBook={() => dispatch(placeChanged({ screen: 'moneybook' }))}
         onSignOut={() => dispatch(signOut())}
       />
     );
@@ -98,17 +100,33 @@ function BootFailed({ onRetry }: Readonly<{ onRetry: () => void }>) {
  */
 function WebOnly({
   path,
+  app,
+  onHub,
   onMoneyBook,
   onSignOut,
-}: Readonly<{ path: string; onMoneyBook: () => void; onSignOut: () => void }>) {
+}: Readonly<{
+  path: string;
+  app: { readonly name: string; readonly app: string } | null;
+  onHub: () => void;
+  onMoneyBook: () => void;
+  onSignOut: () => void;
+}>) {
   const { t } = useTranslation();
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onHub();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onHub]);
+  const appName = app ? t(`app.name.${app.app}`) : '';
   return (
-    <UbScreen testID="screen-web-only" kind="form">
+    <UbScreen testID="screen-web-only" kind="form" back={{ label: t('app.hub.back'), onPress: onHub, testID: 'web-only-back' }}>
       <View style={styles.pad}>
         <UbEmptyState
           icon="globe"
-          title={t('app.web.title')}
-          description={t('app.web.body')}
+          title={app ? t('app.web.appTitle', { app: appName }) : t('app.web.title')}
+          description={app ? t('app.web.appBody', { name: app.name, app: appName }) : t('app.web.body')}
           action={
             <View style={styles.actions}>
               <UbButton testID="web-only-open" onPress={() => void Linking.openURL(`https://yourkhata.com${path}`)}>

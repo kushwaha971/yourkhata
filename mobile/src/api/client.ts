@@ -37,6 +37,8 @@ export const AUTH_PATHS = {
   REFRESH: '/auth/refresh',
   LOGOUT: '/auth/logout',
   ME: '/auth/me',
+  SWITCH_TENANT: '/auth/switch-tenant',
+  MEMBERSHIP_APPS: '/memberships/apps',
 } as const;
 const AUTH_FREE: readonly string[] = [AUTH_PATHS.OTP_REQUEST, AUTH_PATHS.OTP_VERIFY, AUTH_PATHS.REFRESH];
 

@@ -40,10 +40,13 @@ export const toLanding = (raw: unknown): Landing | null => {
 
 const toTenant = (row: Wire): SessionTenant => ({
   id: str(row.id),
+  membershipId: str(row.membership_id),
   name: str(row.name),
+  role: str(row.role),
   isDefault: row.is_default === true,
   primaryApp: str(row.primary_app),
   status: str(row.status) || 'active',
+  tenantStatus: str(row.tenant_status) || 'active',
 });
 
 export const toSession = (data: Wire): Session => {
@@ -110,4 +113,32 @@ export const getSession = async (): Promise<Session> => {
 /** POST /auth/logout — revokes this device's session row on the server. */
 export const logout = async (): Promise<void> => {
   await api.post(AUTH_PATHS.LOGOUT);
+};
+
+/**
+ * POST /auth/switch-tenant — a new session for another business (PLT-04 FR-2).
+ * It is a token operation: the server issues a fresh pair scoped to that
+ * business, and the body is `/auth/me`'s for it.
+ */
+export const switchTenant = async (input: {
+  tenantId: string;
+  deviceLabel: string;
+}): Promise<{ session: Session; tokens: SessionTokens }> => {
+  const { data } = await api.post(AUTH_PATHS.SWITCH_TENANT, { tenant_id: input.tenantId, device_label: input.deviceLabel });
+  const body = data.data as Wire;
+  return {
+    session: toSession(body),
+    tokens: { access: str(body.access_token), refresh: str(body.refresh_token) },
+  };
+};
+
+/**
+ * GET /memberships/apps — for each business, the apps this person opens there.
+ * Kept out of `/auth/me` on the server, whose budget is the first request of
+ * every load, so the hub asks for it itself.
+ */
+export const appsPerBusiness = async (signal?: AbortSignal): Promise<Readonly<Record<string, readonly string[]>>> => {
+  const { data } = await api.get(AUTH_PATHS.MEMBERSHIP_APPS, { signal });
+  const rows = (data.data ?? []) as { tenant_id?: string; apps?: string[] }[];
+  return Object.fromEntries(rows.map((row) => [str(row.tenant_id), row.apps ?? []]));
 };

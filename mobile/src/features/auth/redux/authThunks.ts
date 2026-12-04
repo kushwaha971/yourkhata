@@ -81,3 +81,22 @@ export const signOut = createAsyncThunk('auth/signOut', async () => {
   }
   await tokenStore.clear();
 });
+
+/**
+ * Open another business: the server issues a new token pair scoped to it
+ * (PLT-04 FR-2), so this is a token operation and lives with sign-in, as the
+ * web keeps `switchTenant` in its `authService`. Class C, online-only: a
+ * switch queued offline would open the wrong shop hours later.
+ */
+export const switchBusiness = createAsyncThunk<Session, { tenantId: string }, { rejectValue: ApiError }>(
+  'auth/switchBusiness',
+  async ({ tenantId }, { rejectWithValue }) => {
+    try {
+      const { session, tokens } = await authService.switchTenant({ tenantId, deviceLabel: DEVICE_LABEL });
+      await tokenStore.save(tokens);
+      return session;
+    } catch (thrown) {
+      return rejectWithValue(toApiError(thrown));
+    }
+  }
+);

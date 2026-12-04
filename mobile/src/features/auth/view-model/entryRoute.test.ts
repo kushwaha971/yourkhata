@@ -48,7 +48,8 @@ describe('entryDestination', () => {
   it('keeps a password change, an operator and an invitation on their own pages', () => {
     expect(entryDestination({ kind: 'set_password' }, [])).toEqual({ screen: 'web', path: '/set-password' });
     expect(entryDestination({ kind: 'admin' }, [])).toEqual({ screen: 'web', path: '/admin/tenants' });
-    expect(entryDestination({ kind: 'invitation' }, [])).toEqual({ screen: 'web', path: '/switch' });
+    // The web's chooser is the phone's hub, which lists invitations too.
+    expect(entryDestination({ kind: 'invitation' }, [])).toEqual({ screen: 'hub' });
   });
 
   it('clamps an onboarding step as the web does', () => {
