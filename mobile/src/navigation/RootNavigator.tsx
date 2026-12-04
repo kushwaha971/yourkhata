@@ -9,6 +9,7 @@ import { placeChanged, selectBusinesses } from '../features/businesses/redux/bus
 import { BusinessApp } from '../features/business/BusinessApp';
 import { BusinessesScreen } from '../features/businesses/screens/BusinessesScreen';
 import { MoneyBookApp } from '../features/moneybook/MoneyBookApp';
+import { SetupScreen } from '../features/setup/screens/SetupScreen';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { BRAND, space, useColours } from '../theme';
@@ -49,6 +50,7 @@ export function RootNavigator(): React.JSX.Element {
   if (status === 'bootFailed') return <BootFailed onRetry={() => dispatch(bootstrapSession())} />;
   if (status === 'signedOut' || !session) return <LoginScreen />;
   if (destination?.screen === 'hub') return <BusinessesScreen key={locale} />;
+  if (destination?.screen === 'setup') return <SetupScreen key={locale} />;
   if (destination?.screen === 'business') return <BusinessApp key={`${locale}:${session.activeTenantId}`} />;
   if (destination?.screen === 'web')
     return (

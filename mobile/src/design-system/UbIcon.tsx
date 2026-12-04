@@ -8,6 +8,8 @@ import Svg, { Path } from 'react-native-svg';
  */
 export const ICONS = {
   home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z',
+  star: 'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',
+  wrench: 'M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z',
   book: 'M4 5h16v14H4zM8 9h8M8 13h5',
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4',
   chart: 'M5 19V10M12 19V5M19 19v-6',

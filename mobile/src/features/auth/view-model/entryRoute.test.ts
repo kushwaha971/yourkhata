@@ -51,11 +51,8 @@ describe('entryDestination', () => {
     expect(entryDestination({ kind: 'invitation' }, [])).toEqual({ screen: 'hub' });
   });
 
-  it('clamps an onboarding step as the web does', () => {
+  it('opens the phone\'s own setup for an unfinished business, not the website', () => {
     const setup: Landing = { kind: 'business_setup', tenantId: 't', step: 9 };
-    expect(entryDestination(setup, [{ isDefault: true, primaryApp: 'shop', status: 'active' }])).toEqual({
-      screen: 'web',
-      path: '/onboarding/step/4',
-    });
+    expect(entryDestination(setup, [{ isDefault: true, primaryApp: 'shop', status: 'active' }])).toEqual({ screen: 'setup' });
   });
 });

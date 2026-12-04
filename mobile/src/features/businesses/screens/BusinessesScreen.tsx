@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 
 import { UbBadge, UbButton, UbEmptyState, UbListRow, UbScreen, UbSearchInput, UbSection } from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
@@ -12,9 +12,6 @@ import { switchBusiness } from '../../auth/redux/authThunks';
 import type { SessionTenant } from '../../auth/types';
 import { fetchBusinessApps, openedOnWeb, placeChanged, selectBusinesses } from '../redux/businessesSlice';
 import { appOf, filterByName, groupBusinesses, needsSearch, APPS_ON_PHONE, PHONE_PLACE, WEB_HOME } from '../view-model/businessDisplay';
-
-/** Where "Start another business" goes: setup is on the website until the phone has it. */
-const START_URL = 'https://yourkhata.com/onboarding/step/1';
 
 /**
  * The Apps hub, as the canvas draws it (Sign in and setup, screen 15) and the
@@ -184,7 +181,7 @@ export function BusinessesScreen(): React.JSX.Element {
           </UbSection>
         )}
         {appsStatus === 'loading' && activeCount > 0 ? <ActivityIndicator testID="hub-apps-loading" color={BRAND.teal} /> : null}
-        <UbButton testID="hub-start" variant="text" fullWidth onPress={() => void Linking.openURL(START_URL)}>
+        <UbButton testID="hub-start" variant="text" fullWidth onPress={() => dispatch(placeChanged({ screen: 'setup' }))}>
           {t('app.hub.start')}
         </UbButton>
       </ScrollView>

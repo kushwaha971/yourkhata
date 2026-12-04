@@ -3,6 +3,8 @@ import { createSlice } from '@reduxjs/toolkit';
 import type { RootState } from '../../../store';
 import type { OtpChallenge, Session } from '../types';
 
+import { finishSetup, startBusiness } from '../../setup/redux/setupThunks';
+
 import { bootstrapSession, requestOtp, signOut, switchBusiness, verifyOtp } from './authThunks';
 
 /**
@@ -99,6 +101,13 @@ const authSlice = createSlice({
       })
       // The new business's session replaces the old one; who is signed in does not change.
       .addCase(switchBusiness.fulfilled, (state, action) => {
+        state.session = action.payload;
+      })
+      // Setting up a business opens it, and finishing it re-reads who is where.
+      .addCase(startBusiness.fulfilled, (state, action) => {
+        state.session = action.payload.session;
+      })
+      .addCase(finishSetup.fulfilled, (state, action) => {
         state.session = action.payload;
       })
       .addCase(signOut.fulfilled, () => ({ ...initialState, status: 'signedOut' }));

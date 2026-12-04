@@ -163,7 +163,11 @@ Built: sign-in (number → six-digit code, the landing rule) and the whole
 **Money Book**: People, a person's page, You gave / You got with the
 canvas's number pad, Add person, Reminders (opens WhatsApp with the server's
 text; nothing is sent by the app), Report, Old dues, More (language, sign
-out). Light and dark, English and Hindi.
+out). Light and dark, English and Hindi. **Your businesses** (the hub) and
+**setting up a business** in four steps — what you sell, your shop, GST,
+ready — with the web's calls (`POST /tenants`, then `PATCH /tenants/current`
+to step 4), an unfinished business continued rather than made twice
+(`e2e/setup.mjs`).
 
 Next, in the canvas's order — each built, run on the emulator against its
 artboard, and fixed before the next:
@@ -185,4 +189,9 @@ artboard, and fixed before the next:
   the contacts permission and a native module), an opening balance on Add
   person (no field on the server's people endpoint), and the person page's ⋮
   menu (edit, archive).
+- Setup differs from the canvas in two places, both for the server's sake:
+  step 2 asks for the **state** (the server needs it to make the business,
+  and a shop without GST has no GSTIN to read it from), and step 3 has no
+  **usual GST rate** (the server has no such setting; every bill picks its
+  own rate, 0% too).
 - No country picker yet: India's +91 only. The web takes any country.
