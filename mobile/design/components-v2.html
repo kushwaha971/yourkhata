@@ -1,0 +1,478 @@
+<title>Shared Components v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Mukta:wght@400;600;700&display=swap">
+<style>
+/* Layout: one row per component — what the app draws now, then the proposed shape, on a phone-width card. */
+:root {
+  --surface:#ffffff; --canvas:#f6f7f9; --ink:#1b1e24; --ink2:#3d434d; --muted:#5e6470; --line:#e3e5e8; --fill:#f1f3f5;
+  --strong:#c9cdd3; --teal:#0e7c86; --tealInk:#0a5c63; --tealBg:#e6f4f5; --saffron:#f59e1b; --onSaffron:#1b1e24;
+  --get:#1f7a1f; --give:#b3261e; --dock:#1b1e24; --onDock:#ffffff; --page:#e9ecef;
+  --font:'Plus Jakarta Sans','Mukta',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --surface:#1c1f24; --canvas:#121417; --ink:#eef0f3; --ink2:#c9cdd3; --muted:#a3a9b3; --line:#2e333a; --fill:#262a30;
+  --strong:#4a515b; --tealInk:#6fcfd8; --tealBg:#11333a; --get:#6cc46c; --give:#ff8a80; --dock:#000000; --page:#0b0c0e; color-scheme:dark } }
+:root[data-theme="dark"] {
+  --surface:#1c1f24; --canvas:#121417; --ink:#eef0f3; --ink2:#c9cdd3; --muted:#a3a9b3; --line:#2e333a; --fill:#262a30;
+  --strong:#4a515b; --tealInk:#6fcfd8; --tealBg:#11333a; --get:#6cc46c; --give:#ff8a80; --dock:#000000; --page:#0b0c0e; color-scheme:dark }
+body { background:var(--page); color:var(--ink); font-family:var(--font); }
+.wrap { max-width:1060px; margin:0 auto; padding-block:32px 64px; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); display:flex; flex-direction:column; gap:28px; }
+header h1 { margin:0; font-size:32px; font-weight:800; text-wrap:balance; }
+header p { margin:6px 0 0; color:var(--muted); font-size:15px; max-width:66ch; line-height:1.5; }
+.bar { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+.seg { display:inline-flex; background:var(--fill); border-radius:999px; padding:4px; gap:2px; }
+.seg button { border:0; background:transparent; color:var(--ink2); font:600 14px var(--font); padding:8px 16px; border-radius:999px; cursor:pointer; min-height:36px; }
+.seg button[aria-pressed="true"] { background:var(--teal); color:#fff; }
+.seg button:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
+.row { display:grid; grid-template-columns:220px 1fr 1fr; gap:16px; align-items:start; }
+@media (max-width:860px) { .row { grid-template-columns:1fr; } }
+.meta h2 { margin:0; font-size:17px; font-weight:800; }
+.meta p { margin:6px 0 0; color:var(--muted); font-size:13px; line-height:1.5; }
+.col { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.tag { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.tag.new { color:var(--tealInk); }
+.phone { background:var(--canvas); border:1px solid var(--line); border-radius:22px; padding:14px; display:flex; flex-direction:column; gap:12px; overflow:hidden; max-width:390px; }
+.phone.white { background:var(--surface); }
+/* top bar */
+.tb { display:flex; align-items:center; gap:10px; min-height:48px; }
+.tb .t { flex:1; min-width:0; font-weight:800; font-size:20px; }
+.tb .t.c { text-align:center; font-size:18px; }
+.round { width:48px; height:48px; border-radius:50%; background:var(--surface); border:0; display:grid; place-items:center; color:var(--ink); flex:none; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+.phone.white .round { background:var(--fill); box-shadow:none; }
+.round svg, .plain svg { width:22px; height:22px; }
+.plain { width:40px; height:40px; display:grid; place-items:center; color:var(--ink); }
+.pill-act { height:40px; padding:0 14px; border-radius:20px; background:var(--fill); color:var(--tealInk); font-weight:700; font-size:14px; display:inline-flex; align-items:center; gap:6px; border:0; }
+.pill-act.lbl { background:var(--surface); box-shadow:0 1px 2px rgba(0,0,0,.06); color:var(--ink); }
+.dot { position:relative; } .dot::after { content:""; position:absolute; top:12px; right:13px; width:9px; height:9px; border-radius:50%; background:var(--give); border:2px solid var(--surface); }
+/* search */
+.search-old { display:flex; align-items:center; gap:10px; height:48px; border:1.5px solid var(--strong); border-radius:14px; background:var(--surface); padding:0 14px; color:var(--muted); }
+.chips { display:flex; gap:8px; flex-wrap:wrap; } .chip { height:34px; padding:0 14px; border-radius:17px; border:1px solid var(--line); background:var(--surface); display:inline-flex; align-items:center; font-size:14px; font-weight:600; color:var(--ink2); }
+.chip.on { background:var(--tealBg); color:var(--tealInk); border-color:transparent; }
+.search { display:flex; align-items:center; gap:12px; height:56px; border-radius:28px; background:var(--surface); padding:0 8px 0 18px; color:var(--muted); box-shadow:0 1px 2px rgba(0,0,0,.05); }
+.phone.white .search { background:var(--fill); box-shadow:none; }
+.search .q { flex:1; min-width:0; font-size:16px; }
+.search .div { width:1px; height:26px; background:var(--strong); }
+.search .f { height:40px; padding:0 12px; border-radius:20px; display:inline-flex; align-items:center; gap:6px; color:var(--ink); font-weight:700; font-size:14px; position:relative; }
+.search .count { min-width:20px; height:20px; border-radius:10px; background:var(--teal); color:#fff; font-size:12px; display:grid; place-items:center; padding:0 5px; }
+/* buttons */
+.btn-old { height:52px; border-radius:12px; background:var(--saffron); color:var(--onSaffron); font-weight:700; font-size:16px; display:grid; place-items:center; }
+.btn { height:56px; border-radius:28px; background:var(--saffron); color:var(--onSaffron); font-weight:700; font-size:17px; display:grid; place-items:center; }
+.dock { background:var(--teal); color:#ffffff; border-radius:32px; padding:8px; display:flex; gap:10px; align-items:center; }
+.step { height:52px; border:1.5px solid rgba(255,255,255,.7); border-radius:26px; display:flex; align-items:center; gap:4px; padding:0 4px; flex:none; }
+.step b { min-width:34px; text-align:center; font-size:18px; }
+.step i { width:44px; height:44px; display:grid; place-items:center; font-style:normal; font-size:24px; font-weight:600; }
+.dock .btn { flex:1; height:52px; border-radius:26px; min-width:0; font-size:16px; }
+.qty-old { display:flex; align-items:center; gap:10px; }
+.qty-old .box { flex:1; height:52px; border:1.5px solid var(--strong); border-radius:14px; background:var(--surface); display:flex; align-items:center; padding:0 14px; font-weight:600; }
+/* tabs */
+.ptabs { display:flex; gap:6px; background:var(--surface); padding:6px; border-radius:28px; }
+.ptabs span { flex:1; height:42px; border-radius:21px; display:grid; place-items:center; font-weight:600; font-size:14px; color:var(--ink2); white-space:nowrap; }
+.ptabs span.on { background:var(--teal); color:#fff; font-weight:700; }
+.utabs { display:flex; border-bottom:1px solid var(--line); }
+.utabs span { flex:1; text-align:center; padding:12px 0; font-weight:600; font-size:14px; color:var(--muted); }
+.utabs span.on { color:var(--tealInk); box-shadow:inset 0 -3px 0 var(--teal); font-weight:700; }
+/* sheet */
+.scrim { background:rgba(8,10,12,.48); border-radius:22px; padding-top:70px; overflow:hidden; max-width:390px; border:1px solid var(--line); }
+.sheet { background:var(--surface); border-radius:28px 28px 0 0; padding:10px 16px 18px; display:flex; flex-direction:column; gap:12px; }
+.grab { width:40px; height:5px; border-radius:3px; background:var(--strong); align-self:center; }
+.sheet h3 { margin:6px 0 0; font-size:19px; font-weight:800; }
+.code { display:flex; align-items:center; height:56px; border-radius:28px; background:var(--fill); padding:0 8px 0 20px; gap:10px; }
+.code span { flex:1; min-width:0; color:var(--muted); font-size:16px; }
+.code b { height:40px; padding:0 14px; border-radius:20px; display:grid; place-items:center; color:var(--tealInk); font-size:16px; }
+.line { display:flex; justify-content:space-between; font-size:16px; padding:4px 2px; }
+.line.sub { color:var(--muted); border-bottom:1px solid var(--line); padding-bottom:14px; }
+.line.tot { font-weight:800; font-size:18px; }
+.num { font-variant-numeric:tabular-nums; }
+.field-old { height:52px; border:1.5px solid var(--strong); border-radius:14px; display:flex; align-items:center; padding:0 14px; color:var(--muted); background:var(--surface); }
+/* toggle */
+.tg { display:flex; align-items:center; gap:12px; min-height:56px; background:var(--surface); border-radius:28px; padding:0 10px 0 20px; }
+.tg span { flex:1; font-weight:600; font-size:15px; }
+.sw { width:52px; height:32px; border-radius:16px; background:var(--teal); position:relative; flex:none; }
+.sw::after { content:""; position:absolute; top:3px; right:3px; width:26px; height:26px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+.sw.off { background:var(--strong); } .sw.off::after { right:auto; left:3px; }
+.tg-old { display:flex; align-items:center; gap:12px; min-height:52px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:0 14px; }
+.tg-old span { flex:1; font-weight:600; font-size:15px; }
+.sw-old { width:36px; height:14px; border-radius:7px; background:#7fc2c8; position:relative; } .sw-old::after { content:""; position:absolute; top:-5px; right:-4px; width:22px; height:22px; border-radius:50%; background:var(--teal); }
+.qa { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; }
+.qa b { font-size:12px; font-weight:600; color:var(--ink2); }
+.qc { width:56px; height:56px; border-radius:50%; background:var(--surface); color:var(--tealInk); display:grid; place-items:center; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+.qc svg { width:24px; height:24px; }
+.tab { flex:1; text-align:center; font-size:11px; font-weight:600; color:var(--muted); padding:22px 0 4px; }
+.tab.on { color:var(--tealInk); font-weight:700; }
+.ftab { flex:1; height:48px; border-radius:24px; display:grid; place-items:center; font-size:12px; font-weight:600; color:var(--muted); min-width:0; }
+.ftab.on { background:var(--teal); color:#fff; font-weight:700; flex:1.4; }
+.prow { display:flex; align-items:center; gap:12px; min-height:64px; padding:0 4px; background:var(--surface); }
+.prow small { color:var(--muted); }
+.av { width:40px; height:40px; border-radius:50%; background:var(--fill); color:var(--ink2); display:grid; place-items:center; font-weight:700; font-size:14px; flex:none; }
+.swipe { position:relative; height:72px; border-radius:18px; overflow:hidden; background:var(--surface); border:1px solid var(--line); }
+.swipe-acts { position:absolute; inset:0 0 0 auto; width:168px; display:flex; }
+.sa { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:12px; }
+.sa svg { width:22px; height:22px; }
+.sa.remind { background:var(--tealBg); color:var(--tealInk); }
+.sa.got { background:var(--teal); color:#ffffff; }
+.swipe-row { position:absolute; inset:0 168px 0 0; display:flex; align-items:center; gap:12px; padding:0 14px; background:var(--surface); }
+.swipe-row small { color:var(--muted); }
+.sw-act { flex:1; display:grid; place-items:center; color:#fff; font-weight:700; font-size:12px; border-radius:14px; }
+.day { width:56px; height:64px; border-radius:20px; background:var(--surface); display:flex; flex-direction:column; align-items:center; justify-content:center; flex:none; }
+.day small { font-size:11px; color:var(--muted); } .day b { font-size:18px; }
+.day.on { background:var(--teal); } .day.on small, .day.on b { color:#fff; }
+.lcard { background:var(--surface); border-radius:20px; padding:4px 0; }
+.lrow { display:flex; align-items:center; gap:12px; min-height:68px; padding:0 16px; position:relative; }
+.lrow + .lrow::before { content:""; position:absolute; top:0; left:72px; right:16px; height:1px; background:var(--line); }
+.lt { flex:1; min-width:0; display:flex; flex-direction:column; } .lt small { color:var(--muted); }
+.la { display:flex; flex-direction:column; align-items:flex-end; } .la small { color:var(--muted); font-size:12px; }
+.flab { font-size:14px; font-weight:600; color:var(--ink2); padding-left:16px; }
+.pf { height:56px; border-radius:28px; background:var(--fill); display:flex; align-items:center; gap:10px; padding:0 8px 0 18px; font-size:16px; }
+.pf.focus { box-shadow:inset 0 0 0 2px var(--teal); background:var(--surface); }
+.pf.err { box-shadow:inset 0 0 0 2px var(--give); background:var(--surface); }
+.pdiv { width:1px; height:22px; background:var(--strong); }
+.chevc { width:40px; height:40px; border-radius:50%; background:var(--surface); display:grid; place-items:center; color:var(--ink); }
+.ob { width:44px; height:54px; border:1.5px solid var(--strong); border-radius:10px; display:grid; place-items:center; font-weight:700; font-size:22px; }
+.nb { flex:1; max-width:52px; height:60px; border-radius:18px; background:var(--fill); display:grid; place-items:center; font-weight:700; font-size:24px; }
+.nb.fill { background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--line); } .nb.on { background:var(--surface); box-shadow:inset 0 0 0 2px var(--teal); }
+.ko { background:var(--surface); height:52px; display:grid; place-items:center; font-size:22px; font-weight:600; }
+.kn { background:var(--fill); height:56px; border-radius:18px; display:grid; place-items:center; font-size:24px; font-weight:600; }
+.bo { height:26px; padding:0 10px; border-radius:6px; font-size:12px; font-weight:700; display:inline-flex; align-items:center; }
+.bn { height:28px; padding:0 12px 0 10px; border-radius:14px; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:6px; }
+.bn i { width:7px; height:7px; border-radius:50%; }
+.note { display:flex; align-items:center; gap:12px; background:var(--fill); border-radius:20px; padding:10px 14px 10px 10px; color:var(--ink); }
+.note b { color:var(--tealInk); }
+.nic { width:36px; height:36px; border-radius:50%; background:#fdf0ef; color:#b3261e; display:grid; place-items:center; flex:none; }
+.so { height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; border-radius:12px; font-size:16px; }
+.so.on2 { background:var(--tealBg); color:var(--tealInk); font-weight:600; }
+.sn { height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 12px 0 20px; border-radius:28px; font-size:16px; background:var(--fill); }
+.sn.on { background:var(--tealBg); color:var(--tealInk); font-weight:700; }
+.tick { width:26px; height:26px; border-radius:50%; background:var(--teal); display:grid; place-items:center; }
+.ring { width:24px; height:24px; border-radius:50%; border:2px solid var(--strong); }
+.pb { flex:1; height:48px; border-radius:24px; display:grid; place-items:center; font-weight:700; color:#fff; font-size:15px; }
+.pb.give { background:#b3261e; } .pb.get { background:#1f7a1f; }
+.sk { display:block; background:linear-gradient(90deg,var(--fill) 25%,var(--line) 50%,var(--fill) 75%); background-size:200% 100%; animation:shine 1.6s linear infinite; border-radius:7px; }
+@keyframes shine { from { background-position:200% 0 } to { background-position:-200% 0 } }
+@media (prefers-reduced-motion: reduce) { .sk { animation:none; } }
+.keep { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
+.keep h2 { margin:0 0 8px; font-size:17px; font-weight:800; }
+.keep ul { margin:0; padding-left:18px; color:var(--ink2); line-height:1.7; font-size:14px; }
+</style>
+
+<div class="wrap" id="app">
+  <header>
+    <h1 data-en="Shared components v2 — 1 to 8 approved" data-hi="साझा कंपोनेंट v2 — 1 से 8 मंज़ूर"></h1>
+    <p data-en="Your reference screens, drawn with YourKhata's own colours and fonts. Left is what the app draws today; right is the proposed shape. Nothing in the app changes until you say yes." data-hi="आपकी भेजी स्क्रीन की तरह, YourKhata के अपने रंग और फ़ॉन्ट में। बाएँ: ऐप आज जैसा दिखता है; दाएँ: नया रूप। आपकी हाँ के बिना ऐप में कुछ नहीं बदलेगा।"></p>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Language">
+        <button id="l-en" aria-pressed="true">English</button><button id="l-hi" aria-pressed="false">हिन्दी</button>
+      </div>
+      <div class="seg" role="group" aria-label="Theme">
+        <button id="t-sys" aria-pressed="true">Auto</button><button id="t-light" aria-pressed="false">Light</button><button id="t-dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1 Top bar, tab screen -->
+  <section class="row">
+    <div class="meta"><h2 data-en="1 · Top bar on a tab screen" data-hi="1 · टैब स्क्रीन का ऊपरी हिस्सा"></h2><p data-en="Round 48 pt icon buttons: menu on the left, notifications on the right with a red dot. The big title stays — it is the shop's name." data-hi="गोल 48 pt बटन: बाएँ मेन्यू, दाएँ घंटी (लाल बिंदु)। बड़ा शीर्षक वैसा ही — दुकान का नाम।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span>
+      <div class="phone white"><div class="tb"><span class="t" data-en="Sharma Kirana Store" data-hi="शर्मा किराना स्टोर"></span><span class="pill-act" data-en="Switch" data-hi="बदलें"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span>
+      <div class="phone white">
+        <div class="tb"><button class="round" aria-label="Apps"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="2.4"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/><circle cx="16" cy="16" r="2.4"/></svg></button><span style="flex:1"></span><button class="round dot" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/></svg></button></div>
+        <div class="tb"><span class="t" style="font-size:26px" data-en="Sharma Kirana Store" data-hi="शर्मा किराना स्टोर"></span></div>
+      </div></div>
+  </section>
+
+  <!-- 2 Pushed screen top bar -->
+  <section class="row">
+    <div class="meta"><h2 data-en="2 · Top bar on an opened screen" data-hi="2 · खुली स्क्रीन का ऊपरी हिस्सा"></h2><p data-en="Round back button, title centred, up to two round actions on the right. A new or unclear action keeps its word." data-hi="गोल वापस बटन, बीच में शीर्षक, दाएँ दो गोल बटन तक। नया या अनजाना काम शब्द के साथ।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span>
+      <div class="phone"><div class="tb"><span class="plain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></span><span class="t" data-en="Ramesh Kumar" data-hi="रमेश कुमार"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span>
+      <div class="phone"><div class="tb"><button class="round" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button><span class="t c" data-en="Ramesh Kumar" data-hi="रमेश कुमार"></span><button class="round" aria-label="Call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button></div></div></div>
+  </section>
+
+  <!-- 3 Search with filter -->
+  <section class="row">
+    <div class="meta"><h2 data-en="3 · Search with a filter button" data-hi="3 · फ़िल्टर बटन के साथ खोज"></h2><p data-en="One 56 pt pill. Filter opens the sheet you already know (Due, Advance, Sort); the number shows how many are on. The chips row goes, giving the list two more rows on a phone." data-hi="एक 56 pt गोल डिब्बा। फ़िल्टर वही शीट खोलता है (बाकी, एडवांस, क्रम); अंक बताता है कितने चालू हैं। चिप्स की लाइन हटती है, सूची को दो लाइन और जगह।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span>
+      <div class="phone white"><div class="search-old"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><span data-en="Search name or mobile" data-hi="नाम या मोबाइल खोजें"></span></div>
+        <div class="chips"><span class="chip on" data-en="All" data-hi="सभी"></span><span class="chip" data-en="To get" data-hi="लेने हैं"></span><span class="chip" data-en="To give" data-hi="देने हैं"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span>
+      <div class="phone white"><div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><span class="q" data-en="Search name or mobile" data-hi="नाम या मोबाइल खोजें"></span><span class="div"></span><span class="f"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-en="Filter" data-hi="फ़िल्टर"></span><span class="count">1</span></span></div></div></div>
+  </section>
+
+  <!-- 4 Main button -->
+  <section class="row">
+    <div class="meta"><h2 data-en="4 · Main button" data-hi="4 · मुख्य बटन"></h2><p data-en="A full pill, 56 pt tall, saffron as today, pinned above the keyboard." data-hi="पूरा गोल, 56 pt ऊँचा, आज जैसा केसरिया, कीबोर्ड के ऊपर।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone"><div class="btn-old" data-en="Save" data-hi="सेव करें"></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone"><div class="btn" data-en="Save" data-hi="सेव करें"></div></div></div>
+  </section>
+
+  <!-- 5 Quantity dock -->
+  <section class="row">
+    <div class="meta"><h2 data-en="5 · Quantity and add, for the bill" data-hi="5 · मात्रा और जोड़ें, बिल के लिए"></h2><p data-en="A teal dock (the app's main colour) at the bottom of an item: − 1 + with 44 pt taps, and the saffron main action beside it. Built with the Sales screen; today the app has no bill screen to compare." data-hi="सामान के नीचे गहरी पट्टी: − 1 + (44 pt), और बगल में मुख्य बटन। बिक्री स्क्रीन के साथ बनेगा; आज ऐप में बिल स्क्रीन नहीं है।"></p></div>
+    <div class="col"><span class="tag" data-en="Now (web bill form)" data-hi="अभी (वेब बिल फ़ॉर्म)"></span><div class="phone"><div class="qty-old"><span class="box">1</span><div class="btn-old" style="flex:1" data-en="Add" data-hi="जोड़ें"></div></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone"><div class="dock"><span class="step"><i aria-label="Less">−</i><b class="num">1</b><i aria-label="More">+</i></span><div class="btn" data-en="Add to bill" data-hi="बिल में जोड़ें"></div></div></div></div>
+  </section>
+
+  <!-- 6 Pill tabs -->
+  <section class="row">
+    <div class="meta"><h2 data-en="6 · Tabs inside a screen" data-hi="6 · स्क्रीन के अंदर टैब"></h2><p data-en="The chosen one is a filled teal pill. For a person's page (Entries, Reminders), an item, and reports (Day, Week, Month). The bottom tab bar does not change." data-hi="चुना हुआ टैब भरा हुआ हरा-नीला। व्यक्ति के पन्ने, सामान और रिपोर्ट (दिन, हफ़्ता, महीना) में। नीचे की टैब पट्टी वैसी ही।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><div class="utabs"><span class="on" data-en="Day" data-hi="दिन"></span><span data-en="Week" data-hi="हफ़्ता"></span><span data-en="Month" data-hi="महीना"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone"><div class="ptabs"><span class="on" data-en="Day" data-hi="दिन"></span><span data-en="Week" data-hi="हफ़्ता"></span><span data-en="Month" data-hi="महीना"></span></div></div></div>
+  </section>
+
+  <!-- 7 Sheet + pill input -->
+  <section class="row">
+    <div class="meta"><h2 data-en="7 · Bottom sheet with a pill field" data-hi="7 · नीचे की शीट, गोल फ़ील्ड के साथ"></h2><p data-en="28 pt top corners, the grabber, and a pill field with its action inside (Apply). For a discount on a bill or a UPI ID. Totals below in the app's figures." data-hi="28 pt ऊपरी कोने, पकड़ने की पट्टी, और गोल फ़ील्ड जिसके अंदर बटन (लगाएँ)। बिल पर छूट या UPI ID के लिए।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span>
+      <div class="scrim"><div class="sheet" style="border-radius:24px 24px 0 0"><span class="grab"></span><h3 data-en="Discount" data-hi="छूट"></h3><div class="field-old" data-en="Discount code" data-hi="छूट कोड"></div><div class="btn-old" data-en="Apply" data-hi="लगाएँ"></div></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span>
+      <div class="scrim"><div class="sheet"><span class="grab"></span><div class="code"><span data-en="Discount code" data-hi="छूट कोड"></span><b data-en="Apply" data-hi="लगाएँ"></b></div>
+        <div class="line sub"><span data-en="Subtotal" data-hi="कुल"></span><b class="num">₹2,450.00</b></div>
+        <div class="line tot"><span data-en="Total" data-hi="कुल रकम"></span><span class="num">₹2,450.00</span></div>
+        <div class="btn" data-en="Save bill" data-hi="बिल सेव करें"></div></div></div></div>
+  </section>
+
+  <!-- 8 Toggle -->
+  <section class="row">
+    <div class="meta"><h2 data-en="8 · Switch row" data-hi="8 · स्विच वाली लाइन"></h2><p data-en="Pill row, larger iOS-style switch (52×32), whole row tappable. Used in setup's GST step and settings." data-hi="गोल लाइन, बड़ा स्विच (52×32), पूरी लाइन दबती है। GST स्टेप और सेटिंग में।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone"><div class="tg-old"><span data-en="I have a GST number" data-hi="मेरे पास GST नंबर है"></span><i class="sw-old"></i></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone"><div class="tg"><span data-en="I have a GST number" data-hi="मेरे पास GST नंबर है"></span><i class="sw"></i></div><div class="tg"><span data-en="Send WhatsApp reminders" data-hi="WhatsApp याद दिलाएँ"></span><i class="sw off"></i></div></div></div>
+  </section>
+
+  <header style="margin-top:20px">
+    <h1 data-en="More ideas — 9 to 16, approved" data-hi="और सुझाव — 9 से 16, मंज़ूर"></h1>
+    <p data-en="1 to 8 above are approved. These eight go further in the same direction. Each says what it is for in a shop, so you can approve or drop each one by its number." data-hi="ऊपर 1 से 8 मंज़ूर हैं। ये आठ उसी दिशा में आगे हैं। हर एक बताता है कि दुकान में किस काम का है, ताकि आप नंबर से हाँ या ना कह सकें।"></p>
+  </header>
+
+  <!-- 9 Hero balance card -->
+  <section class="row">
+    <div class="meta"><h2 data-en="9 · Balance card" data-hi="9 · बाकी का कार्ड"></h2><p data-en="Home's two tiles become one teal card: the figure that matters biggest, the other beside it, and 'Collect now' inside. One look answers 'how is my shop today'." data-hi="होम की दो टाइल एक हरे-नीले कार्ड में: सबसे ज़रूरी रकम सबसे बड़ी, दूसरी बगल में, और 'अभी वसूलें' अंदर।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="background:var(--tealBg);border-radius:14px;padding:10px 12px"><div class="tag" data-en="Sales today" data-hi="आज की बिक्री"></div><div style="font-weight:800;font-size:21px" class="num">₹12,400</div></div>
+      <div style="background:#eef7ee;border-radius:14px;padding:10px 12px;color:#1b1e24"><div class="tag" data-en="To collect" data-hi="लेने हैं"></div><div style="font-weight:800;font-size:21px;color:#1f7a1f" class="num">₹48,250</div></div></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white">
+      <div style="background:linear-gradient(135deg,#0e7c86,#0a5c63);color:#fff;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;gap:12px"><div><div style="font-size:13px;opacity:.85" data-en="To collect" data-hi="लेने हैं"></div><div class="num" style="font-weight:800;font-size:32px">₹48,250</div><div style="font-size:13px;opacity:.85" data-en="from 23 customers" data-hi="23 ग्राहकों से"></div></div>
+          <div style="text-align:right"><div style="font-size:13px;opacity:.85" data-en="Sales today" data-hi="आज की बिक्री"></div><div class="num" style="font-weight:700;font-size:18px">₹12,400</div></div></div>
+        <div style="height:48px;border-radius:24px;background:#fff;color:#0a5c63;font-weight:700;display:grid;place-items:center" data-en="Collect now" data-hi="अभी वसूलें"></div></div></div></div>
+  </section>
+
+  <!-- 10 Quick actions -->
+  <section class="row">
+    <div class="meta"><h2 data-en="10 · Quick action circles" data-hi="10 · जल्दी वाले गोल बटन"></h2><p data-en="A row of four round buttons with words under them, like UPI apps people already use: New bill, Got money, Add item, Remind. The four jobs of a counter, one tap each." data-hi="चार गोल बटन, नीचे शब्द, जैसे UPI ऐप में: नया बिल, पैसे मिले, सामान जोड़ें, याद दिलाएँ।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone"><div style="display:flex;justify-content:flex-end"><span style="height:56px;padding:0 22px;border-radius:28px;background:#0e7c86;color:#fff;font-weight:700;display:grid;place-items:center" data-en="+ New bill" data-hi="+ नया बिल"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center">
+      <div class="qa"><span class="qc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v18l-3-2-2 2-2-2-3 2zM10 8h4M10 12h4"/></svg></span><b data-en="New bill" data-hi="नया बिल"></b></div>
+      <div class="qa"><span class="qc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span><b data-en="Got money" data-hi="पैसे मिले"></b></div>
+      <div class="qa"><span class="qc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg></span><b data-en="Add item" data-hi="सामान जोड़ें"></b></div>
+      <div class="qa"><span class="qc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/></svg></span><b data-en="Remind" data-hi="याद दिलाएँ"></b></div></div></div></div>
+  </section>
+
+  <!-- 11 Floating tab bar -->
+  <section class="row">
+    <div class="meta"><h2 data-en="11 · Floating tab bar" data-hi="11 · तैरती टैब पट्टी"></h2><p data-en="The bottom tabs sit in a rounded bar lifted off the edge; the open tab is a teal pill with its word. Same five tabs, same words." data-hi="नीचे के टैब एक गोल पट्टी में, किनारे से ऊपर; खुला टैब शब्द के साथ हरा-नीला। वही पाँच टैब।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white" style="padding:0"><div style="display:flex;border-top:1px solid var(--line);padding:8px 4px">
+      <span class="tab on" data-en="Home" data-hi="होम"></span><span class="tab" data-en="Sales" data-hi="बिक्री"></span><span class="tab" data-en="Items" data-hi="सामान"></span><span class="tab" data-en="Parties" data-hi="पार्टी"></span><span class="tab" data-en="More" data-hi="और"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone"><div style="background:var(--surface);border-radius:32px;padding:6px;display:flex;gap:2px;box-shadow:0 4px 16px rgba(0,0,0,.1)">
+      <span class="ftab on" data-en="Home" data-hi="होम"></span><span class="ftab" data-en="Sales" data-hi="बिक्री"></span><span class="ftab" data-en="Items" data-hi="सामान"></span><span class="ftab" data-en="Parties" data-hi="पार्टी"></span><span class="ftab" data-en="More" data-hi="और"></span></div></div></div>
+  </section>
+
+  <!-- 12 Swipe actions -->
+  <section class="row">
+    <div class="meta"><h2 data-en="12 · Swipe a row for actions" data-hi="12 · लाइन खिसकाकर काम"></h2><p data-en="Slide a customer left to see Remind and Got money, without opening the page. Tapping the row still opens it, so nobody has to learn the swipe." data-hi="ग्राहक को बाएँ खिसकाएँ: याद दिलाएँ और पैसे मिले। लाइन दबाने से पन्ना खुलता है, खिसकाना सीखना ज़रूरी नहीं।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><div class="prow"><span class="av">RK</span><span style="flex:1;min-width:0"><b data-en="Ramesh Kumar" data-hi="रमेश कुमार"></b><br><small data-en="2 days ago" data-hi="2 दिन पहले"></small></span><b class="num" style="color:var(--get)">₹4,500</b></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone" style="gap:8px">
+      <div class="swipe">
+        <div class="swipe-acts">
+          <span class="sa remind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 10h6M9 13h4"/></svg><b data-en="Remind" data-hi="याद दिलाएँ"></b></span>
+          <span class="sa got"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><b data-en="Got money" data-hi="पैसे मिले"></b></span>
+        </div>
+        <div class="swipe-row"><span class="av" style="background:#fde8d4;color:#8a4b00">RK</span><span style="flex:1;min-width:0;overflow:hidden"><b data-en="Ramesh Kumar" data-hi="रमेश कुमार"></b><br><small class="num" style="color:var(--get);font-weight:700">₹4,500</small></span></div>
+      </div>
+      <small style="color:var(--muted);text-align:center" data-en="Row slid left; the actions sit under it, full height, flush to the card's edge" data-hi="लाइन बाएँ खिसकी; बटन उसके नीचे, पूरी ऊँचाई, कार्ड के किनारे तक"></small></div></div>
+  </section>
+
+  <!-- 13 Success moment -->
+  <section class="row">
+    <div class="meta"><h2 data-en="13 · Saved, with Undo" data-hi="13 · सेव हुआ, वापस लें के साथ"></h2><p data-en="After an entry: a big green tick for a moment, then a dark pill message with Undo for 10 seconds. A mistyped 5000 for 500 is one tap to take back." data-hi="एंट्री के बाद: पल भर बड़ा हरा टिक, फिर 10 सेकंड 'वापस लें'। 500 की जगह 5000 गलती से — एक टैप में ठीक।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone"><div style="background:#1b1e24;color:#fff;border-radius:8px;padding:12px 14px;font-size:14px" data-en="Saved ₹500 for Ramesh Kumar" data-hi="रमेश कुमार के लिए ₹500 सेव"></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone" style="align-items:center">
+      <span style="width:72px;height:72px;border-radius:50%;background:#1f7a1f;display:grid;place-items:center"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>
+      <div style="align-self:stretch;background:#1b1e24;color:#fff;border-radius:28px;padding:0 8px 0 18px;height:56px;display:flex;align-items:center;gap:10px;font-size:14px"><span style="flex:1;min-width:0" data-en="Saved ₹500 for Ramesh" data-hi="रमेश के लिए ₹500 सेव"></span><b style="color:#9dd4d9;padding:0 12px" data-en="Undo" data-hi="वापस लें"></b></div></div></div>
+  </section>
+
+  <!-- 14 Date strip -->
+  <section class="row">
+    <div class="meta"><h2 data-en="14 · Day strip" data-hi="14 · दिनों की पट्टी"></h2><p data-en="A sideways strip of days for bills, cash book and reports. Today is the teal pill; yesterday is one tap. No calendar to open for the usual case." data-hi="बिल, रोकड़ और रिपोर्ट के लिए दिनों की पट्टी। आज हरा-नीला; कल एक टैप। आम काम के लिए कैलेंडर खोलना नहीं।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone"><div class="field-old" data-en="Date: 04 Dec 2026" data-hi="तारीख़: 04 दिस 2026"></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone"><div style="display:flex;gap:8px;overflow:hidden">
+      <span class="day"><small data-en="Mon" data-hi="सोम"></small><b>30</b></span><span class="day"><small data-en="Tue" data-hi="मंगल"></small><b>1</b></span><span class="day"><small data-en="Wed" data-hi="बुध"></small><b>2</b></span><span class="day"><small data-en="Thu" data-hi="गुरु"></small><b>3</b></span><span class="day on"><small data-en="Today" data-hi="आज"></small><b>4</b></span></div></div></div>
+  </section>
+
+  <!-- 15 Empty state -->
+  <section class="row">
+    <div class="meta"><h2 data-en="15 · Friendlier empty screens" data-hi="15 · खाली स्क्रीन, दोस्ताना"></h2><p data-en="A soft round picture made of our own icons, one line saying what goes here, and the one button that fills it. No stock illustrations to download." data-hi="हमारे अपने आइकन से बनी गोल तस्वीर, एक लाइन, और एक बटन जो इसे भरे। कोई बाहरी चित्र नहीं।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white" style="align-items:center;text-align:center"><b data-en="No customers yet" data-hi="अभी कोई ग्राहक नहीं"></b><small style="color:var(--muted)" data-en="Add your first customer." data-hi="पहला ग्राहक जोड़ें।"></small></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white" style="align-items:center;text-align:center">
+      <span style="width:120px;height:120px;border-radius:50%;background:var(--tealBg);display:grid;place-items:center;color:var(--tealInk)"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M17 11v6M14 14h6"/></svg></span>
+      <b style="font-size:19px" data-en="No customers yet" data-hi="अभी कोई ग्राहक नहीं"></b><small style="color:var(--muted)" data-en="Write down who owes you, and remind them on WhatsApp." data-hi="किसको कितना देना है लिखें, और WhatsApp पर याद दिलाएँ।"></small><div class="btn" style="align-self:stretch" data-en="Add customer" data-hi="ग्राहक जोड़ें"></div></div></div>
+  </section>
+
+  <!-- 16 Avatars -->
+  <section class="row">
+    <div class="meta"><h2 data-en="16 · Coloured initials" data-hi="16 · रंगीन नाम-अक्षर"></h2><p data-en="Each person's circle gets one of eight soft colours, fixed by their name, so Ramesh is always the same colour. Easier to spot someone in a long list." data-hi="हर व्यक्ति का गोला आठ हल्के रंगों में से एक, नाम से तय — रमेश हमेशा उसी रंग में। लंबी सूची में पहचानना आसान।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white" style="flex-direction:row;gap:10px"><span class="av">RK</span><span class="av">SG</span><span class="av">AP</span><span class="av">MV</span></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white" style="flex-direction:row;gap:10px"><span class="av" style="background:#fde8d4;color:#8a4b00">RK</span><span class="av" style="background:#e3ecff;color:#2560e0">SG</span><span class="av" style="background:#e6f4f5;color:#0a5c63">AP</span><span class="av" style="background:#f6e4f3;color:#8a2a7a">MV</span></div></div>
+  </section>
+
+  <header style="margin-top:20px">
+    <h1 data-en="The rest — 17 to 26, approved" data-hi="बाकी — 17 से 26, मंज़ूर"></h1>
+    <p data-en="Every other component the app draws, brought into the same rounder, softer shape. With these, nothing in the app is left in the old style." data-hi="ऐप के बाकी सभी कंपोनेंट, उसी गोल, नरम रूप में। इनके बाद ऐप में कुछ भी पुराने रूप में नहीं बचेगा।"></p>
+  </header>
+
+  <!-- 17 List card -->
+  <section class="row">
+    <div class="meta"><h2 data-en="17 · List rows in a card" data-hi="17 · कार्ड में सूची"></h2><p data-en="Rows sit in one white card with 20 pt corners and soft dividers that start after the picture. The amount and its word line up on the right." data-hi="लाइनें एक सफ़ेद कार्ड में, 20 pt कोने, हल्की बीच की रेखा। रकम और उसका शब्द दाएँ एक सीध में।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:14px">
+        <div class="prow" style="padding:0 14px;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0"><span class="av">RK</span><span style="flex:1"><b data-en="Ramesh Kumar" data-hi="रमेश कुमार"></b></span><b class="num" style="color:var(--get)">₹4,500</b></div>
+        <div class="prow" style="padding:0 14px;border-radius:0 0 14px 14px"><span class="av">SG</span><span style="flex:1"><b data-en="Sunita Gupta" data-hi="सुनीता गुप्ता"></b></span><b class="num" style="color:var(--give)">₹1,200</b></div></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone">
+      <div class="lcard">
+        <div class="lrow"><span class="av" style="background:#fde8d4;color:#8a4b00">RK</span><span class="lt"><b data-en="Ramesh Kumar" data-hi="रमेश कुमार"></b><small data-en="2 days ago" data-hi="2 दिन पहले"></small></span><span class="la"><b class="num" style="color:var(--get)">₹4,500</b><small data-en="to get" data-hi="लेने हैं"></small></span></div>
+        <div class="lrow"><span class="av" style="background:#e3ecff;color:#2560e0">SG</span><span class="lt"><b data-en="Sunita Gupta" data-hi="सुनीता गुप्ता"></b><small data-en="Today" data-hi="आज"></small></span><span class="la"><b class="num" style="color:var(--give)">₹1,200</b><small data-en="to give" data-hi="देने हैं"></small></span></div></div></div></div>
+  </section>
+
+  <!-- 18 Text field -->
+  <section class="row">
+    <div class="meta"><h2 data-en="18 · Text field" data-hi="18 · लिखने का डिब्बा"></h2><p data-en="A soft grey pill, 56 pt, no grey outline at rest. Typing gives it a teal ring; a mistake gives a red ring and the reason under it." data-hi="हल्का भूरा गोल डिब्बा, 56 pt, बिना किनारे। लिखते समय हरा-नीला घेरा; गलती पर लाल घेरा और कारण नीचे।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><span class="flab" data-en="Mobile number" data-hi="मोबाइल नंबर"></span><div class="field-old"><span style="color:var(--muted);font-weight:600">+91</span>&nbsp;|&nbsp;<span style="color:var(--ink);font-weight:600">98765 43210</span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white">
+      <span class="flab" data-en="Mobile number" data-hi="मोबाइल नंबर"></span><div class="pf focus"><span style="color:var(--muted);font-weight:600">+91</span><span class="pdiv"></span><span style="font-weight:600">98765 43210</span></div>
+      <span class="flab" data-en="Shop name" data-hi="दुकान का नाम"></span><div class="pf err"><span style="color:var(--muted)" data-en="Sharma Kirana Store" data-hi="शर्मा किराना स्टोर"></span></div><small style="color:var(--give);padding-left:16px" data-en="Enter your shop's name." data-hi="दुकान का नाम लिखें।"></small></div></div>
+  </section>
+
+  <!-- 19 Select field -->
+  <section class="row">
+    <div class="meta"><h2 data-en="19 · Choose-one field" data-hi="19 · चुनने वाला डिब्बा"></h2><p data-en="Same pill as the text field, with a round chevron at the end, so it reads as 'tap to pick'. Opens the sheet (7)." data-hi="वही गोल डिब्बा, अंत में गोल तीर — 'चुनने के लिए दबाएँ'। शीट (7) खुलती है।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><span class="flab" data-en="State" data-hi="राज्य"></span><div class="field-old" style="justify-content:space-between"><span style="color:var(--ink);font-weight:600" data-en="Uttar Pradesh" data-hi="उत्तर प्रदेश"></span><span>⌄</span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white"><span class="flab" data-en="State" data-hi="राज्य"></span><div class="pf"><span style="flex:1;font-weight:600" data-en="Uttar Pradesh" data-hi="उत्तर प्रदेश"></span><span class="chevc"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></span></div></div></div>
+  </section>
+
+  <!-- 20 OTP -->
+  <section class="row">
+    <div class="meta"><h2 data-en="20 · Code boxes" data-hi="20 · कोड के डिब्बे"></h2><p data-en="Six round-cornered tiles on soft grey; the one being typed is teal-ringed, filled ones go white. Same sizes for thumbs." data-hi="छह गोल कोने वाले डिब्बे; लिखे जा रहे पर हरा-नीला घेरा, भरे हुए सफ़ेद।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><div style="display:flex;gap:8px"><span class="ob">4</span><span class="ob">8</span><span class="ob" style="border-color:var(--teal);border-width:2px"></span><span class="ob"></span><span class="ob"></span><span class="ob"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white"><div style="display:flex;gap:8px"><span class="nb fill">4</span><span class="nb fill">8</span><span class="nb on"></span><span class="nb"></span><span class="nb"></span><span class="nb"></span></div></div></div>
+  </section>
+
+  <!-- 21 Amount keypad -->
+  <section class="row">
+    <div class="meta"><h2 data-en="21 · Amount and number pad" data-hi="21 · रकम और नंबर पैड"></h2><p data-en="The amount stays huge; keys become round-cornered tiles with gaps, so a thumb lands on one key, not between two." data-hi="रकम बड़ी ही; बटन गोल कोने वाले, बीच में जगह — अंगूठा एक ही बटन पर पड़े।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><div class="num" style="text-align:center;font-weight:800;font-size:40px">₹500</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);background:var(--line);gap:1px"><span class="ko">1</span><span class="ko">2</span><span class="ko">3</span><span class="ko">4</span><span class="ko">5</span><span class="ko">6</span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white"><div class="num" style="text-align:center;font-weight:800;font-size:44px;color:var(--give)">₹500</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><span class="kn">1</span><span class="kn">2</span><span class="kn">3</span><span class="kn">4</span><span class="kn">5</span><span class="kn">6</span></div></div></div>
+  </section>
+
+  <!-- 22 Badges -->
+  <section class="row">
+    <div class="meta"><h2 data-en="22 · Badges" data-hi="22 · बैज"></h2><p data-en="Fully round, with a small dot of the same colour in front, so the meaning holds even for someone who cannot tell red from green." data-hi="पूरे गोल, आगे उसी रंग का छोटा बिंदु — रंग न पहचानने वालों के लिए भी मतलब साफ़।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white" style="flex-direction:row;flex-wrap:wrap;gap:8px"><span class="bo" style="background:#eef7ee;color:#1f7a1f" data-en="Paid" data-hi="चुका"></span><span class="bo" style="background:#fdf0ef;color:#b3261e" data-en="Late" data-hi="देर"></span><span class="bo" style="background:#fff3df;color:#8a4b00" data-en="Low stock" data-hi="कम स्टॉक"></span></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white" style="flex-direction:row;flex-wrap:wrap;gap:8px"><span class="bn" style="background:#eef7ee;color:#1f7a1f"><i style="background:#1f7a1f"></i><span data-en="Paid" data-hi="चुका"></span></span><span class="bn" style="background:#fdf0ef;color:#b3261e"><i style="background:#b3261e"></i><span data-en="Late" data-hi="देर"></span></span><span class="bn" style="background:#fff3df;color:#8a4b00"><i style="background:#8a4b00"></i><span data-en="Low stock" data-hi="कम स्टॉक"></span></span></div></div>
+  </section>
+
+  <!-- 23 Notice -->
+  <section class="row">
+    <div class="meta"><h2 data-en="23 · Notice strip" data-hi="23 · सूचना पट्टी"></h2><p data-en="A rounded card with the icon in its own circle, the message, and the fix as a word button on the right (Try again, Open)." data-hi="गोल कार्ड, आइकन अपने गोले में, संदेश, और दाएँ ठीक करने का बटन (फिर कोशिश करें)।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><div style="background:#fdf0ef;color:#b3261e;border-radius:12px;padding:12px;font-size:14px">ⓘ <span data-en="Could not reach YourKhata. Check your internet." data-hi="YourKhata से जुड़ नहीं पाए। इंटरनेट देखें।"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white"><div class="note"><span class="nic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M3 3l18 18"/></svg></span><span style="flex:1;min-width:0;font-size:14px" data-en="Could not reach YourKhata. Check your internet." data-hi="YourKhata से जुड़ नहीं पाए। इंटरनेट देखें।"></span><b style="font-size:14px;white-space:nowrap" data-en="Try again" data-hi="फिर से"></b></div></div></div>
+  </section>
+
+  <!-- 24 Sheet options -->
+  <section class="row">
+    <div class="meta"><h2 data-en="24 · Choices in a sheet" data-hi="24 · शीट में विकल्प"></h2><p data-en="Each choice a pill row; the chosen one is filled teal-light with a round tick. A search pill appears at the top when the list is long (states, items)." data-hi="हर विकल्प गोल लाइन; चुना हुआ हल्का हरा-नीला, गोल टिक के साथ। लंबी सूची में ऊपर खोज।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><div class="so on2"><span data-en="Name A–Z" data-hi="नाम अ–ज्ञ"></span><b>✓</b></div><div class="so"><span data-en="Highest amount" data-hi="सबसे बड़ी रकम"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white"><div class="sn on"><span data-en="Name A–Z" data-hi="नाम अ–ज्ञ"></span><span class="tick"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2"><path d="M5 12l5 5 9-10"/></svg></span></div><div class="sn"><span data-en="Highest amount" data-hi="सबसे बड़ी रकम"></span><span class="ring"></span></div></div></div>
+  </section>
+
+  <!-- 25 Person header -->
+  <section class="row">
+    <div class="meta"><h2 data-en="25 · A person's page header" data-hi="25 · व्यक्ति के पन्ने का ऊपरी हिस्सा"></h2><p data-en="Big coloured initials, name and mobile, then the balance in a card with the two actions as pills: You gave, You got." data-hi="बड़े रंगीन अक्षर, नाम और मोबाइल, फिर बाकी रकम का कार्ड और दो गोल बटन: आपने दिए, आपको मिले।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone" style="background:#0e7c86;color:#fff"><b data-en="Ramesh Kumar" data-hi="रमेश कुमार"></b><div class="num" style="font-weight:800;font-size:26px">₹4,500</div><small style="opacity:.85" data-en="You will get" data-hi="आपको मिलेंगे"></small></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone" style="align-items:center;text-align:center">
+      <span class="av" style="width:72px;height:72px;font-size:24px;background:#fde8d4;color:#8a4b00">RK</span><b style="font-size:20px" data-en="Ramesh Kumar" data-hi="रमेश कुमार"></b><small style="color:var(--muted)">+91 98765 43210</small>
+      <div style="align-self:stretch;background:var(--surface);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
+        <div><small style="color:var(--muted)" data-en="You will get" data-hi="आपको मिलेंगे"></small><div class="num" style="font-weight:800;font-size:30px;color:var(--get)">₹4,500</div></div>
+        <div style="display:flex;gap:8px"><span class="pb give" data-en="You gave" data-hi="आपने दिए"></span><span class="pb get" data-en="You got" data-hi="आपको मिले"></span></div></div></div></div>
+  </section>
+
+  <!-- 26 Loading -->
+  <section class="row">
+    <div class="meta"><h2 data-en="26 · Loading" data-hi="26 · लोड हो रहा है"></h2><p data-en="Grey shapes in the exact shape of the rows to come, with a slow shine passing over them, inside the same card (17). Stops for people who turn motion off." data-hi="आने वाली लाइनों के आकार की भूरी आकृतियाँ, धीमी चमक के साथ, उसी कार्ड (17) में।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><div style="height:16px;width:60%;background:var(--fill);border-radius:4px"></div><div style="height:16px;width:80%;background:var(--fill);border-radius:4px"></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone"><div class="lcard">
+      <div class="lrow"><span class="sk" style="width:44px;height:44px;border-radius:50%"></span><span class="lt" style="gap:8px"><span class="sk" style="width:60%;height:14px"></span><span class="sk" style="width:35%;height:12px"></span></span><span class="sk" style="width:64px;height:16px"></span></div>
+      <div class="lrow"><span class="sk" style="width:44px;height:44px;border-radius:50%"></span><span class="lt" style="gap:8px"><span class="sk" style="width:50%;height:14px"></span><span class="sk" style="width:30%;height:12px"></span></span><span class="sk" style="width:56px;height:16px"></span></div></div></div></div>
+  </section>
+
+  <header style="margin-top:20px">
+    <h1 data-en="Last three — 27 to 29, for approval" data-hi="आख़िरी तीन — 27 से 29, मंज़ूरी के लिए"></h1>
+    <p data-en="17 to 26 are approved. These three are the only pieces left in the app today. Components for screens not built yet (a bill line, an item card, charts) will be drawn here when those screens are designed." data-hi="17 से 26 मंज़ूर। ऐप में आज बस ये तीन बचे हैं। जो स्क्रीन अभी नहीं बनीं (बिल की लाइन, सामान का कार्ड, चार्ट), उनके कंपोनेंट उन स्क्रीन के साथ यहीं बनेंगे।"></p>
+  </header>
+
+  <!-- 27 Second buttons -->
+  <section class="row">
+    <div class="meta"><h2 data-en="27 · Second and quiet buttons" data-hi="27 · दूसरे और हल्के बटन"></h2><p data-en="Beside the saffron main pill: a teal-light pill for the second choice, and a plain teal word for the quiet one (Cancel, Skip). Danger is a red-light pill." data-hi="केसरिया मुख्य बटन के साथ: दूसरे विकल्प के लिए हल्का हरा-नीला गोल, शांत वाले (रद्द, छोड़ें) के लिए सिर्फ़ शब्द। ख़तरे वाला हल्का लाल।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone white"><div class="btn-old" style="background:transparent;border:1.5px solid var(--strong);color:var(--ink)" data-en="Open Money Book" data-hi="मनी बुक खोलें"></div><div style="text-align:center;font-weight:600;color:var(--tealInk)" data-en="Sign out" data-hi="साइन आउट"></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone white"><div class="btn" data-en="Open on the website" data-hi="वेबसाइट पर खोलें"></div><div class="btn" style="background:var(--tealBg);color:var(--tealInk)" data-en="Open Money Book" data-hi="मनी बुक खोलें"></div><div class="btn" style="background:#fdf0ef;color:#b3261e" data-en="Delete entry" data-hi="एंट्री हटाएँ"></div><div style="text-align:center;font-weight:700;color:var(--tealInk);height:48px;display:grid;place-items:center" data-en="Sign out" data-hi="साइन आउट"></div></div></div>
+  </section>
+
+  <!-- 28 FAB -->
+  <section class="row">
+    <div class="meta"><h2 data-en="28 · Floating button" data-hi="28 · तैरता बटन"></h2><p data-en="Where a screen has one main job (People: Add person), a teal pill with a round white plus and the word, sitting just above the floating tab bar (11)." data-hi="जहाँ स्क्रीन का एक मुख्य काम हो (लोग: व्यक्ति जोड़ें), हरा-नीला गोल बटन, सफ़ेद + और शब्द, तैरती टैब पट्टी (11) के ठीक ऊपर।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone" style="align-items:flex-end"><span style="height:56px;padding:0 22px;border-radius:28px;background:#0e7c86;color:#fff;font-weight:700;display:grid;place-items:center" data-en="+ Add person" data-hi="+ व्यक्ति जोड़ें"></span></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone" style="align-items:flex-end"><span style="height:60px;padding:0 22px 0 8px;border-radius:30px;background:#0e7c86;color:#fff;font-weight:700;display:flex;align-items:center;gap:12px;box-shadow:0 6px 16px rgba(14,124,134,.35)"><span style="width:44px;height:44px;border-radius:50%;background:#fff;color:#0e7c86;display:grid;place-items:center;font-size:26px;line-height:1">+</span><span data-en="Add person" data-hi="व्यक्ति जोड़ें"></span></span></div></div>
+  </section>
+
+  <!-- 29 Section head + chips -->
+  <section class="row">
+    <div class="meta"><h2 data-en="29 · Section headings and small chips" data-hi="29 · हिस्सों के शीर्षक और छोटे चिप"></h2><p data-en="A heading in normal case with 'See all' on the right. Chips that remain (inside the filter sheet, report ranges) become soft pills; the chosen one is filled teal with a tick." data-hi="शीर्षक सामान्य अक्षरों में, दाएँ 'सब देखें'। बचे हुए चिप (फ़िल्टर शीट, रिपोर्ट) हल्के गोल; चुना हुआ भरा हरा-नीला, टिक के साथ।"></p></div>
+    <div class="col"><span class="tag" data-en="Now" data-hi="अभी"></span><div class="phone"><span style="font-size:13px;font-weight:700;color:var(--ink2)" data-en="Last bills" data-hi="पिछले बिल"></span><div class="chips"><span class="chip on" data-en="Due" data-hi="बाकी"></span><span class="chip" data-en="Advance" data-hi="एडवांस"></span></div></div></div>
+    <div class="col"><span class="tag new" data-en="New" data-hi="नया"></span><div class="phone"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px" data-en="Last bills" data-hi="पिछले बिल"></b><b style="font-size:14px;color:var(--tealInk)" data-en="See all" data-hi="सब देखें"></b></div>
+      <div class="chips"><span class="chip" style="background:var(--teal);color:#fff;border:0;height:40px;border-radius:20px;gap:6px">✓ <span data-en="Due" data-hi="बाकी"></span></span><span class="chip" style="background:var(--surface);border:0;height:40px;border-radius:20px" data-en="Advance" data-hi="एडवांस"></span><span class="chip" style="background:var(--surface);border:0;height:40px;border-radius:20px" data-en="Settled" data-hi="चुकता"></span></div></div></div>
+  </section>
+
+  <div class="keep"><h2 data-en="What stays the same" data-hi="क्या वैसा ही रहेगा"></h2>
+    <ul>
+      <li data-en="Colours, fonts, Hindi, light and dark — exactly as today." data-hi="रंग, फ़ॉन्ट, हिन्दी, लाइट और डार्क — आज जैसे।"></li>
+      <li data-en="Every tap target at least 48 pt, for a thumb at a busy counter." data-hi="हर दबाने की जगह कम से कम 48 pt, भीड़ में अंगूठे के लिए।"></li>
+      <li data-en="Words next to icons where the meaning is not obvious (Switch, Filter, Add to bill)." data-hi="जहाँ मतलब साफ़ न हो, आइकन के साथ शब्द (बदलें, फ़िल्टर, बिल में जोड़ें)।"></li>
+      <li data-en="The bottom tab bar, list rows, tiles and amounts." data-hi="नीचे की टैब पट्टी, सूची की लाइनें, टाइल और रकम।"></li>
+    </ul></div>
+</div>
+
+<script>
+(function () {
+  const root = document.documentElement;
+  const setLang = (l) => {
+    document.querySelectorAll('[data-en]').forEach((el) => { el.textContent = el.dataset[l]; });
+    root.lang = l;
+    document.getElementById('l-en').setAttribute('aria-pressed', l === 'en');
+    document.getElementById('l-hi').setAttribute('aria-pressed', l === 'hi');
+    try { localStorage.setItem('cv2-lang', l); } catch (e) {}
+  };
+  const setTheme = (t) => {
+    if (t === 'sys') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+    ['sys', 'light', 'dark'].forEach((k) => document.getElementById('t-' + k).setAttribute('aria-pressed', k === t));
+  };
+  document.getElementById('l-en').onclick = () => setLang('en');
+  document.getElementById('l-hi').onclick = () => setLang('hi');
+  document.getElementById('t-sys').onclick = () => setTheme('sys');
+  document.getElementById('t-light').onclick = () => setTheme('light');
+  document.getElementById('t-dark').onclick = () => setTheme('dark');
+  let saved = 'en';
+  try { saved = localStorage.getItem('cv2-lang') || 'en'; } catch (e) {}
+  setLang(saved);
+})();
+</script>

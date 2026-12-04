@@ -206,7 +206,7 @@
   "app.setup.next": "Next",
   "app.setup.nameRequired": "Enter your shop's name.",
   "app.setup.stateRequired": "Choose your state.",
-  "app.setup.offline": "No internet. Your shop is not saved yet — try again when you are online.",
+  "app.setup.offline": "Could not reach YourKhata. Check your internet and tap Next again — your shop will not be made twice.",
   "app.setup.gstTitle": "Do you have GST?",
   "app.setup.changeLater": "you can change this later",
   "app.setup.haveGst": "I have a GST number",

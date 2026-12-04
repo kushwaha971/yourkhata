@@ -206,7 +206,7 @@
   "app.setup.next": "आगे",
   "app.setup.nameRequired": "दुकान का नाम लिखें।",
   "app.setup.stateRequired": "अपना राज्य चुनें।",
-  "app.setup.offline": "इंटरनेट नहीं है। दुकान अभी सेव नहीं हुई — ऑनलाइन होने पर फिर कोशिश करें।",
+  "app.setup.offline": "YourKhata से जुड़ नहीं पाए। इंटरनेट देखें और फिर से आगे दबाएँ — आपकी दुकान दो बार नहीं बनेगी।",
   "app.setup.gstTitle": "क्या आपके पास GST है?",
   "app.setup.changeLater": "बाद में बदल सकते हैं",
   "app.setup.haveGst": "मेरे पास GST नंबर है",
