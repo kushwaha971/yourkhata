@@ -7,6 +7,8 @@ import { FlowScreen } from '../flows/screens/FlowScreen';
 import { useAppSelector } from '../../store/hooks';
 import { PurchaseScreen } from '../purchases/screens/PurchaseScreen';
 import { PurchasesScreen } from '../purchases/screens/PurchasesScreen';
+import { LowStockScreen } from '../stock/screens/LowStockScreen';
+import { StockSummaryScreen } from '../stock/screens/StockSummaryScreen';
 import { CashbookScreen } from '../cashbook/screens/CashbookScreen';
 import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
 import { ExpenseScreen } from '../expenses/screens/ExpenseScreen';
@@ -46,6 +48,8 @@ function BusinessParts(): React.JSX.Element {
       <UbListRow testID="more-purchases" title={t('nav.purchases')} icon="truck" chevron onPress={() => nav.push({ name: 'purchases', kind: 'purchase_bill' })} />
       {orders ? <UbListRow testID="more-purchase-orders" title={t('nav.purchaseOrders')} icon="truck" chevron onPress={() => nav.push({ name: 'purchases', kind: 'purchase_order' })} /> : null}
       <UbListRow testID="more-debit-notes" title={t('nav.debitNotes')} icon="truck" chevron onPress={() => nav.push({ name: 'purchases', kind: 'debit_note' })} />
+      <UbListRow testID="more-stock-summary" title={t('nav.stockSummary')} icon="box" chevron onPress={() => nav.push({ name: 'stockSummary' })} />
+      <UbListRow testID="more-low-stock" title={t('nav.lowStock')} icon="box" chevron onPress={() => nav.push({ name: 'lowStock' })} />
       <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" chevron onPress={() => nav.push({ name: 'expenses' })} />
       <UbListRow testID="more-cashbook" title={t('cashbook.title')} icon="book" last chevron onPress={() => nav.push({ name: 'cashbook' })} />
     </View>
@@ -66,6 +70,8 @@ function Current(): React.JSX.Element {
   if (top?.name === 'flow') return <FlowScreen key={top.id} kind={top.kind} id={top.id} />;
   if (top?.name === 'purchases') return <PurchasesScreen key={top.kind} kind={top.kind} />;
   if (top?.name === 'purchase') return <PurchaseScreen key={top.id} kind={top.kind} id={top.id} />;
+  if (top?.name === 'stockSummary') return <StockSummaryScreen />;
+  if (top?.name === 'lowStock') return <LowStockScreen />;
   if (top?.name === 'cashbook') return <CashbookScreen />;
   if (top?.name === 'expenses') return <ExpensesScreen />;
   if (top?.name === 'expense') return <ExpenseScreen key={top.id} id={top.id} />;
