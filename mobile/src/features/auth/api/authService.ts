@@ -59,6 +59,11 @@ export const toSession = (data: Wire): Session => {
     isNew: user.is_new === true,
     activeTenantId: str(data.active_tenant_id) || null,
     tenants: ((data.tenants ?? []) as Wire[]).map(toTenant),
+    business: (() => {
+      const a = data.active_tenant as Wire | null | undefined;
+      if (!a) return null;
+      return { words: (a.words ?? {}) as Record<string, Record<string, string>>, features: Array.isArray(a.features) ? (a.features as string[]) : [] };
+    })(),
     landing: toLanding(data.landing),
   };
 };

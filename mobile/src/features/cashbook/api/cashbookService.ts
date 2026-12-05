@@ -17,6 +17,10 @@ export interface CashFigures {
 }
 export interface CashRow {
   readonly id: string;
+  /** `<payment id>:<line>` for a payment, the expense's id for an expense (BR-3). */
+  readonly sourceId: string;
+  /** When it happened (ISO); today's rows show the time alone. */
+  readonly at: string;
   readonly sourceType: string;
   readonly direction: 'in' | 'out';
   readonly mode: string | null;
@@ -44,6 +48,8 @@ export interface Cashbook {
   readonly days: CashDay[];
   readonly byCategory: { readonly name: string; readonly amount: string }[];
   readonly scope: 'full' | 'today_cash';
+  /** The server's: has this business ever moved money? `null` from an older server. */
+  readonly hasAny: boolean | null;
 }
 
 const fig = (w: unknown): CashFigures => {
@@ -67,6 +73,8 @@ export const getCashbook = async (f: { dateFrom: string; dateTo: string; bucket:
       voidedCount: Number(day.voided_count) || 0,
       rows: ((day.rows ?? []) as Wire[]).map((w) => ({
         id: str(w.id),
+        sourceId: str(w.source_id),
+        at: str(w.at),
         sourceType: str(w.source_type),
         direction: w.direction === 'in' ? 'in' : 'out',
         mode: str(w.mode) || null,
@@ -83,6 +91,7 @@ export const getCashbook = async (f: { dateFrom: string; dateTo: string; bucket:
     })),
     byCategory: ((((d.breakdown ?? {}) as Wire).by_category ?? []) as Wire[]).map((c) => ({ name: str(c.name), amount: str(c.amount) })),
     scope: d.scope === 'today_cash' ? 'today_cash' : 'full',
+    hasAny: typeof (data.meta as Wire | undefined)?.has_any === 'boolean' ? ((data.meta as Wire).has_any as boolean) : null,
   };
 };
 

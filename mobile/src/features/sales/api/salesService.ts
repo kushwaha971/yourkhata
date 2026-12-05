@@ -23,7 +23,7 @@ export const SALES_PATHS = {
   PAYMENTS: '/payments',
 } as const;
 
-const toRow = (w: Wire): BillRow => {
+export const toRow = (w: Wire): BillRow => {
   const party = (w.party ?? null) as Wire | null;
   return {
     id: str(w.id),
@@ -58,7 +58,7 @@ export const listBills = async (query: { date: string; page: number }, signal?: 
 
 const sum = (...values: unknown[]): string => values.reduce<number>((a, v) => a + (Number(str(v)) || 0), 0).toFixed(2);
 
-const toBill = (w: Wire): Bill => ({
+export const toBill = (w: Wire): Bill => ({
   ...toRow(w),
   subtotal: money(w.subtotal),
   discount: money(w.discount_amount),

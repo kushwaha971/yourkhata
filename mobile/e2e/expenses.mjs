@@ -12,6 +12,7 @@
 import {
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, markLog, otpFor, overflow,
   requestsSince, reset, rupees, screenSize, shell, shot, sleep, tap, texts, type, waitFor, waitId, waitText,
+  scrollToId,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -81,7 +82,7 @@ for (const [n, { size, density, hi }] of SIZES.entries()) {
   await signIn();
   tap((await waitId('tab-more', 10000)).hit);
   if (hi) {
-    tap((await waitId('more-language', 8000)).hit);
+    tap((await scrollToId('more-language')).hit);
     tap((await waitId('lang-hi', 5000)).hit);
     await sleep(1500);
     // A new language opens the app afresh, on Home.
@@ -151,7 +152,7 @@ for (const [n, { size, density, hi }] of SIZES.entries()) {
     tap((await waitId('expense-back', 8000)).hit);
     tap((await waitId('expenses-back', 8000)).hit);
     tap((await waitId('tab-more', 8000)).hit);
-    tap((await waitId('more-language', 8000)).hit);
+    tap((await scrollToId('more-language')).hit);
     tap((await waitId('lang-en', 5000)).hit);
     await sleep(800);
   }

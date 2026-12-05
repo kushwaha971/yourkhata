@@ -14,6 +14,7 @@
 import {
   apiSignIn, back, byId, byText, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch,
   otpFor, overflow, reset, screenSize, shell, shot, sleep, tap, texts, type, waitFor, waitId, waitText,
+  scrollToId,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -107,7 +108,7 @@ for (const { size, density, hi } of SIZES) {
   await signIn();
   if (hi) {
     tap((await waitId('tab-more', 10000)).hit);
-    tap((await waitId('more-language', 8000)).hit);
+    tap((await scrollToId('more-language')).hit);
     tap((await waitId('lang-hi', 5000)).hit);
     await sleep(1500);
   }
@@ -192,7 +193,7 @@ for (const { size, density, hi } of SIZES) {
   if (hi) {
     // Leave the app in English for the next harness.
     tap((await waitId('tab-more', 8000)).hit);
-    tap((await waitId('more-language', 8000)).hit);
+    tap((await scrollToId('more-language')).hit);
     tap((await waitId('lang-en', 5000)).hit);
     await sleep(800);
   }

@@ -38,11 +38,13 @@ describe('Business · Cashbook', () => {
     await renderApp({ signedIn: true });
     await fireEvent.press(await screen.findByTestId('tab-more'));
     await fireEvent.press(await screen.findByTestId('more-cashbook'));
-    expect(await screen.findByText('₹7,000.00')).toBeTruthy();
-    expect(screen.getByText('₹6,500.00')).toBeTruthy();
+    expect(await screen.findByTestId('cashbook-records')).toHaveTextContent('Money by your records ₹6,500.00');
     expect(screen.getByText('Received from Mehta Builders')).toBeTruthy();
-    expect(screen.getByText('Rent — Shop rent')).toBeTruthy();
-    expect(screen.getByText('Rent: 100% of expenses · ₹1,500')).toBeTruthy();
+    // Dev's row label: "Expense: <note>", not "Rent — Shop rent".
+    expect(screen.getByText('Expense: Shop rent')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('cashbook-more'));
+    expect(screen.getByTestId('cashbook-figures')).toHaveTextContent(/Money in ₹7,000.00/);
+    expect(screen.getByText('Rent · ₹1,500.00 · 100%')).toBeTruthy();
     expect(calls.find((c) => c.url === '/cashbook')?.params).toMatchObject({ date_from: `${today.slice(0, 7)}-01`, date_to: today, bucket: 'all' });
   });
 
@@ -54,8 +56,10 @@ describe('Business · Cashbook', () => {
     await fireEvent.press(await screen.findByTestId('more-cashbook'));
     await fireEvent.changeText(await screen.findByTestId('cashbook-counted'), '4400');
     expect(screen.getByTestId('cashbook-difference')).toHaveTextContent('Short by ₹100');
+    expect(screen.getByTestId('cashbook-add-missing')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('cashbook-counted'), '4500');
     expect(screen.getByTestId('cashbook-difference')).toHaveTextContent('Matches');
+    await fireEvent.press(screen.getByTestId('cashbook-more'));
     await fireEvent.press(screen.getByTestId('cashbook-bucket-cash'));
     await waitFor(() => expect(calls.some((c) => c.url === '/cashbook' && c.params?.bucket === 'cash')).toBe(true));
   });

@@ -34,6 +34,12 @@ export interface Session {
   readonly activeTenantId: string | null;
   readonly tenants: SessionTenant[];
   readonly landing: Landing | null;
+  /**
+   * B2 / BP-22 — the active business's own words per language and the
+   * features that are on (`active_tenant.words`, `.features`). Screens never
+   * read the kind of business; they read these, as the web does.
+   */
+  readonly business: { readonly words: Readonly<Record<string, Readonly<Record<string, string>>>>; readonly features: string[] } | null;
 }
 
 export interface OtpChallenge {

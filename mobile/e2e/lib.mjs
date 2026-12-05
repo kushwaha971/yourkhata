@@ -275,3 +275,20 @@ export const rupees = (value) => {
   const g = r.length <= 3 ? r : `${r.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${r.slice(-3)}`;
   return p === '00' ? `₹${g}` : `₹${g}.${p}`;
 };
+
+/**
+ * Wait for an id, scrolling down when it is not on screen yet. More grew
+ * with dev's menu (Quotations, orders, challans…) and pushed Language below
+ * the fold on a 720 px phone; a check that taps it must scroll like a person.
+ */
+export const scrollToId = async (id, timeout = 10000) => {
+  const { w, h } = screenSize();
+  const until = Date.now() + timeout;
+  let hit = (await waitId(id, Math.min(3000, timeout))).hit;
+  while (!hit && Date.now() < until) {
+    shell(`input swipe ${Math.round(w / 2)} ${Math.round(h * 0.7)} ${Math.round(w / 2)} ${Math.round(h * 0.35)} 300`);
+    await sleep(500);
+    hit = byId(id, dump());
+  }
+  return { hit };
+};

@@ -11,6 +11,7 @@
 import {
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, markLog, otpFor, overflow,
   requestsSince, reset, screenSize, shell, shot, sleep, tap, texts, type, waitFor, waitId, waitText,
+  scrollToId,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -73,7 +74,7 @@ for (const { size, density, hi } of SIZES) {
   await signIn();
   tap((await waitId('tab-more', 10000)).hit);
   if (hi) {
-    tap((await waitId('more-language', 8000)).hit);
+    tap((await scrollToId('more-language')).hit);
     tap((await waitId('lang-hi', 5000)).hit);
     await sleep(1500);
     tap((await waitId('tab-more', 10000)).hit);
@@ -81,10 +82,9 @@ for (const { size, density, hi } of SIZES) {
   markLog();
   tap((await waitId('more-cashbook', 10000)).hit);
   server = await book();
-  let r = await waitText(inr(server.range.closing.total), 15000);
+  let r = await waitFor((n) => texts(n).some((x) => x.includes(inr(server.range.closing.total))), { timeout: 15000 });
   const all = texts(r.nodes ?? dump());
-  check(`Cashbook shows the server's closing ${at}`, !!r.hit, all.join(' | ').slice(0, 300));
-  check(`…and its money in and out ${at}`, all.includes(inr(server.range.in.total)) && all.includes(inr(server.range.out.total)), all.join(' | ').slice(0, 300));
+  check(`Cash book shows money by your records, the server's closing ${at}`, !!r.hit, all.join(' | ').slice(0, 300));
   check(`…asked the server for this month, all buckets ${at}`, requestsSince().some((q) => q.path.includes('/cashbook?') && q.path.includes('bucket=all')));
   fits(`Cashbook ${at}`, width);
   if (SHOTS) shot(`cashbook-${size}`);
@@ -102,11 +102,12 @@ for (const { size, density, hi } of SIZES) {
   shell('input keyevent 111');
   r = await waitId('cashbook-difference', 5000);
   check(`a drawer ₹100 short is called short by ₹100 ${at}`, !!r.hit && texts(r.nodes).some((x) => x.includes('₹100') && !x.includes('₹100,')), texts(r.nodes).filter((x) => x.includes('100')).join(' | '));
-  check(`…and each row's running balance is whole on screen ${at}`, !texts().some((x) => /(Cash after|Bank after|के बाद|बाद).*…/.test(x)), texts().filter((x) => x.includes('…')).join(' | '));
+  check(`…with Add the missing expense ${at}`, !!byId('cashbook-add-missing', dump()));
   fits(`Close the day ${at}`, width);
   if (SHOTS) shot(`cashbook-close-${size}`);
 
   r = await waitFor((n) => texts(n).some((x) => x.includes('Shop rent')), { timeout: 3000 });
+  check(`…in dev's row words ("Expense: Shop rent") ${at}`, hi || texts().some((x) => x === 'Expense: Shop rent'), texts().filter((x) => x.includes('rent')).join(' | '));
   if (!r.hit) shell(`input swipe ${Math.round(width / 2)} ${Math.round(height * 0.7)} ${Math.round(width / 2)} ${Math.round(height * 0.3)} 300`);
   r = await waitFor((n) => texts(n).some((x) => x.includes('Shop rent')), { timeout: 5000 });
   check(`the day lists the rent expense ${at}`, !!r.hit);
@@ -116,7 +117,17 @@ for (const { size, density, hi } of SIZES) {
   shell(`input swipe ${Math.round(width / 2)} ${Math.round(height * 0.3)} ${Math.round(width / 2)} ${Math.round(height * 0.9)} 300`);
   shell(`input swipe ${Math.round(width / 2)} ${Math.round(height * 0.3)} ${Math.round(width / 2)} ${Math.round(height * 0.9)} 300`);
   await sleep(500);
-  tap((await waitId('cashbook-bucket-cash', 5000)).hit);
+  tap((await waitId('cashbook-more', 5000)).hit);
+  await sleep(500);
+  r = await waitId('cashbook-figures', 5000);
+  check(`More details shows the four figures, money in and out the server's ${at}`, !!r.hit && texts(r.nodes).some((x) => x.includes(inr(server.range.in.total)) && x.includes(inr(server.range.out.total))), texts(r.nodes ?? []).filter((x) => x.includes('₹')).join(' | ').slice(0, 300));
+  let chip = byId('cashbook-bucket-cash', dump());
+  for (let i = 0; i < 4 && !chip; i += 1) {
+    shell(`input swipe ${Math.round(width / 2)} ${Math.round(height * 0.7)} ${Math.round(width / 2)} ${Math.round(height * 0.4)} 300`);
+    await sleep(400);
+    chip = byId('cashbook-bucket-cash', dump());
+  }
+  tap(chip);
   await sleep(1500);
   check(`Cash asks the server for the cash bucket ${at}`, requestsSince().some((q) => q.path.includes('bucket=cash')));
 
@@ -124,7 +135,7 @@ for (const { size, density, hi } of SIZES) {
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
   if (hi) {
     tap((await waitId('cashbook-back', 8000)).hit);
-    tap((await waitId('more-language', 8000)).hit);
+    tap((await scrollToId('more-language')).hit);
     tap((await waitId('lang-en', 5000)).hit);
     await sleep(800);
   }

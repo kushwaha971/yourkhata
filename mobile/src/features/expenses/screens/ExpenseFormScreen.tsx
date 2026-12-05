@@ -38,12 +38,13 @@ type Errors = Partial<Record<keyof ExpenseFormValues, string>>;
  * party it was paid to, and a note. "Save & add another" keeps the form open
  * with a fresh key, as the web's does.
  */
-export function ExpenseFormScreen(): React.JSX.Element {
+/** `amount` prefills the form — the cash book's "Add the missing expense" opens it with the shortfall. */
+export function ExpenseFormScreen({ amount: prefill }: Readonly<{ amount?: string }> = {}): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const nav = useBusinessNav();
   const today = useMemo(() => todayIst(), []);
-  const blank = (): ExpenseFormValues => ({ amount: '', categoryId: '', expenseDate: today, paid: true, mode: 'cash', reference: '', note: '', partyId: '', dueOn: '' });
+  const blank = (): ExpenseFormValues => ({ amount: prefill ?? '', categoryId: '', expenseDate: today, paid: true, mode: 'cash', reference: '', note: '', partyId: '', dueOn: '' });
   const [v, setV] = useState<ExpenseFormValues>(blank);
   const [cats, setCats] = useState<ExpenseCategory[]>([]);
   const [party, setParty] = useState<{ id: string; name: string } | null>(null);
@@ -110,7 +111,7 @@ export function ExpenseFormScreen(): React.JSX.Element {
       if (!again) return nav.pop();
       key.current = newKey();
       setParty(null);
-      return setV({ ...blank(), categoryId: v.categoryId, expenseDate: v.expenseDate });
+      return setV({ ...blank(), amount: '', categoryId: v.categoryId, expenseDate: v.expenseDate });
     }
     const f = result.payload?.details as Record<string, string[]> | undefined;
     setErrors({

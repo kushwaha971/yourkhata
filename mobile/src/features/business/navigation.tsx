@@ -25,9 +25,12 @@ export type BusinessRoute =
   /** Expenses (web /expenses), one expense, and Add expense. */
   | { readonly name: 'expenses' }
   | { readonly name: 'expense'; readonly id: string }
-  | { readonly name: 'expenseForm' }
+  | { readonly name: 'expenseForm'; readonly amount?: string }
   /** Cashbook (web /cashbook). */
   | { readonly name: 'cashbook' }
+  /** Estimates, credit notes, sales orders, challans (web SalesFlowListPageContent). */
+  | { readonly name: 'flows'; readonly kind: import('../flows/api/flowService').FlowKind }
+  | { readonly name: 'flow'; readonly kind: import('../flows/api/flowService').FlowKind; readonly id: string }
   /** One item (web /items/[id]). */
   | { readonly name: 'item'; readonly id: string }
   /** New item, or Edit item when it has an id. */

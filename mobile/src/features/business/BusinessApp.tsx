@@ -2,6 +2,9 @@ import { View } from 'react-native';
 
 import { UbListRow } from '../../design-system';
 import { useTranslation } from '../../i18n/useTranslation';
+import { FlowListScreen } from '../flows/screens/FlowListScreen';
+import { FlowScreen } from '../flows/screens/FlowScreen';
+import { useAppSelector } from '../../store/hooks';
 import { CashbookScreen } from '../cashbook/screens/CashbookScreen';
 import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
 import { ExpenseScreen } from '../expenses/screens/ExpenseScreen';
@@ -29,9 +32,16 @@ import { WebPartScreen } from './screens/WebPartScreen';
 function BusinessParts(): React.JSX.Element {
   const { t } = useTranslation();
   const nav = useBusinessNav();
+  // B2 — rows the server's features turn on; screens never read the kind of business.
+  const features = useAppSelector((s) => s.auth.session?.business?.features ?? []);
+  const orders = features.includes('orders');
   return (
     <View>
-      <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" first chevron onPress={() => nav.push({ name: 'expenses' })} />
+      <UbListRow testID="more-estimates" title={t('nav.estimates')} icon="bill" first chevron onPress={() => nav.push({ name: 'flows', kind: 'estimate' })} />
+      {orders ? <UbListRow testID="more-sales-orders" title={t('nav.salesOrders')} icon="bill" chevron onPress={() => nav.push({ name: 'flows', kind: 'sales_order' })} /> : null}
+      {orders ? <UbListRow testID="more-challans" title={t('nav.challans')} icon="truck" chevron onPress={() => nav.push({ name: 'flows', kind: 'delivery_challan' })} /> : null}
+      <UbListRow testID="more-credit-notes" title={t('nav.creditNotes')} icon="bill" chevron onPress={() => nav.push({ name: 'flows', kind: 'credit_note' })} />
+      <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" chevron onPress={() => nav.push({ name: 'expenses' })} />
       <UbListRow testID="more-cashbook" title={t('cashbook.title')} icon="book" last chevron onPress={() => nav.push({ name: 'cashbook' })} />
     </View>
   );
@@ -47,10 +57,12 @@ function Current(): React.JSX.Element {
   if (top?.name === 'newBill') return <NewBillScreen key={top.partyId ?? 'walk-in'} partyId={top.partyId} partyName={top.partyName} />;
   if (top?.name === 'billPay') return <BillPayScreen key={top.id} id={top.id} />;
   if (top?.name === 'partyForm') return <PartyFormScreen key={top.id ?? 'new'} id={top.id} isSupplier={top.isSupplier} />;
+  if (top?.name === 'flows') return <FlowListScreen key={top.kind} kind={top.kind} />;
+  if (top?.name === 'flow') return <FlowScreen key={top.id} kind={top.kind} id={top.id} />;
   if (top?.name === 'cashbook') return <CashbookScreen />;
   if (top?.name === 'expenses') return <ExpensesScreen />;
   if (top?.name === 'expense') return <ExpenseScreen key={top.id} id={top.id} />;
-  if (top?.name === 'expenseForm') return <ExpenseFormScreen />;
+  if (top?.name === 'expenseForm') return <ExpenseFormScreen key={top.amount ?? 'new'} amount={top.amount} />;
   if (top?.name === 'item') return <ItemScreen key={top.id} id={top.id} />;
   if (top?.name === 'itemForm') return <ItemFormScreen key={top.id ?? 'new'} id={top.id} />;
   if (top?.name === 'stockAdjust') return <StockAdjustScreen key={top.id} id={top.id} />;
