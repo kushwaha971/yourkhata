@@ -294,7 +294,9 @@ export const scrollToId = async (id, timeout = 60000) => {
     if (!n) return null;
     const bar = ['tab-home', 'tab-more'].map((t) => byId(t, tree)).find(Boolean);
     const floor = bar ? bar.y1 : h * 0.97;
-    return n.y1 >= h * 0.12 && n.y2 <= floor ? n : null;
+    // A row clipped by the tab bar is reported upside down (top 1270, bottom 1108 on a
+    // 1280 px screen) and passed both edges; it must also be the right way up and tall.
+    return n.y2 - n.y1 > 24 && n.y1 >= h * 0.12 && n.y2 <= floor ? n : null;
   };
   let hit = null;
   let last = null;
