@@ -108,7 +108,7 @@ export function ExpenseScreen({ id }: Readonly<{ id: string }>): React.JSX.Eleme
             {line(t('expenses.void.reason'), shown.voidReason, 'expense-void-reason')}
             {!shown.paid && shown.party && shown.status === 'recorded' ? (
               <UbText variant="caption" tone="muted">
-                {t('expenses.unpaid.khataNote', { name: shown.party.name })}
+                {t('expenses.unpaid.shopNote', { name: shown.party.name })}
               </UbText>
             ) : null}
           </View>

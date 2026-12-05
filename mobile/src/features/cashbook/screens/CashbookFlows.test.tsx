@@ -42,7 +42,7 @@ describe('Business · Cashbook', () => {
     expect(screen.getByText('₹6,500.00')).toBeTruthy();
     expect(screen.getByText('Received from Mehta Builders')).toBeTruthy();
     expect(screen.getByText('Rent — Shop rent')).toBeTruthy();
-    expect(screen.getByText('Rent: 100% of money out · ₹1,500')).toBeTruthy();
+    expect(screen.getByText('Rent: 100% of expenses · ₹1,500')).toBeTruthy();
     expect(calls.find((c) => c.url === '/cashbook')?.params).toMatchObject({ date_from: `${today.slice(0, 7)}-01`, date_to: today, bucket: 'all' });
   });
 

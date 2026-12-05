@@ -38,7 +38,7 @@ describe('Business · Add party', () => {
     await openParties();
     await fireEvent.press(screen.getByTestId('parties-add'));
     await fireEvent.press(await screen.findByTestId('party-form-save'));
-    expect(await screen.findByText("Enter the party's name.")).toBeTruthy();
+    expect(await screen.findByText("Enter the contact's name.")).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('party-form-name'), 'Ramesh Traders');
     await fireEvent.changeText(screen.getByTestId('party-form-mobile'), '98260 11224');
     await fireEvent.changeText(screen.getByTestId('party-form-opening'), '2300');

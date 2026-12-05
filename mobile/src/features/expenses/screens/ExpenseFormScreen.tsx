@@ -100,6 +100,7 @@ export function ExpenseFormScreen(): React.JSX.Element {
     if (!v.categoryId) next.categoryId = t('expenses.category.required');
     if (!v.paid && !v.partyId) next.partyId = t('expenses.paidTo.required');
     if (!v.paid && !v.dueOn) next.dueOn = t('expenses.dueOn.required');
+    else if (!v.paid && v.expenseDate && v.dueOn < v.expenseDate) next.dueOn = t('expenses.dueOn.beforeDate');
     if (Object.keys(next).length) return setErrors(next);
     setSaving(true);
     const result = await dispatch(saveExpense({ values: v, key: key.current }));
@@ -191,7 +192,7 @@ export function ExpenseFormScreen(): React.JSX.Element {
           label={t(v.paid ? 'expenses.paidTo' : 'expenses.owedTo')}
           value={party?.name}
           placeholder={t('expenses.paidTo.placeholder')}
-          hint={t(v.paid ? 'expenses.paidToHint' : 'expenses.owedToHint')}
+          hint={v.paid ? t('expenses.paidToHint') : party ? t('expenses.owedToHintName', { name: party.name }) : t('expenses.owedToHint')}
           error={errors.partyId ?? errors.dueOn}
           onPress={() => {
             setFind('');

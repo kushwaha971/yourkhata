@@ -11,15 +11,20 @@ import { adjustStock, selectItems } from '../redux/itemsSlice';
 import type { AdjustReason } from '../types';
 import { qtyText } from '../view-model/itemDisplay';
 
-const REASONS: readonly AdjustReason[] = ['damage', 'theft', 'count', 'personal_use', 'other'];
-const SIGNED = /^-?\d{0,10}(\.\d{0,3})?$/;
+// The web's REASON_ORDER: a shelf count first, then the server's list.
+const REASONS: readonly AdjustReason[] = ['count', 'damage', 'theft', 'personal_use', 'other'];
+type Mode = 'add' | 'remove' | 'to';
+const MODES: readonly Mode[] = ['add', 'remove', 'to'];
+const PLACEHOLDER: Readonly<Record<Mode, string>> = { add: 'stock.adjust.qty.add.placeholder', remove: 'stock.adjust.qty.remove.placeholder', to: 'stock.adjust.qty.setTo.placeholder' };
+/** The web's `defaultModeFor`: a count is Set to; damage, loss and own use take stock out; Other keeps the line's. */
+const defaultModeFor = (reason: AdjustReason, current: Mode): Mode => (reason === 'count' ? 'to' : reason === 'other' ? current : 'remove');
 const QTY = /^\d{0,10}(\.\d{0,3})?$/;
 
 /**
  * Adjust stock, the web's `StockAdjustmentDrawer` for the one item it was
- * opened from: "Adjust by" a signed quantity or "Set to" what was counted
- * (resolved here to the difference, FR-5), a reason, and a note — required
- * for Other, as on the web. On hand → After is shown before posting.
+ * opened from: Add, Remove or Set to (the merchant never types a minus; Set
+ * to is resolved to the difference), a reason that picks the mode as the
+ * web's does, and a note — required for Other. On hand → After before saving.
  */
 export function StockAdjustScreen({ id }: Readonly<{ id: string }>): React.JSX.Element {
   const { t } = useTranslation();
@@ -27,7 +32,7 @@ export function StockAdjustScreen({ id }: Readonly<{ id: string }>): React.JSX.E
   const nav = useBusinessNav();
   const { item } = useAppSelector(selectItems);
   const shown = item?.id === id ? item : null;
-  const [mode, setMode] = useState<'by' | 'to'>('by');
+  const [mode, setMode] = useState<Mode>('remove');
   const [qty, setQty] = useState('');
   const [reason, setReason] = useState<AdjustReason | null>(null);
   const [note, setNote] = useState('');
@@ -37,7 +42,7 @@ export function StockAdjustScreen({ id }: Readonly<{ id: string }>): React.JSX.E
   const key = useRef(newKey());
 
   const onHand = Number(shown?.onHand ?? 0);
-  const delta = qty === '' || qty === '-' ? null : mode === 'by' ? Number(qty) : Number(qty) - onHand;
+  const delta = qty === '' ? null : mode === 'to' ? Number(qty) - onHand : mode === 'remove' ? -Number(qty) : Number(qty);
   const after = delta === null ? null : onHand + delta;
 
   const save = async (): Promise<void> => {
@@ -76,12 +81,9 @@ export function StockAdjustScreen({ id }: Readonly<{ id: string }>): React.JSX.E
         }
       >
         <UbFormTitle title={t('items.detail.adjust')} sub={shown?.name} />
-        <UbPillTabs<'by' | 'to'>
+        <UbPillTabs<Mode>
           testID="adjust-mode"
-          tabs={[
-            { value: 'by', label: t('stock.adjust.mode.by') },
-            { value: 'to', label: t('stock.adjust.mode.to') },
-          ]}
+          tabs={MODES.map((m) => ({ value: m, label: t(`stock.adjust.mode.${m}`) }))}
           value={mode}
           onChange={(m) => {
             setMode(m);
@@ -91,16 +93,16 @@ export function StockAdjustScreen({ id }: Readonly<{ id: string }>): React.JSX.E
         <UbField
           testID="adjust-qty"
           label={t('stock.adjust.col.qty')}
-          placeholder={t(mode === 'by' ? 'stock.adjust.qty.by.placeholder' : 'stock.adjust.qty.setTo.placeholder')}
+          placeholder={t(PLACEHOLDER[mode])}
           value={qty}
           onChangeText={(x) => {
-            if ((mode === 'by' ? SIGNED : QTY).test(x)) setQty(x);
+            if (QTY.test(x)) setQty(x);
             setErrors((e) => ({ ...e, qty: undefined }));
           }}
           error={errors.qty}
           // No autoFocus: on a 720 px phone the keyboard scrolled "Adjust by / Set to"
           // off the screen, and a count typed in the wrong mode added 36 bags (emulator, 5 Dec).
-          keyboardType={mode === 'by' ? 'numbers-and-punctuation' : 'decimal-pad'}
+          keyboardType="decimal-pad"
         />
         {shown ? (
           <UbText testID="adjust-after" variant="body" tone="ink2">
@@ -137,6 +139,8 @@ export function StockAdjustScreen({ id }: Readonly<{ id: string }>): React.JSX.E
             selected={reason === r}
             onPress={() => {
               setReason(r);
+              // A typed quantity keeps its mode: the merchant has already said what they meant (web `chooseReason`).
+              if (!qty.trim()) setMode((m) => defaultModeFor(r, m));
               setErrors((e) => ({ ...e, reason: undefined }));
               setSheet(false);
             }}

@@ -61,7 +61,7 @@ export const listExpenses = async (q: { dateFrom: string; dateTo: string; tab: E
     page: Number(meta.page) || q.page,
     total: Number(meta.total) || 0,
     pageSize: Number(meta.page_size) || 25,
-    totals: { amount: str(totals.amount) || '0.00', count: Number(totals.count) || 0, top: by.length ? str(by[0].name) : null },
+    totals: { amount: str(totals.amount) || '0.00', count: Number(totals.count) || 0, top: by.slice(0, 3).map((r) => ({ name: str(r.name), amount: str(r.amount) })) },
   };
 };
 

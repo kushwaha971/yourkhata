@@ -42,7 +42,7 @@ describe('Business · Expenses', () => {
     server();
     await openExpenses();
     expect(await screen.findByText('₹4,200')).toBeTruthy();
-    expect(screen.getByText('Top: Rent')).toBeTruthy();
+    expect(screen.getByText('Most on: Rent ₹1,500.00')).toBeTruthy();
     expect(screen.getAllByText('Unpaid')).toHaveLength(2); // the tab and the badge
     expect(calls.find((c) => c.url === '/expenses')?.params).toMatchObject({ date_from: `${today.slice(0, 7)}-01`, date_to: today });
     await fireEvent.press(screen.getByTestId('expenses-tab-unpaid'));
@@ -79,7 +79,7 @@ describe('Business · Expenses', () => {
     await fireEvent.changeText(await screen.findByTestId('expense-form-amount'), '200');
     await fireEvent.press(screen.getByTestId('expense-form-paid'));
     await fireEvent.press(screen.getByTestId('expense-form-save'));
-    expect(await screen.findByText('Choose who you owe this to')).toBeTruthy();
+    expect(await screen.findByText('Choose who you have to pay')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST' && c.url === '/expenses')).toBe(false);
   });
 

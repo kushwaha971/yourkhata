@@ -33,7 +33,7 @@ export interface ExpensePage {
   readonly page: number;
   readonly total: number;
   readonly pageSize: number;
-  readonly totals: { readonly amount: string; readonly count: number; readonly top: string | null };
+  readonly totals: { readonly amount: string; readonly count: number; readonly top: { readonly name: string; readonly amount: string }[] };
 }
 
 export interface ExpenseFormValues {

@@ -6,7 +6,7 @@ import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { BRAND } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
-import { rupees } from '../../../utils/money';
+import { formatInr, rupees } from '../../../utils/money';
 import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
@@ -91,10 +91,11 @@ export function ExpensesScreen(): React.JSX.Element {
           testID="expenses-totals"
           tiles={[
             {
-              label: t(query.tab === 'void' ? 'expenses.total.voided' : 'expenses.total.label'),
+              label: t(query.tab === 'void' ? 'expenses.total.cancelled' : 'expenses.total.label'),
               value: rupees(page.totals.amount),
               tone: 'give',
-              sub: page.totals.top ? `${t('expenses.total.top')} ${page.totals.top}` : undefined,
+              // The web's top three, each with its figure: "Most on: Rent ₹1,500 · Tea ₹300".
+              sub: query.tab !== 'void' && page.totals.top.length ? `${t('expenses.total.top')} ${page.totals.top.map((r) => `${r.name} ${formatInr(r.amount)}`).join(' · ')}` : undefined,
             },
           ]}
         />
