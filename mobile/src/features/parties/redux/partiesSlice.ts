@@ -4,7 +4,7 @@ import { toApiError, type ApiError } from '../../../api/client';
 import type { RootState } from '../../../store';
 import { signOut, switchBusiness } from '../../auth/redux/authThunks';
 import { createBill, payBill } from '../../sales/redux/salesSlice';
-import { getParty, listLines, listParties, postReceipt } from '../api/partyService';
+import { getParty, listLines, listParties, postReceipt, saveParty, type PartyFormValues } from '../api/partyService';
 import type { LedgerLine, PartyDetail, PartyPage, PartyQuery, PartyRow } from '../types';
 
 /**
@@ -76,6 +76,18 @@ export const fetchMoreLines = createAsyncThunk<{ lines: LedgerLine[]; nextCursor
 );
 
 /** Got money on the Shop's khata, online only, with the caller's key: a receipt queued offline would count twice. */
+/** Add party / Edit party: the list and the open khata are read again after. */
+export const savePartyForm = createAsyncThunk<{ id: string; name: string }, { id: string | null; values: PartyFormValues; key: string }, { rejectValue: ApiError }>(
+  'parties/save',
+  async ({ id, values, key }, { rejectWithValue }) => {
+    try {
+      return await saveParty(id, values, key);
+    } catch (thrown) {
+      return rejectWithValue(toApiError(thrown));
+    }
+  }
+);
+
 export const createLine = createAsyncThunk<{ amount: string }, { partyId: string; amount: string; note: string; entryDate: string; key: string }, { rejectValue: ApiError }>(
   'parties/createLine',
   async (input, { rejectWithValue }) => {
@@ -136,6 +148,9 @@ const partiesSlice = createSlice({
         state.nextCursor = action.payload.nextCursor;
       })
       // A saved line moves the party's balance and the list's totals: read both again.
+      .addCase(savePartyForm.fulfilled, (state) => {
+        state.stale = true;
+      })
       .addCase(createLine.fulfilled, (state) => {
         state.stale = true;
       })

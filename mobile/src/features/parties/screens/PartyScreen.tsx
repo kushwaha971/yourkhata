@@ -164,6 +164,7 @@ export function PartyScreen({ id }: Readonly<{ id: string }>): React.JSX.Element
       title={t('app.party.khata')}
       back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'party-back' }}
       // Top-bar actions are round icons (owner, 5 Dec); Call only when there is a number.
+      endIcons={shown ? [{ icon: 'edit', label: t('parties.form.title.edit'), onPress: () => nav.push({ name: 'partyForm', id: shown.id }), testID: 'party-edit' }] : undefined}
       endIcon={shown?.mobile ? { icon: 'phone', label: t('app.party.call', { name: shown.name }), onPress: () => void Linking.openURL(`tel:${shown.mobile}`), testID: 'party-call' } : undefined}
     >
       <ScrollView

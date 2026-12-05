@@ -116,3 +116,74 @@ export const postReceipt = async (input: { partyId: string; amount: string; note
     { headers: { 'Idempotency-Key': input.key } }
   );
 };
+
+/** The web's party form values — the fields the phone offers, in the web's order. */
+export interface PartyFormValues {
+  readonly name: string;
+  readonly mobile: string;
+  readonly isCustomer: boolean;
+  readonly isSupplier: boolean;
+  readonly openingAmount: string;
+  readonly openingDirection: 'debit' | 'credit';
+  /** The web's default is today (UAT D6); the server posts no opening entry without it. */
+  readonly openingAsOf: string;
+  readonly creditLimit: string;
+  readonly creditDays: string;
+  readonly gstin: string;
+  readonly line1: string;
+  readonly city: string;
+  readonly pincode: string;
+  readonly email: string;
+  readonly notes: string;
+}
+
+/** The web's `toWireBody`: blanks travel as absent; the opening balance only on create. */
+export const toPartyBody = (v: PartyFormValues, create: boolean): Record<string, unknown> => {
+  const text = (x: string) => (x.trim() ? x.trim() : undefined);
+  const address = { ...(text(v.line1) ? { line1: text(v.line1) } : {}), ...(text(v.city) ? { city: text(v.city) } : {}), ...(text(v.pincode) ? { pincode: text(v.pincode) } : {}) };
+  return {
+    name: v.name.trim(),
+    is_customer: v.isCustomer,
+    is_supplier: v.isSupplier,
+    mobile: text(v.mobile.replace(/\D/g, '')),
+    email: text(v.email),
+    gstin: text(v.gstin.toUpperCase()),
+    notes: v.notes.trim(),
+    credit_limit: text(v.creditLimit),
+    credit_days: text(v.creditDays) ? Number(v.creditDays) : undefined,
+    ...(Object.keys(address).length ? { billing_address: address } : {}),
+    ...(create && text(v.openingAmount) ? { opening_balance_amount: v.openingAmount, opening_balance_direction: v.openingDirection, ...(text(v.openingAsOf) ? { opening_balance_as_of: v.openingAsOf } : {}) } : {}),
+  };
+};
+
+/** The form's starting values for Edit, read from the server's own copy. */
+export const getPartyForm = async (id: string): Promise<PartyFormValues> => {
+  const { data } = await api.get(PARTY_PATHS.ONE(id));
+  const w = data.data as Wire;
+  const a = (w.billing_address ?? {}) as Wire;
+  return {
+    name: str(w.name),
+    mobile: str(w.mobile).replace(/^\+91/, ''),
+    isCustomer: w.is_customer !== false,
+    isSupplier: w.is_supplier === true,
+    openingAmount: '',
+    openingDirection: 'debit',
+    openingAsOf: '',
+    creditLimit: str(w.credit_limit),
+    creditDays: w.credit_days == null ? '' : String(w.credit_days),
+    gstin: str(w.gstin),
+    line1: str(a.line1),
+    city: str(a.city),
+    pincode: str(a.pincode),
+    email: str(w.email),
+    notes: str(w.notes),
+  };
+};
+
+export const saveParty = async (id: string | null, v: PartyFormValues, key: string): Promise<{ id: string; name: string }> => {
+  const { data } = id
+    ? await api.patch(PARTY_PATHS.ONE(id), toPartyBody(v, false))
+    : await api.post(PARTY_PATHS.LIST, toPartyBody(v, true), { headers: { 'Idempotency-Key': key } });
+  const w = data.data as Wire;
+  return { id: str(w.id), name: str(w.name) };
+};

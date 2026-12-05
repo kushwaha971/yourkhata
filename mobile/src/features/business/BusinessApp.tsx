@@ -4,6 +4,7 @@ import { ItemsScreen } from '../items/screens/ItemsScreen';
 import { StockAdjustScreen } from '../items/screens/StockAdjustScreen';
 import { MoreScreen } from '../moneybook/screens/MoreScreen';
 import { PartiesScreen } from '../parties/screens/PartiesScreen';
+import { PartyFormScreen } from '../parties/screens/PartyFormScreen';
 import { PartyEntryScreen } from '../parties/screens/PartyEntryScreen';
 import { PartyScreen } from '../parties/screens/PartyScreen';
 import { BillPayScreen } from '../sales/screens/BillPayScreen';
@@ -25,6 +26,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'bill') return <BillScreen key={top.id} id={top.id} />;
   if (top?.name === 'newBill') return <NewBillScreen key={top.partyId ?? 'walk-in'} partyId={top.partyId} partyName={top.partyName} />;
   if (top?.name === 'billPay') return <BillPayScreen key={top.id} id={top.id} />;
+  if (top?.name === 'partyForm') return <PartyFormScreen key={top.id ?? 'new'} id={top.id} isSupplier={top.isSupplier} />;
   if (top?.name === 'item') return <ItemScreen key={top.id} id={top.id} />;
   if (top?.name === 'itemForm') return <ItemFormScreen key={top.id ?? 'new'} id={top.id} />;
   if (top?.name === 'stockAdjust') return <StockAdjustScreen key={top.id} id={top.id} />;

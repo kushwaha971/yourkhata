@@ -51,6 +51,8 @@ export interface UbScreenProps {
   readonly action?: { label: string; onPress: () => void; testID?: string };
   /** A pushed screen's one action as a round icon on the right (Call, Edit, Share). */
   readonly endIcon?: UbRoundIcon;
+  /** More round icons before `endIcon` on a pushed screen (Edit beside Call). */
+  readonly endIcons?: readonly UbRoundIcon[];
   /** Round icon buttons above a tab screen's title: `start` on the left, `end` on the right. */
   readonly icons?: { readonly start?: UbRoundIcon; readonly end?: readonly UbRoundIcon[] };
   /** Drawn inside the header, under the title: tiles, search, chips. */
@@ -74,6 +76,7 @@ function UbScreenBase({
   action,
   icons,
   endIcon,
+  endIcons,
   header,
   testID,
   children,
@@ -146,8 +149,13 @@ function UbScreenBase({
                   {action.label}
                 </UbText>
               </Pressable>
-            ) : endIcon ? (
-              <RoundButton {...endIcon} />
+            ) : endIcon || endIcons?.length ? (
+              <View style={styles.ends}>
+                {(endIcons ?? []).map((b) => (
+                  <RoundButton key={b.label} {...b} />
+                ))}
+                {endIcon ? <RoundButton {...endIcon} /> : null}
+              </View>
             ) : centred ? (
               <View style={styles.balance} />
             ) : null}
@@ -165,6 +173,7 @@ function UbScreenBase({
 }
 
 const styles = StyleSheet.create({
+  ends: { flexDirection: 'row', gap: 8 },
   fill: { flex: 1 },
   header: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
   titleRow: {

@@ -20,6 +20,8 @@ export type BusinessRoute =
   | { readonly name: 'newBill'; readonly partyId?: string; readonly partyName?: string }
   /** Got money against one bill. */
   | { readonly name: 'billPay'; readonly id: string }
+  /** Add party, or Edit party when it has an id. */
+  | { readonly name: 'partyForm'; readonly id?: string; readonly isSupplier?: boolean }
   /** One item (web /items/[id]). */
   | { readonly name: 'item'; readonly id: string }
   /** New item, or Edit item when it has an id. */

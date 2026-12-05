@@ -170,7 +170,7 @@ export function PartiesScreen(): React.JSX.Element {
         title={t(sup ? 'app.party.emptySup.title' : 'app.party.empty.title')}
         description={t(sup ? 'app.party.emptySup.body' : 'app.party.empty.body')}
         action={
-          <UbButton testID="parties-add-first" fullWidth onPress={() => nav.push({ name: 'web', path: '/parties', part: t('app.party.add') })}>
+          <UbButton testID="parties-add-first" fullWidth onPress={() => nav.push({ name: 'partyForm', isSupplier: query.type === 'supplier' })}>
             {t('app.party.add')}
           </UbButton>
         }
@@ -184,7 +184,7 @@ export function PartiesScreen(): React.JSX.Element {
       title={t('app.party.title')}
       icons={{ start: { icon: 'apps', label: t('app.hub.title'), onPress: () => dispatch(placeChanged({ screen: 'hub' })), testID: 'parties-hub' } }}
       footer={<BusinessTabs />}
-      overlay={rows.length ? <UbFab testID="parties-add" label={t('app.party.add')} aboveTabs onPress={() => nav.push({ name: 'web', path: '/parties', part: t('app.party.add') })} /> : null}
+      overlay={rows.length ? <UbFab testID="parties-add" label={t('app.party.add')} aboveTabs onPress={() => nav.push({ name: 'partyForm', isSupplier: query.type === 'supplier' })} /> : null}
     >
       <FlatList
         overScrollMode="never"
