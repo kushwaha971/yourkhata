@@ -15,6 +15,7 @@ import { BusinessProfileScreen } from '../settings/screens/BusinessProfileScreen
 import { ShopFeaturesScreen } from '../settings/screens/ShopFeaturesScreen';
 import { DevicesScreen } from '../settings/screens/DevicesScreen';
 import { ActivityScreen } from '../settings/screens/ActivityScreen';
+import { PlanScreen } from '../settings/screens/PlanScreen';
 import { TeamScreen } from '../team/screens/TeamScreen';
 import { CashbookScreen } from '../cashbook/screens/CashbookScreen';
 import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
@@ -64,7 +65,8 @@ function BusinessParts(): React.JSX.Element {
       <UbListRow testID="more-shop-features" title={t('settings.shop.title')} icon="apps" chevron onPress={() => nav.push({ name: 'shopFeatures' })} />
       <UbListRow testID="more-team" title={t('nav.team')} icon="users" chevron onPress={() => nav.push({ name: 'team' })} />
       <UbListRow testID="more-devices" title={t('sessions.nav')} icon="phone" chevron onPress={() => nav.push({ name: 'devices' })} />
-      <UbListRow testID="more-activity" title={t('audit.title')} icon="today" last chevron onPress={() => nav.push({ name: 'activity' })} />
+      <UbListRow testID="more-activity" title={t('audit.title')} icon="today" chevron onPress={() => nav.push({ name: 'activity' })} />
+      <UbListRow testID="more-plan" title={t('plan.card.title')} icon="star" last chevron onPress={() => nav.push({ name: 'plan' })} />
     </View>
   );
 }
@@ -91,6 +93,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'shopFeatures') return <ShopFeaturesScreen />;
   if (top?.name === 'devices') return <DevicesScreen />;
   if (top?.name === 'activity') return <ActivityScreen />;
+  if (top?.name === 'plan') return <PlanScreen />;
   if (top?.name === 'team') return <TeamScreen />;
   if (top?.name === 'cashbook') return <CashbookScreen />;
   if (top?.name === 'expenses') return <ExpensesScreen />;
