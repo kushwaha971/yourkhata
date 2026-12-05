@@ -284,11 +284,14 @@ export const rupees = (value) => {
 export const scrollToId = async (id, timeout = 10000) => {
   const { w, h } = screenSize();
   const until = Date.now() + timeout;
-  let hit = (await waitId(id, Math.min(3000, timeout))).hit;
+  // On screen means above the bottom tab bar, not merely in the tree: a row under the
+  // bar is "found" and the tap lands on a tab (Cash book run tapped Items, 5 Dec).
+  const visible = (n) => (n && n.y2 <= h * 0.86 ? n : null);
+  let hit = visible((await waitId(id, Math.min(3000, timeout))).hit);
   while (!hit && Date.now() < until) {
     shell(`input swipe ${Math.round(w / 2)} ${Math.round(h * 0.7)} ${Math.round(w / 2)} ${Math.round(h * 0.35)} 300`);
     await sleep(500);
-    hit = byId(id, dump());
+    hit = visible(byId(id, dump()));
   }
   return { hit };
 };

@@ -89,7 +89,7 @@ for (const [n, { size, density, hi }] of SIZES.entries()) {
     tap((await waitId('tab-more', 10000)).hit);
   }
   markLog();
-  tap((await waitId('more-expenses', 10000)).hit);
+  tap((await scrollToId('more-expenses')).hit);
   let totals = (await month()).meta.totals;
   let r = await waitText(rupees(totals.amount), 15000);
   check(`Expenses opens with the server's month total ${at}`, !!r.hit && !!byId('screen-expenses', r.nodes), texts(r.nodes ?? dump()).join(' | ').slice(0, 300));

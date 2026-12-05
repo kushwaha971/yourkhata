@@ -28,6 +28,9 @@ export type BusinessRoute =
   | { readonly name: 'expenseForm'; readonly amount?: string }
   /** Cashbook (web /cashbook). */
   | { readonly name: 'cashbook' }
+  /** Payments (web /payments). */
+  | { readonly name: 'payments' }
+  | { readonly name: 'payment'; readonly id: string }
   /** Stock summary and Low stock (web /stock/summary, /stock/low). */
   | { readonly name: 'stockSummary' }
   | { readonly name: 'lowStock' }

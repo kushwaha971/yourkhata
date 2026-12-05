@@ -80,7 +80,7 @@ for (const { size, density, hi } of SIZES) {
     tap((await waitId('tab-more', 10000)).hit);
   }
   markLog();
-  tap((await waitId('more-cashbook', 10000)).hit);
+  tap((await scrollToId('more-cashbook')).hit);
   server = await book();
   let r = await waitFor((n) => texts(n).some((x) => x.includes(inr(server.range.closing.total))), { timeout: 15000 });
   const all = texts(r.nodes ?? dump());

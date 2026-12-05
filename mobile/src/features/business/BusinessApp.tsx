@@ -9,6 +9,8 @@ import { PurchaseScreen } from '../purchases/screens/PurchaseScreen';
 import { PurchasesScreen } from '../purchases/screens/PurchasesScreen';
 import { LowStockScreen } from '../stock/screens/LowStockScreen';
 import { StockSummaryScreen } from '../stock/screens/StockSummaryScreen';
+import { PaymentScreen } from '../payments/screens/PaymentScreen';
+import { PaymentsScreen } from '../payments/screens/PaymentsScreen';
 import { CashbookScreen } from '../cashbook/screens/CashbookScreen';
 import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
 import { ExpenseScreen } from '../expenses/screens/ExpenseScreen';
@@ -51,6 +53,7 @@ function BusinessParts(): React.JSX.Element {
       <UbListRow testID="more-stock-summary" title={t('nav.stockSummary')} icon="box" chevron onPress={() => nav.push({ name: 'stockSummary' })} />
       <UbListRow testID="more-low-stock" title={t('nav.lowStock')} icon="box" chevron onPress={() => nav.push({ name: 'lowStock' })} />
       <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" chevron onPress={() => nav.push({ name: 'expenses' })} />
+      <UbListRow testID="more-payments" title={t('nav.payments')} icon="cash" chevron onPress={() => nav.push({ name: 'payments' })} />
       <UbListRow testID="more-cashbook" title={t('cashbook.title')} icon="book" last chevron onPress={() => nav.push({ name: 'cashbook' })} />
     </View>
   );
@@ -72,6 +75,8 @@ function Current(): React.JSX.Element {
   if (top?.name === 'purchase') return <PurchaseScreen key={top.id} kind={top.kind} id={top.id} />;
   if (top?.name === 'stockSummary') return <StockSummaryScreen />;
   if (top?.name === 'lowStock') return <LowStockScreen />;
+  if (top?.name === 'payments') return <PaymentsScreen />;
+  if (top?.name === 'payment') return <PaymentScreen key={top.id} id={top.id} />;
   if (top?.name === 'cashbook') return <CashbookScreen />;
   if (top?.name === 'expenses') return <ExpensesScreen />;
   if (top?.name === 'expense') return <ExpenseScreen key={top.id} id={top.id} />;

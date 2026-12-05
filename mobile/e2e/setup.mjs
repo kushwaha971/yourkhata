@@ -90,7 +90,7 @@ const field = async (id, text) => {
 };
 const toHub = async () => {
   tap((await waitId('tab-more', 10000)).hit);
-  tap((await waitId('more-businesses', 8000)).hit);
+  tap((await scrollToId('more-businesses')).hit);
   return waitId('screen-hub', 8000);
 };
 

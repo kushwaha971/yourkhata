@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+/**
+ * Business · dev's Shop menu rows on a real emulator against the real API:
+ * the business's own word for Estimates (the server's `words`), an estimate
+ * marked accepted, a recorded purchase bill paid in part by UPI against the
+ * bill, the stock summary's value and low stock's words — each checked
+ * against what the SERVER then says. Both sizes, the small one in Hindi.
+ *
+ *   node e2e/shop-menu.mjs [--shots]
+ */
+import {
+  apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, hideKeyboard, http, jsErrors, launch, otpFor, overflow,
+  reset, screenSize, scrollToId, shell, shot, sleep, tap, texts, type, waitFor, waitId, waitText,
+} from './lib.mjs';
+
+const SHOTS = process.argv.includes('--shots');
+const SIZES = [
+  { size: '1080x2400', hi: false },
+  { size: '720x1280', density: 320, hi: true },
+];
+const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
+const inr = (v) => `₹${Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const mobile = freshMobile();
+let token = await apiSignIn(mobile);
+const made = await http('POST', '/tenants', { token, key: `t-${mobile}`, body: { name: 'Patel Hardware', business_type: 'hardware', state_code: '23' } });
+token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: made.json.data?.tenant?.id } })).json.data?.access_token ?? token;
+for (const step of [2, 3, 4]) await http('PATCH', '/tenants/current', { token, body: { onboarding_step: step } });
+const units = (await http('GET', '/units', { token })).json.data ?? [];
+const bag = units.find((u) => u.code === 'BAG') ?? units[0];
+const cement = (await http('POST', '/items', { token, key: `i-${mobile}`, body: { name: 'Ambuja Cement 50 kg', unit_id: bag.id, selling_price: '395.00', purchase_price: '300.00', tax_code: 'GST18', reorder_point: '50', opening_stock: { qty: '10', unit_cost: '300.00', as_of: weekAgo } } })).json.data;
+const mehta = (await http('POST', '/parties', { token, key: `c-${mobile}`, body: { name: 'Mehta Builders', is_customer: true, is_supplier: false } })).json.data;
+const depot = (await http('POST', '/parties', { token, key: `s-${mobile}`, body: { name: 'Ambuja Depot', is_customer: false, is_supplier: true } })).json.data;
+const est = await http('POST', '/sales/estimates', { token, key: `e-${mobile}`, body: { party_id: mehta.id, document_date: today, lines: [{ item_id: cement.id, qty: '20' }] } });
+await http('POST', `/sales/estimates/${est.json.data?.id}/mark-sent`, { token, body: {} });
+const pb = await http('POST', '/purchases/bills?record=true', { token, key: `pb-${mobile}`, body: { party_id: depot.id, supplier_invoice_number: 'AD/778', document_date: today, lines: [{ item_id: cement.id, qty: '10', unit_cost: '300.00' }] } });
+const me = (await http('GET', '/auth/me', { token })).json.data;
+await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'shop' } });
+const words = me.active_tenant?.words?.en ?? {};
+const estimatesWord = words['nav.estimates'] ?? 'Estimates';
+const bill = async () => (await http('GET', `/purchases/bills/${pb.json.data?.id}`, { token })).json.data;
+check('seed: an estimate sent, a purchase bill recorded and owed', est.status === 201 && (pb.status === 201 || pb.status === 200) && Number((await bill())?.amount_due) > 0, JSON.stringify({ e: est.json?.error, p: pb.json?.error ?? pb.json?.data?.status }).slice(0, 300));
+
+let lastCodeAt = 0;
+const signIn = async () => {
+  reset();
+  clearLogcat();
+  launch();
+  await waitId('login-mobile', 60000);
+  tap(byId('login-mobile', dump()));
+  type(mobile.slice(3));
+  await sleep(Math.max(0, 61000 - (Date.now() - lastCodeAt)));
+  tap(byId('login-send', dump()));
+  lastCodeAt = Date.now();
+  await waitText('Enter the code', 15000);
+  const code = await otpFor(mobile);
+  tap(byId('login-code', dump()));
+  type(code);
+  return waitId('screen-business-home', 30000);
+};
+const fits = (label, W) => {
+  const over = overflow(dump(), W);
+  check(`${label}: nothing runs past the ${W}px screen`, over.length === 0, over.map((n) => n.text || n.id).join(', '));
+};
+const more = async (id) => {
+  tap((await waitId('tab-more', 10000)).hit);
+  tap((await scrollToId(id)).hit);
+};
+
+let paid = 0;
+for (const { size, density, hi } of SIZES) {
+  shell(`wm size ${size}`);
+  if (density) shell(`wm density ${density}`);
+  else shell('wm density reset');
+  const { w: width } = screenSize();
+  const at = `@ ${size}${hi ? ' hi' : ''}`;
+
+  await signIn();
+  if (hi) {
+    tap((await waitId('tab-more', 10000)).hit);
+    tap((await scrollToId('more-language')).hit);
+    tap((await waitId('lang-hi', 5000)).hit);
+    await sleep(1500);
+  }
+
+  // The business's own word for Estimates, from the server's `words`.
+  tap((await waitId('tab-more', 10000)).hit);
+  let r = await waitId('more-estimates', 8000);
+  if (!hi) check(`More names Estimates in the business's own word ("${estimatesWord}") ${at}`, texts(r.nodes ?? dump()).includes(estimatesWord), texts(r.nodes ?? []).slice(0, 12).join(' | '));
+  tap(r.hit);
+  r = await waitFor((n) => texts(n).includes('Mehta Builders'), { timeout: 15000 });
+  check(`the estimates list shows the server's estimate ${at}`, !!r.hit);
+  fits(`Estimates ${at}`, width);
+  if (SHOTS) shot(`estimates-${size}`);
+  tap(r.nodes.find((n) => n.text === 'Mehta Builders'));
+  r = await waitId('flow-doc-total', 10000);
+  check(`the estimate's total is the server's ${at}`, !!r.hit && texts(r.nodes).some((x) => x.startsWith('₹') && x.replace(/[₹,]/g, '') === String(Math.round(Number(est.json.data.grand_total)))), texts(r.nodes ?? []).filter((x) => x.startsWith('₹')).join(' | '));
+  fits(`Estimate ${at}`, width);
+  if (SHOTS) shot(`estimate-${size}`);
+  if (!hi) {
+    tap((await waitId('flow-doc-accept', 5000)).hit);
+    await sleep(2000);
+    const s = (await http('GET', `/sales/estimates/${est.json.data.id}`, { token })).json.data?.status;
+    check(`Mark accepted moves it on the server ${at}`, s === 'accepted', s);
+  }
+  tap((await waitId('flow-doc-back', 5000)).hit);
+  tap((await waitId('flow-back', 5000)).hit);
+
+  // Purchases: pay the supplier ₹1,000 by UPI against the bill.
+  await more('more-purchases');
+  r = await waitFor((n) => texts(n).includes('Ambuja Depot'), { timeout: 15000 });
+  check(`Purchases lists the recorded bill ${at}`, !!r.hit);
+  fits(`Purchases ${at}`, width);
+  if (SHOTS) shot(`purchases-${size}`);
+  tap(r.nodes.find((n) => n.text === 'Ambuja Depot'));
+  const before = Number((await bill()).amount_due);
+  r = await waitId('purchase-due', 10000);
+  check(`the bill shows what is due, the server's ${at}`, !!r.hit && texts(r.nodes).some((x) => x.replace(/[₹,]/g, '') === String(Math.round(before))), texts(r.nodes ?? []).filter((x) => x.startsWith('₹')).join(' | '));
+  if (SHOTS) shot(`purchase-${size}`);
+  tap((await scrollToId('purchase-pay')).hit);
+  tap((await waitId('purchase-pay-amount', 5000)).hit);
+  await sleep(400);
+  for (let i = 0; i < 12; i += 1) shell('input keyevent 67');
+  type('1000');
+  hideKeyboard();
+  tap((await waitId('purchase-pay-mode-upi', 5000)).hit);
+  fits(`Pay supplier ${at}`, width);
+  if (SHOTS) shot(`purchase-pay-${size}`);
+  tap((await waitId('purchase-pay-save', 5000)).hit);
+  await sleep(2500);
+  paid += 1000;
+  const after = Number((await bill()).amount_due);
+  check(`paying ₹1,000 leaves the server ₹1,000 less due ${at}`, Math.abs(before - after - 1000) < 0.01, `${before} → ${after}`);
+  tap((await waitId('purchase-back', 5000)).hit);
+  tap((await waitId('purchases-back', 5000)).hit);
+
+  // Stock summary and low stock.
+  await more('more-stock-summary');
+  const sum = (await http('GET', '/stock/summary', { token })).json;
+  r = await waitFor((n) => texts(n).includes('Ambuja Cement 50 kg'), { timeout: 15000 });
+  check(`Stock summary shows the server's stock value ${at}`, !!r.hit && (sum.meta.totals.value == null || texts(r.nodes).includes(inr(sum.meta.totals.value))), `${sum.meta.totals.value} | ${texts(r.nodes ?? []).filter((x) => x.startsWith('₹')).join(' | ')}`);
+  fits(`Stock summary ${at}`, width);
+  if (SHOTS) shot(`stock-summary-${size}`);
+  tap((await waitId('stock-summary-back', 5000)).hit);
+  await more('more-low-stock');
+  r = await waitFor((n) => byId('low-stock-row', n) || byId('low-stock-empty', n), { timeout: 15000 });
+  const low = (await http('GET', '/stock/low', { token })).json;
+  check(`Low stock matches the server (${low.meta?.total} low) ${at}`, (low.meta?.total ?? 0) === 0 ? !!byId('low-stock-empty', r.nodes) : !!byId('low-stock-row', r.nodes), texts(r.nodes ?? []).slice(0, 10).join(' | '));
+  fits(`Low stock ${at}`, width);
+  if (SHOTS) shot(`low-stock-${size}`);
+
+  const errors = jsErrors();
+  check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
+  if (hi) {
+    tap((await waitId('low-stock-back', 5000)).hit);
+    tap((await waitId('tab-more', 8000)).hit);
+    tap((await scrollToId('more-language')).hit);
+    tap((await waitId('lang-en', 5000)).hit);
+    await sleep(800);
+  }
+}
+shell('wm size reset');
+shell('wm density reset');
+finish('mobile shop menu');

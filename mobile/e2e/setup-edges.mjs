@@ -15,6 +15,7 @@ import { execSync } from 'node:child_process';
 import {
   adb, back, byId, check, clearLogcat, dump, finish, freshMobile, http, apiSignIn, jsErrors, launch, otpFor,
   overflow, reset, screenSize, shell, sleep, stop, tap, texts, type, waitFor, waitId, waitText,
+  scrollToId,
 } from './lib.mjs';
 
 const mobile = freshMobile();
@@ -63,7 +64,7 @@ const field = async (id, text) => {
 };
 const openSetup = async () => {
   tap((await waitId('tab-more', 10000)).hit);
-  tap((await waitId('more-businesses', 8000)).hit);
+  tap((await scrollToId('more-businesses')).hit);
   tap((await waitId('hub-start', 8000)).hit);
   return waitId('screen-setup-kind', 8000);
 };
