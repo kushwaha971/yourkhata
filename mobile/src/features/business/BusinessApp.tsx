@@ -19,6 +19,7 @@ import { PlanScreen } from '../settings/screens/PlanScreen';
 import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
 import { ReportsScreen } from '../reports/screens/ReportsScreen';
+import { StatementScreen } from '../statement/screens/StatementScreen';
 import { TeamScreen } from '../team/screens/TeamScreen';
 import { CashbookScreen } from '../cashbook/screens/CashbookScreen';
 import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
@@ -101,6 +102,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'dayBook') return <DayBookScreen />;
   if (top?.name === 'aging') return <AgingScreen key={top.kind ?? 'receivable'} kind={top.kind} />;
+  if (top?.name === 'statement') return <StatementScreen key={top.id} id={top.id} />;
   if (top?.name === 'team') return <TeamScreen />;
   if (top?.name === 'cashbook') return <CashbookScreen />;
   if (top?.name === 'expenses') return <ExpensesScreen />;
