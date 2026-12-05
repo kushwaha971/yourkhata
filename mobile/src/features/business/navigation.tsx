@@ -36,6 +36,8 @@ export type BusinessRoute =
   | { readonly name: 'shopFeatures' }
   /** Devices (web /settings/devices). */
   | { readonly name: 'devices' }
+  /** Activity (web /settings/activity). */
+  | { readonly name: 'activity' }
   /** Payments (web /payments). */
   | { readonly name: 'payments' }
   | { readonly name: 'payment'; readonly id: string }
