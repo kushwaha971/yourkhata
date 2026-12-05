@@ -49,7 +49,7 @@ describe('Business · Stock', () => {
     await screen.findByText('Ambuja Cement 50 kg');
     expect(screen.queryByText('Stock value')).toBeNull();
     // The row has no amount then; its Low badge must still show.
-    expect(screen.getByText('Low')).toBeTruthy();
+    expect(screen.getAllByText('Low').length).toBe(2); // the filter chip and the row's badge
   });
 
   it('lists low stock in dev’s words with the suggested quantity', async () => {
