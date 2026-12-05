@@ -107,7 +107,7 @@ export function ExpenseFormScreen({ amount: prefill }: Readonly<{ amount?: strin
     const result = await dispatch(saveExpense({ values: v, key: key.current }));
     setSaving(false);
     if (saveExpense.fulfilled.match(result)) {
-      dispatch(snackbarShown({ message: t('expenses.saved', { amount: rupees(v.amount).replace('₹', ''), category: category?.name ?? '' }) }));
+      dispatch(snackbarShown({ message: t('expenses.saved', { amount: rupees(v.amount).replace('₹', ''), category: category?.name ?? '', number: result.payload.number }) }));
       if (!again) return nav.pop();
       key.current = newKey();
       setParty(null);
