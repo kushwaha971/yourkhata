@@ -104,7 +104,7 @@ export function PlanScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: 16, paddingTop: 4, gap: 12, flexGrow: 1 },
+  list: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 12, flexGrow: 1 },
   card: { borderRadius: 24, padding: 16, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1, minWidth: 0, gap: 2 },

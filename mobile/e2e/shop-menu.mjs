@@ -152,10 +152,23 @@ for (const { size, density, hi } of SIZES) {
   fits(`Low stock ${at}`, width);
   if (SHOTS) shot(`low-stock-${size}`);
 
+  // Reports → Sales register: the server's GST over this month.
+  tap((await waitId('low-stock-back', 5000)).hit);
+  await more('more-reports');
+  tap((await scrollToId('report-purchaseRegister')).hit);
+  const month = `${today.slice(0, 7)}-01`;
+  const preg = (await http('GET', `/reports/purchase-register?date_from=${month}&date_to=${today}&page=1`, { token })).json;
+  r = await waitFor((n) => texts(n).includes('Ambuja Depot'), { timeout: 15000 });
+  check(`Purchase register shows the server's GST for the month ${at}`, !!r.hit && texts(r.nodes).includes(inr(preg.meta.totals.tax)), `${preg.meta.totals.tax} | ${texts(r.nodes ?? []).filter((x) => x.startsWith('₹')).join(' | ')}`);
+  fits(`Purchase register ${at}`, width);
+  if (SHOTS) shot(`purchase-register-${size}`);
+  tap((await waitId('register-back', 5000)).hit);
+  tap((await waitId('reports-back', 5000)).hit);
+  tap((await waitId('tab-home', 5000)).hit);
+
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
   if (hi) {
-    tap((await waitId('low-stock-back', 5000)).hit);
     tap((await waitId('tab-more', 8000)).hit);
     tap((await scrollToId('more-language')).hit);
     tap((await waitId('lang-en', 5000)).hit);

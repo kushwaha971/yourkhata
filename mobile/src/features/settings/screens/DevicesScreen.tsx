@@ -317,6 +317,6 @@ export function DevicesScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: 16, paddingTop: 4, gap: 12, flexGrow: 1 },
+  list: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 12, flexGrow: 1 },
   pad: { padding: 16, gap: 12 },
 });

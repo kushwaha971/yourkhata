@@ -45,6 +45,8 @@ export type BusinessRoute =
   /** Reports (web /reports) and the Day book (web /reports/day-book). */
   | { readonly name: 'reports' }
   | { readonly name: 'dayBook' }
+  /** Sales / Purchase register (web /reports/*-register). */
+  | { readonly name: 'register'; readonly book: 'sales' | 'purchase' }
   /** Old dues (web /reports/aging): Money to collect / Money to pay. */
   | { readonly name: 'aging'; readonly kind?: 'receivable' | 'payable' }
   /** Payments (web /payments). */

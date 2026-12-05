@@ -206,7 +206,7 @@ export function StatementScreen({ id }: Readonly<{ id: string }>): React.JSX.Ele
 }
 
 const styles = StyleSheet.create({
-  list: { padding: 16, paddingTop: 4, gap: 12, flexGrow: 1 },
+  list: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 12, flexGrow: 1 },
   dates: { flexDirection: 'row', gap: 10 },
   flex: { flex: 1, minWidth: 0 },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },

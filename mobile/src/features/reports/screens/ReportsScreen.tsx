@@ -17,6 +17,8 @@ const REPORTS: readonly { key: string; icon: IconName; route: BusinessRoute }[] 
   { key: 'payablesAging', icon: 'chart', route: { name: 'aging', kind: 'payable' } },
   { key: 'stockSummary', icon: 'box', route: { name: 'stockSummary' } },
   { key: 'lowStock', icon: 'box', route: { name: 'lowStock' } },
+  { key: 'salesRegister', icon: 'bill', route: { name: 'register', book: 'sales' } },
+  { key: 'purchaseRegister', icon: 'truck', route: { name: 'register', book: 'purchase' } },
 ];
 
 export function ReportsScreen(): React.JSX.Element {
@@ -47,5 +49,5 @@ export function ReportsScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: 16, paddingTop: 4, gap: 12, flexGrow: 1 },
+  list: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 12, flexGrow: 1 },
 });
