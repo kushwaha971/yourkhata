@@ -8,6 +8,7 @@ import { useAppSelector } from '../../store/hooks';
 import { PurchaseScreen } from '../purchases/screens/PurchaseScreen';
 import { PurchasesScreen } from '../purchases/screens/PurchasesScreen';
 import { LowStockScreen } from '../stock/screens/LowStockScreen';
+import { StockCountScreen } from '../stock/screens/StockCountScreen';
 import { StockSummaryScreen } from '../stock/screens/StockSummaryScreen';
 import { PaymentScreen } from '../payments/screens/PaymentScreen';
 import { PaymentsScreen } from '../payments/screens/PaymentsScreen';
@@ -80,6 +81,7 @@ function BusinessParts(): React.JSX.Element {
       rows: [
         { id: 'stock-summary', title: t('nav.stockSummary'), icon: 'box', go: { name: 'stockSummary' } },
         { id: 'low-stock', title: t('nav.lowStock'), icon: 'box', go: { name: 'lowStock' } },
+        { id: 'stock-count', title: t('nav.stockCount'), icon: 'box', go: { name: 'stockCount' } },
       ],
     },
     {
@@ -137,6 +139,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'purchases') return <PurchasesScreen key={top.kind} kind={top.kind} />;
   if (top?.name === 'purchase') return <PurchaseScreen key={top.id} kind={top.kind} id={top.id} />;
   if (top?.name === 'stockSummary') return <StockSummaryScreen />;
+  if (top?.name === 'stockCount') return <StockCountScreen />;
   if (top?.name === 'lowStock') return <LowStockScreen />;
   if (top?.name === 'payments') return <PaymentsScreen />;
   if (top?.name === 'payment') return <PaymentScreen key={top.id} id={top.id} />;

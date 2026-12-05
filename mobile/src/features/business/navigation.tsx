@@ -59,6 +59,8 @@ export type BusinessRoute =
   /** Stock summary and Low stock (web /stock/summary, /stock/low). */
   | { readonly name: 'stockSummary' }
   | { readonly name: 'lowStock' }
+  /** Stock count (web /stock/count). */
+  | { readonly name: 'stockCount' }
   /** Purchase bills, orders, debit notes (web /purchases/*). */
   | { readonly name: 'purchases'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind }
   | { readonly name: 'purchase'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind; readonly id: string }

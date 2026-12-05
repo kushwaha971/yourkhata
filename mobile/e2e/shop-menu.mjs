@@ -168,8 +168,29 @@ for (const { size, density, hi } of SIZES) {
   fits(`Low stock ${at}`, width);
   if (SHOTS) shot(`low-stock-${size}`);
 
-  // Reports → Sales register: the server's GST over this month.
+  // Stock count: two bags fewer on the shelf than in the books; Save sets the server's stock to it.
   tap((await waitId('low-stock-back', 5000)).hit);
+  await more('more-stock-count');
+  const shelfBefore = Number((await http('GET', `/items/${cement.id}`, { token })).json.data?.on_hand);
+  r = await waitFor((n) => texts(n).includes('Ambuja Cement 50 kg'), { timeout: 15000 });
+  tap(r.nodes.find((n) => n.text === 'Ambuja Cement 50 kg'));
+  tap((await waitId('stock-count-qty', 8000)).hit);
+  await sleep(400);
+  for (let i = 0; i < 8; i += 1) shell('input keyevent 67');
+  type(String(shelfBefore - 2));
+  await sleep(300);
+  shell('input keyevent 66'); // the keyboard's tick saves the line
+  await sleep(2000);
+  fits(`Stock count ${at}`, width);
+  if (SHOTS) shot(`stock-count-${size}`);
+  tap((await waitId('stock-count-save', 8000)).hit);
+  tap((await waitId('stock-count-confirm', 8000)).hit);
+  await sleep(2500);
+  const shelfAfter = Number((await http('GET', `/items/${cement.id}`, { token })).json.data?.on_hand);
+  check(`Stock count saves the shelf count: ${shelfBefore} → ${shelfBefore - 2} on the server ${at}`, shelfAfter === shelfBefore - 2, `${shelfBefore} → ${shelfAfter}`);
+
+  // Reports → Sales register: the server's GST over this month.
+  await openTab('home', 'screen-business-home');
   await more('more-reports');
   tap((await scrollToId('report-purchaseRegister')).hit);
   const month = `${today.slice(0, 7)}-01`;
