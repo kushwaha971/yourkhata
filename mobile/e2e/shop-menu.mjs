@@ -163,6 +163,14 @@ for (const { size, density, hi } of SIZES) {
   fits(`Purchase register ${at}`, width);
   if (SHOTS) shot(`purchase-register-${size}`);
   tap((await waitId('register-back', 5000)).hit);
+  // Profit: the server's sales before GST for the month.
+  tap((await scrollToId('report-profit')).hit);
+  const prof = (await http('GET', `/reports/profit?group=item&date_from=${month}&date_to=${today}&ordering=-profit&page=1`, { token })).json;
+  r = await waitFor((n) => byId('profit-sales', n) || byId('profit-empty', n) || byId('profit-empty-book', n), { timeout: 15000 });
+  check(`Profit shows the server's sales before GST ${at}`, !!r.hit && (Number(prof.meta?.totals?.sale_value ?? 0) === 0 || texts(r.nodes).includes(inr(prof.meta.totals.sale_value))), `${prof.meta?.totals?.sale_value} | ${texts(r.nodes ?? []).filter((x) => x.startsWith('₹')).join(' | ')}`);
+  fits(`Profit ${at}`, width);
+  if (SHOTS) shot(`profit-${size}`);
+  tap((await waitId('profit-back', 5000)).hit);
   tap((await waitId('reports-back', 5000)).hit);
   tap((await waitId('tab-home', 5000)).hit);
 
