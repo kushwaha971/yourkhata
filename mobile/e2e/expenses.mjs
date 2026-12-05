@@ -13,6 +13,7 @@ import {
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, markLog, otpFor, overflow,
   requestsSince, reset, rupees, screenSize, shell, shot, sleep, tap, texts, type, waitFor, waitId, waitText,
   scrollToId,
+  hideKeyboard,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -75,7 +76,7 @@ for (const [n, { size, density, hi }] of SIZES.entries()) {
   const fill = async (id, text) => {
     tap(await field(id));
     type(text);
-    shell('input keyevent 111');
+    hideKeyboard();
     await sleep(500);
   };
 

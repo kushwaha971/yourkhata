@@ -12,6 +12,7 @@ import { StockSummaryScreen } from '../stock/screens/StockSummaryScreen';
 import { PaymentScreen } from '../payments/screens/PaymentScreen';
 import { PaymentsScreen } from '../payments/screens/PaymentsScreen';
 import { BusinessProfileScreen } from '../settings/screens/BusinessProfileScreen';
+import { ShopFeaturesScreen } from '../settings/screens/ShopFeaturesScreen';
 import { TeamScreen } from '../team/screens/TeamScreen';
 import { CashbookScreen } from '../cashbook/screens/CashbookScreen';
 import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
@@ -58,6 +59,7 @@ function BusinessParts(): React.JSX.Element {
       <UbListRow testID="more-payments" title={t('nav.payments')} icon="cash" chevron onPress={() => nav.push({ name: 'payments' })} />
       <UbListRow testID="more-cashbook" title={t('cashbook.title')} icon="book" chevron onPress={() => nav.push({ name: 'cashbook' })} />
       <UbListRow testID="more-profile" title={t('settings.profile.title')} icon="shield" chevron onPress={() => nav.push({ name: 'businessProfile' })} />
+      <UbListRow testID="more-shop-features" title={t('settings.shop.title')} icon="apps" chevron onPress={() => nav.push({ name: 'shopFeatures' })} />
       <UbListRow testID="more-team" title={t('nav.team')} icon="users" last chevron onPress={() => nav.push({ name: 'team' })} />
     </View>
   );
@@ -82,6 +84,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'payments') return <PaymentsScreen />;
   if (top?.name === 'payment') return <PaymentScreen key={top.id} id={top.id} />;
   if (top?.name === 'businessProfile') return <BusinessProfileScreen />;
+  if (top?.name === 'shopFeatures') return <ShopFeaturesScreen />;
   if (top?.name === 'team') return <TeamScreen />;
   if (top?.name === 'cashbook') return <CashbookScreen />;
   if (top?.name === 'expenses') return <ExpensesScreen />;

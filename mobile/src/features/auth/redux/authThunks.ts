@@ -19,6 +19,19 @@ export const DEVICE_LABEL = Platform.OS === 'ios' ? 'iPhone app' : 'Android app'
 /** India's ten digits, spaces and dashes dropped, as `+91…` — the E.164 the API speaks. */
 export const toE164India = (digits: string): string => `+91${digits.replace(/[\s-]/g, '')}`;
 
+/**
+ * Re-read the session quietly after a setting changes what it carries (the
+ * business's features and words) — dev's `fetchSession` after a save. No
+ * loading state: the screen the merchant is on stays where it is.
+ */
+export const refreshSession = createAsyncThunk<Session, void, { rejectValue: ApiError }>('auth/refresh', async (_, { rejectWithValue }) => {
+  try {
+    return await authService.getSession();
+  } catch (thrown) {
+    return rejectWithValue(toApiError(thrown));
+  }
+});
+
 /** Launch: a stored session the server still backs, or none. */
 export const bootstrapSession = createAsyncThunk<Session | null, void, { rejectValue: ApiError }>(
   'auth/bootstrap',

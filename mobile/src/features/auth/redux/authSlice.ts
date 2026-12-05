@@ -5,7 +5,7 @@ import type { OtpChallenge, Session } from '../types';
 
 import { finishSetup, startBusiness } from '../../setup/redux/setupThunks';
 
-import { bootstrapSession, requestOtp, signOut, switchBusiness, verifyOtp } from './authThunks';
+import { bootstrapSession, requestOtp, signOut, switchBusiness, verifyOtp, refreshSession } from './authThunks';
 
 /**
  * The session and the sign-in flow — the web's `authSlice`, holding what the
@@ -100,6 +100,9 @@ const authSlice = createSlice({
         if (action.payload?.status === 429) state.throttledUntil = Date.now() + retryAfterMs(action.payload.details);
       })
       // The new business's session replaces the old one; who is signed in does not change.
+      .addCase(refreshSession.fulfilled, (state, action) => {
+        state.session = action.payload;
+      })
       .addCase(switchBusiness.fulfilled, (state, action) => {
         state.session = action.payload;
       })

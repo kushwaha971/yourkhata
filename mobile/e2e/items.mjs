@@ -14,6 +14,7 @@ import {
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, markLog,
   otpFor, overflow, requestsSince, reset, rupees, screenSize, shell, shot, sleep, tap, texts, type, waitFor, waitId, waitText,
   scrollToId,
+  hideKeyboard,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -107,7 +108,7 @@ for (const { size, density, hi } of SIZES) {
   tap(byId('adjust-mode-to', dump()));
   tap(byId('adjust-qty', dump()));
   type(String(counted));
-  shell('input keyevent 111');
+  hideKeyboard();
   await sleep(400);
   check(`the mode is still on screen and After reads the count ${at}`, !!byId('adjust-mode-to', dump()) && (byId('adjust-after', dump())?.text ?? '').includes(`${counted} `), byId('adjust-after', dump())?.text);
   tap(byId('adjust-reason', dump()));
@@ -140,7 +141,7 @@ for (const { size, density, hi } of SIZES) {
   const fill = async (id, text) => {
     tap(await field(id));
     type(text);
-    shell('input keyevent 111');
+    hideKeyboard();
     await sleep(500);
   };
   await fill('item-form-name', name);
