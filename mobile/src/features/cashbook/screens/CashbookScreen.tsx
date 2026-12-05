@@ -249,7 +249,8 @@ export function CashbookScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: 16, paddingTop: 4, gap: 12, flexGrow: 1 },
+  // Room under the last control: More details sat on the home bar's edge (emulator, 5 Dec).
+  list: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 12, flexGrow: 1 },
   card: { borderRadius: 24, padding: 16, gap: 10 },
   result: { gap: 8, alignItems: 'flex-start' },
 });

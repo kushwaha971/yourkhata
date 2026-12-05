@@ -60,6 +60,16 @@ describe('Business · Purchases', () => {
     expect(pay?.headers['Idempotency-Key']).toBeTruthy();
   });
 
+  /** On a small phone the keyboard covers Pay; the keyboard's own tick must pay (emulator, 5 Dec). */
+  it('pays from the keyboard’s tick', async () => {
+    server();
+    await openPurchases();
+    await fireEvent.press(await screen.findByText('Ambuja Depot'));
+    await fireEvent.press(await screen.findByTestId('purchase-pay'));
+    await fireEvent(screen.getByTestId('purchase-pay-amount'), 'submitEditing');
+    await waitFor(() => expect(calls.find((c) => c.url === '/payments')?.data).toMatchObject({ amount: '10000.00' }));
+  });
+
   it('voids a bill only with a reason', async () => {
     server();
     await openPurchases();

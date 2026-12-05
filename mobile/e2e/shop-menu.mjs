@@ -128,7 +128,8 @@ for (const { size, density, hi } of SIZES) {
   await sleep(300);
   fits(`Pay supplier ${at}`, width);
   if (SHOTS) shot(`purchase-pay-${size}`);
-  tap((await waitId('purchase-pay-save', 5000)).hit);
+  // The keyboard covers Pay on a small phone; its tick pays, as a merchant would.
+  shell('input keyevent 66');
   await sleep(2500);
   paid += 1000;
   const after = Number((await bill()).amount_due);
