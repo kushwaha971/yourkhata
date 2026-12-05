@@ -28,6 +28,8 @@ export interface UbListRowProps {
   /** The word under the amount in grey whatever the tone — a running balance is a fact, not a side. */
   readonly amountWordMuted?: boolean;
   readonly trailing?: ReactNode;
+  /** Under the amount instead of a word — a bill's Paid / Due badge (v2 screen 22). */
+  readonly amountBadge?: ReactNode;
   readonly chevron?: boolean;
   readonly first?: boolean;
   readonly last?: boolean;
@@ -38,7 +40,7 @@ export interface UbListRowProps {
   readonly a11yActions?: readonly { name: string; label: string; run: () => void }[];
 }
 
-function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountWord, amountWordMuted, trailing, chevron, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
+function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountWord, amountWordMuted, amountBadge, trailing, chevron, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
   const actions = a11yActions?.length
     ? {
         accessibilityActions: a11yActions.map((a) => ({ name: a.name, label: a.label })),
@@ -75,6 +77,7 @@ function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountW
               {amountWord}
             </UbText>
           ) : null}
+          {amountBadge}
         </View>
       ) : null}
       {trailing}

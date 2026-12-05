@@ -27,3 +27,5 @@ export { UbBalanceCard, type UbBalanceFigure } from './UbBalanceCard';
 export { UbQuickActions, type UbQuickAction } from './UbQuickActions';
 export { UbSwipeRow, type UbSwipeAction } from './UbSwipeRow';
 export { UbPillTabs, type UbPillTab } from './UbPillTabs';
+export { UbDayStrip, type UbDay } from './UbDayStrip';
+export { UbQtyDock } from './UbQtyDock';

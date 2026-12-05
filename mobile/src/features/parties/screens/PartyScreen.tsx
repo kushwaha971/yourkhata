@@ -25,6 +25,8 @@ import { fetchMoreLines, fetchParty, selectParties } from '../redux/partiesSlice
 import type { LedgerLine } from '../types';
 import { PARTY_SIDE_TONE, PARTY_SIDE_WORD, sideOfParty } from '../view-model/partyDisplay';
 
+const KNOWN_MODES = new Set(['cash', 'upi', 'bank', 'cheque', 'card', 'other']);
+
 /**
  * One party's khata, as the v2 design draws it (screen 19): the compact
  * identity line (owner, 5 Dec — no big portrait), the balance with the
@@ -56,8 +58,15 @@ export function PartyScreen({ id }: Readonly<{ id: string }>): React.JSX.Element
   const type = shown?.isSupplier && !shown.isCustomer ? 'supplier' : 'customer';
   const side = shown ? sideOfParty(shown.balance, type) : 'settled';
 
-  const lineTitle = (l: LedgerLine): string =>
-    l.note || (l.entryType === 'opening_balance' ? t('app.party.opening') : t(l.direction === 'credit' ? 'app.party.manual_got' : 'app.party.manual_gave'));
+  // The Shop's lines in the shop's words: the server's note is English ("Invoice INV/…").
+  const lineTitle = (l: LedgerLine): string => {
+    if (l.sourceType === 'sales_document' && l.sourceNumber) return t('app.party.lineBill', { number: l.sourceNumber });
+    if (l.sourceType === 'payment') return l.paymentMode && KNOWN_MODES.has(l.paymentMode) ? t('app.party.linePaidBy', { mode: t(`app.party.mode.${l.paymentMode}`) }) : t('app.party.manual_got');
+    if (l.entryType === 'opening_balance') return t('app.party.opening');
+    return l.note || t(l.direction === 'credit' ? 'app.party.manual_got' : 'app.party.manual_gave');
+  };
+  // Bills and receipts to a supplier are Purchases' — not on the phone yet; Got money and a sale are a customer's.
+  const sells = !!shown && (shown.isCustomer || !shown.isSupplier);
 
   const body = (() => {
     if (!shown && partyStatus === 'failed')
@@ -104,17 +113,16 @@ export function PartyScreen({ id }: Readonly<{ id: string }>): React.JSX.Element
             </View>
             {shown.creditLimit ? <UbBadge label={t('app.party.limit', { amount: rupees(shown.creditLimit) })} tone="warn" /> : null}
           </View>
-          <View style={styles.actions}>
-            <UbButton testID="party-bill" variant="primary" style={styles.half} onPress={() => nav.push({ name: 'web', path: `/sales/invoices/new?party=${shown.id}`, part: t('app.party.newBill') })}>
-              {t('app.party.newBill')}
-            </UbButton>
-            <UbButton testID="party-got" variant="get" style={styles.half} onPress={() => nav.push({ name: 'partyEntry', id: shown.id, kind: 'got' })}>
-              {t('app.party.gotMoney')}
-            </UbButton>
-          </View>
-          <UbButton testID="party-gave" variant="text" onPress={() => nav.push({ name: 'partyEntry', id: shown.id, kind: 'gave' })}>
-            {t('app.party.gave')}
-          </UbButton>
+          {sells ? (
+            <View style={styles.actions}>
+              <UbButton testID="party-bill" variant="primary" style={styles.half} onPress={() => nav.push({ name: 'newBill', partyId: shown.id, partyName: shown.name })}>
+                {t('app.party.newBill')}
+              </UbButton>
+              <UbButton testID="party-got" variant="get" style={styles.half} onPress={() => nav.push({ name: 'partyEntry', id: shown.id })}>
+                {t('app.party.gotMoney')}
+              </UbButton>
+            </View>
+          ) : null}
         </View>
         <UbSection testID="party-entries" head={t('app.party.entries')}>
           {lines.length ? (
@@ -132,6 +140,7 @@ export function PartyScreen({ id }: Readonly<{ id: string }>): React.JSX.Element
                   amountWordMuted
                   first={i === 0}
                   last={i === lines.length - 1}
+                  onPress={l.sourceType === 'sales_document' && l.sourceId ? () => nav.push({ name: 'bill', id: l.sourceId as string }) : undefined}
                 />
               );
             })

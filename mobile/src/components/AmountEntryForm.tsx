@@ -32,6 +32,7 @@ export const yesterdayOf = (iso: string): string => new Date(Date.parse(`${iso}T
  */
 export function AmountEntryForm({
   tone,
+  initialAmount,
   afterLine,
   error,
   saving,
@@ -39,6 +40,8 @@ export function AmountEntryForm({
   onSave,
 }: Readonly<{
   tone: 'give' | 'get';
+  /** Typed in already — what a bill still owes, say; the merchant changes it for part of it. */
+  initialAmount?: string;
   afterLine?: (amount: string) => string | undefined;
   error: string | null;
   saving: boolean;
@@ -47,7 +50,7 @@ export function AmountEntryForm({
 }>): React.JSX.Element {
   const { t } = useTranslation();
   const colours = useColours();
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(initialAmount ?? '');
   const [note, setNote] = useState('');
   const today = useMemo(() => todayIst(), []);
   const [day, setDay] = useState<'today' | 'yesterday'>('today');

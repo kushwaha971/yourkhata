@@ -12,8 +12,14 @@ export type BusinessRoute =
   | { readonly name: 'web'; readonly path: string; readonly part: string }
   /** One party's khata (v2 screen 19). */
   | { readonly name: 'party'; readonly id: string }
-  /** You gave / Got money on a party's khata. */
-  | { readonly name: 'partyEntry'; readonly id: string; readonly kind: 'gave' | 'got' };
+  /** Got money on a party's Shop khata. */
+  | { readonly name: 'partyEntry'; readonly id: string }
+  /** One bill (v2 screen 23). */
+  | { readonly name: 'bill'; readonly id: string }
+  /** A new bill (v2 screen 24), for a party when opened from one. */
+  | { readonly name: 'newBill'; readonly partyId?: string; readonly partyName?: string }
+  /** Got money against one bill. */
+  | { readonly name: 'billPay'; readonly id: string };
 
 interface Nav {
   readonly tab: BusinessTab;
@@ -21,6 +27,8 @@ interface Nav {
   readonly setTab: (tab: BusinessTab) => void;
   readonly push: (route: BusinessRoute) => void;
   readonly pop: () => void;
+  /** Swap the top screen — a saved bill replaces the form that wrote it. */
+  readonly replace: (route: BusinessRoute) => void;
 }
 
 const NavContext = createContext<Nav | null>(null);
@@ -30,6 +38,7 @@ export function BusinessNavProvider({ children }: Readonly<{ children: ReactNode
   const [stack, setStack] = useState<readonly BusinessRoute[]>([]);
   const push = useCallback((route: BusinessRoute) => setStack((s) => [...s, route]), []);
   const pop = useCallback(() => setStack((s) => s.slice(0, -1)), []);
+  const replace = useCallback((route: BusinessRoute) => setStack((s) => [...s.slice(0, -1), route]), []);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -46,7 +55,7 @@ export function BusinessNavProvider({ children }: Readonly<{ children: ReactNode
     return () => sub.remove();
   }, [stack.length, tab, pop]);
 
-  const value = useMemo(() => ({ tab, stack, setTab, push, pop }), [tab, stack, push, pop]);
+  const value = useMemo(() => ({ tab, stack, setTab, push, pop, replace }), [tab, stack, push, pop, replace]);
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }
 

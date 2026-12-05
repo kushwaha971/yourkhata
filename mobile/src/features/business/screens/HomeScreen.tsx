@@ -54,7 +54,8 @@ export function HomeScreen(): React.JSX.Element {
     if (home) markReady('business-home');
   }, [home]);
 
-  const open = (row: HomeRow) => nav.push({ name: 'web', path: row.path, part: row.title });
+  // A bill is written on the phone now; the rest still open on the website.
+  const open = (row: HomeRow) => nav.push(row.path === '/sales/invoices/new' ? { name: 'newBill' } : { name: 'web', path: row.path, part: row.title });
 
   // Components v2 (item 9): one balance card — To collect large, Sales today beside it.
   const figures = useMemo<{ main?: UbBalanceFigure; side?: UbBalanceFigure }>(() => {
@@ -111,7 +112,7 @@ export function HomeScreen(): React.JSX.Element {
         <UbQuickActions
           testID="home-quick"
           actions={[
-            { key: 'bill', icon: 'bill', label: t('app.home.newBill'), onPress: web('/sales/invoices/new', t('app.home.newBill')) },
+            { key: 'bill', icon: 'bill', label: t('app.home.newBill'), onPress: () => nav.push({ name: 'newBill' }) },
             { key: 'got', icon: 'cash', label: t('app.home.gotMoney'), onPress: web('/payments', t('app.home.gotMoney')) },
             { key: 'item', icon: 'box', label: t('app.home.addItem'), onPress: web('/items', t('app.home.addItem')) },
             { key: 'remind', icon: 'bell', label: t('app.home.remind'), onPress: web('/parties?balance=due', t('app.home.remind')) },

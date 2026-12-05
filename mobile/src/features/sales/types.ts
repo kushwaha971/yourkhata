@@ -1,0 +1,70 @@
+/**
+ * A shop's bills, as the server sends them (`GET /sales/invoices`, `GET
+ * /sales/invoices/{id}`), mapped the way the web's `salesService.ts` maps
+ * them. Every figure is the SERVER's — the phone never totals a bill itself
+ * once it is saved, because GST, rounding and discounts are the server's rules.
+ */
+export type BillStatus = 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'void' | string;
+
+export interface BillRow {
+  readonly id: string;
+  readonly number: string;
+  readonly status: BillStatus;
+  readonly partyId: string | null;
+  readonly partyName: string;
+  readonly walkInName: string;
+  readonly documentDate: string;
+  readonly dueOn: string | null;
+  readonly grandTotal: string;
+  readonly amountDue: string;
+  readonly isOverdue: boolean;
+}
+
+export interface BillTotals {
+  readonly count: number;
+  readonly grandTotal: string;
+  readonly amountDue: string;
+}
+
+export interface BillPage {
+  readonly rows: BillRow[];
+  readonly page: number;
+  readonly totalPages: number;
+  readonly totals: BillTotals | null;
+}
+
+export interface BillLine {
+  readonly id: string;
+  readonly description: string;
+  readonly qty: string;
+  readonly unitCode: string;
+  readonly unitPrice: string;
+  readonly lineTotal: string;
+}
+
+export interface Bill extends BillRow {
+  readonly subtotal: string;
+  readonly discount: string;
+  readonly tax: string;
+  readonly roundOff: string;
+  readonly amountPaid: string;
+  readonly hasGstin: boolean;
+  readonly lines: BillLine[];
+}
+
+/** One item the shop sells, as the bill's search finds it (`GET /items?q=`). */
+export interface SellItem {
+  readonly id: string;
+  readonly name: string;
+  readonly unitCode: string;
+  readonly allowDecimal: boolean;
+  readonly sellingPrice: string;
+  readonly taxCode: string;
+  readonly onHand: string | null;
+}
+
+/** A line on a bill being written: the item and how many. */
+export interface DraftLine {
+  readonly item: SellItem;
+  readonly qty: number;
+}

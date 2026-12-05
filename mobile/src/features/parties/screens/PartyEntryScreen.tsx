@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { AmountEntryForm } from '../../../components/AmountEntryForm';
 import { UbScreen } from '../../../design-system';
@@ -7,16 +7,16 @@ import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { rupees } from '../../../utils/money';
 import { useBusinessNav } from '../../business/navigation';
+import { newKey } from '../../sales/api/salesService';
 import { createLine, selectParties } from '../redux/partiesSlice';
-import type { PartyEntryKind } from '../types';
 
 /**
- * You gave / Got money on a party's khata — the web's khata drawer (LED-01):
- * the shared amount form, posted as a debit or a cash credit. The server's
- * credit limit is the SERVER's to apply: a refusal comes back and is shown
- * under the amount, in its own words.
+ * Got money on a party's Shop khata — the web's khata payment: the shared
+ * amount form, posted as a cash receipt the server applies to the party's
+ * oldest open bills. A refusal comes back and is shown under the amount, in
+ * the server's own words.
  */
-export function PartyEntryScreen({ id, kind }: Readonly<{ id: string; kind: PartyEntryKind }>): React.JSX.Element {
+export function PartyEntryScreen({ id }: Readonly<{ id: string }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const nav = useBusinessNav();
@@ -24,10 +24,12 @@ export function PartyEntryScreen({ id, kind }: Readonly<{ id: string; kind: Part
   const name = party?.id === id ? party.name : '';
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // One key per receipt, reused if the answer is lost and Save is tapped again.
+  const key = useRef(newKey());
 
   const save = async (entry: { amount: string; note: string; entryDate: string }): Promise<void> => {
     setSaving(true);
-    const result = await dispatch(createLine({ partyId: id, kind, ...entry }));
+    const result = await dispatch(createLine({ partyId: id, ...entry, key: key.current }));
     setSaving(false);
     if (createLine.fulfilled.match(result)) {
       dispatch(snackbarShown({ message: t('app.party.entry.saved', { amount: rupees(result.payload.amount), name }) }));
@@ -35,18 +37,18 @@ export function PartyEntryScreen({ id, kind }: Readonly<{ id: string; kind: Part
       return;
     }
     const fields = result.payload?.details as Record<string, string[]> | undefined;
-    setError(fields?.amount?.[0] ?? (result.payload?.status === 0 ? t('common.network.offline') : result.payload?.message) ?? t('app.common.errorBody'));
+    setError(fields?.amount?.[0] ?? (result.payload?.status === 0 ? t('app.sales.offlinePay') : result.payload?.message) ?? t('app.common.errorBody'));
   };
 
   return (
     <UbScreen
       testID="screen-party-entry"
       kind="pushed"
-      title={t(kind === 'gave' ? 'app.party.entry.gave' : 'app.party.entry.got')}
+      title={t('app.party.entry.got')}
       sub={name}
       back={{ label: t('app.entry.close'), onPress: nav.pop, close: true, testID: 'entry-close' }}
     >
-      <AmountEntryForm tone={kind === 'gave' ? 'give' : 'get'} error={error} saving={saving} onAmountChange={() => setError(null)} onSave={(e) => void save(e)} />
+      <AmountEntryForm tone="get" error={error} saving={saving} onAmountChange={() => setError(null)} onSave={(e) => void save(e)} />
     </UbScreen>
   );
 }

@@ -3,8 +3,9 @@ import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/tool
 import { toApiError, type ApiError } from '../../../api/client';
 import type { RootState } from '../../../store';
 import { signOut, switchBusiness } from '../../auth/redux/authThunks';
-import { getParty, listLines, listParties, postLine } from '../api/partyService';
-import type { LedgerLine, PartyDetail, PartyEntryKind, PartyPage, PartyQuery, PartyRow } from '../types';
+import { createBill, payBill } from '../../sales/redux/salesSlice';
+import { getParty, listLines, listParties, postReceipt } from '../api/partyService';
+import type { LedgerLine, PartyDetail, PartyPage, PartyQuery, PartyRow } from '../types';
 
 /**
  * The Business app's parties: the list with its query, one open party and its
@@ -74,12 +75,13 @@ export const fetchMoreLines = createAsyncThunk<{ lines: LedgerLine[]; nextCursor
   }
 );
 
-/** One line on the khata, online only: a payment queued offline would be counted twice. */
-export const createLine = createAsyncThunk<LedgerLine, { partyId: string; kind: PartyEntryKind; amount: string; note: string; entryDate: string }, { rejectValue: ApiError }>(
+/** Got money on the Shop's khata, online only, with the caller's key: a receipt queued offline would count twice. */
+export const createLine = createAsyncThunk<{ amount: string }, { partyId: string; amount: string; note: string; entryDate: string; key: string }, { rejectValue: ApiError }>(
   'parties/createLine',
   async (input, { rejectWithValue }) => {
     try {
-      return await postLine(input);
+      await postReceipt(input);
+      return { amount: input.amount };
     } catch (thrown) {
       return rejectWithValue(toApiError(thrown));
     }
@@ -135,6 +137,13 @@ const partiesSlice = createSlice({
       })
       // A saved line moves the party's balance and the list's totals: read both again.
       .addCase(createLine.fulfilled, (state) => {
+        state.stale = true;
+      })
+      // A bill on khata, or money against one, moves the party's balance too.
+      .addCase(createBill.fulfilled, (state) => {
+        state.stale = true;
+      })
+      .addCase(payBill.fulfilled, (state) => {
         state.stale = true;
       })
       .addCase(switchBusiness.fulfilled, () => initialState)

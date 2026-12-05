@@ -1,21 +1,27 @@
 import { api } from '../../../api/client';
-import type { LedgerLine, LedgerPage, PartyDetail, PartyEntryKind, PartyPage, PartyQuery, PartyRow } from '../types';
+import type { LedgerLine, LedgerPage, PartyDetail, PartyPage, PartyQuery, PartyRow } from '../types';
 
 /**
  * The Business app's parties — the web's `partyService.ts`, the same calls:
  * the list with its whole-filter totals, one party, and its khata lines with
  * the running balance the SERVER computed (never summed here).
+ *
+ * Every call reads the SHOP's book (`?book=shop`, DEC-019): a party's bills
+ * and the receipts against them. Without it the khata read the Money Book's
+ * book instead, and a ₹3,950 credit bill left the party at ₹0 (Sales e2e,
+ * 5 Dec). Each app shows only its own money, as the web does.
  */
 type Wire = Readonly<Record<string, unknown>>;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
-const key = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export const PARTY_PATHS = {
   LIST: '/parties',
   ONE: (id: string) => `/parties/${id}`,
   ENTRIES: (id: string) => `/parties/${id}/ledger-entries`,
+  PAYMENTS: '/payments',
 } as const;
+const BOOK = 'shop';
 
 const ORDERING = { recent: '-last_activity_at', name: 'name', amount: '-balance' } as const;
 
@@ -24,7 +30,7 @@ const toRow = (w: Wire): PartyRow => ({
   name: str(w.name),
   mobile: str(w.mobile),
   balance: str(w.balance) || '0.00',
-  lastActivityAt: strOrNull(w.last_activity_at),
+  lastActivityAt: strOrNull(((w.shop ?? {}) as Wire).last_activity_at) ?? strOrNull(w.last_activity_at),
   collectionDate: strOrNull(w.collection_date),
 });
 
@@ -32,6 +38,7 @@ export const listParties = async (query: PartyQuery & { page: number; pageSize: 
   const { data } = await api.get(PARTY_PATHS.LIST, {
     signal,
     params: {
+      book: BOOK,
       q: query.q || undefined,
       type: query.type,
       balance: query.balance === 'all' ? undefined : query.balance,
@@ -52,14 +59,15 @@ export const listParties = async (query: PartyQuery & { page: number; pageSize: 
 };
 
 export const getParty = async (id: string, signal?: AbortSignal): Promise<PartyDetail> => {
-  const { data } = await api.get(PARTY_PATHS.ONE(id), { signal });
+  const { data } = await api.get(PARTY_PATHS.ONE(id), { signal, params: { book: BOOK } });
   const w = data.data as Wire;
   return {
     id: str(w.id),
     name: str(w.name),
     mobile: str(w.mobile),
     gstin: str(w.gstin),
-    balance: str(w.balance) || '0.00',
+    // The detail's `balance` stays the Money Book's; the Shop's is beside it.
+    balance: str(w.shop_balance) || '0.00',
     creditLimit: strOrNull(w.credit_limit),
     isCustomer: w.is_customer !== false,
     isSupplier: w.is_supplier === true,
@@ -76,27 +84,35 @@ const toLine = (w: Wire): LedgerLine => ({
   paymentMode: strOrNull(w.payment_mode),
   runningBalance: str(w.running_balance) || '0.00',
   status: str(w.status),
+  sourceType: strOrNull(((w.source ?? {}) as Wire).type),
+  sourceId: strOrNull(((w.source ?? {}) as Wire).id),
+  sourceNumber: strOrNull(((w.source ?? {}) as Wire).number),
 });
 
 export const listLines = async (id: string, cursor: string | null, signal?: AbortSignal): Promise<LedgerPage> => {
-  const { data } = await api.get(PARTY_PATHS.ENTRIES(id), { signal, params: { cursor: cursor ?? undefined } });
+  const { data } = await api.get(PARTY_PATHS.ENTRIES(id), { signal, params: { book: BOOK, cursor: cursor ?? undefined } });
   const meta = (data.meta ?? {}) as Wire;
   return { lines: ((data.data ?? []) as Wire[]).map(toLine), nextCursor: meta.has_more ? strOrNull(meta.next_cursor) : null };
 };
 
-/** You gave (debit) or Got money (credit, cash) — LED-01, the web's khata drawer. */
-export const postLine = async (input: { partyId: string; kind: PartyEntryKind; amount: string; note: string; entryDate: string }): Promise<LedgerLine> => {
-  const { data } = await api.post(
-    PARTY_PATHS.ENTRIES(input.partyId),
+/**
+ * Got money on the Shop's khata: a cash receipt the server applies to the
+ * party's oldest open bills (`allocations: "auto"`), in the Shop's bucket —
+ * the web's khata payment, not a Money Book line.
+ */
+export const postReceipt = async (input: { partyId: string; amount: string; note: string; entryDate: string; key: string }): Promise<void> => {
+  await api.post(
+    PARTY_PATHS.PAYMENTS,
     {
+      direction: 'in',
       party_id: input.partyId,
-      direction: input.kind === 'gave' ? 'debit' : 'credit',
+      payment_date: input.entryDate,
       amount: input.amount,
-      entry_date: input.entryDate,
-      note: input.note || undefined,
-      ...(input.kind === 'got' ? { payment_mode: 'cash' } : {}),
+      mode_breakup: [{ mode: 'cash', amount: input.amount }],
+      allocations: 'auto',
+      bucket: BOOK,
+      note: input.note,
     },
-    { headers: { 'Idempotency-Key': key() } }
+    { headers: { 'Idempotency-Key': input.key } }
   );
-  return toLine(data.data as Wire);
 };

@@ -59,6 +59,10 @@ export interface LedgerLine {
   readonly paymentMode: string | null;
   readonly runningBalance: string;
   readonly status: string;
+  /** What wrote the line on the Shop's book — a bill or a receipt — and its number. */
+  readonly sourceType: string | null;
+  readonly sourceId: string | null;
+  readonly sourceNumber: string | null;
 }
 
 export interface LedgerPage {
@@ -66,4 +70,9 @@ export interface LedgerPage {
   readonly nextCursor: string | null;
 }
 
-export type PartyEntryKind = 'gave' | 'got';
+/**
+ * The Shop's khata takes one kind of entry from the phone: money received,
+ * as a receipt (DEC-019). "You gave" belongs to the Money Book's khata and
+ * is not offered here, as the web's Shop khata does not offer it.
+ */
+export type PartyEntryKind = 'got';

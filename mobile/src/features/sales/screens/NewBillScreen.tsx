@@ -1,0 +1,294 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Dimensions, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import {
+  UbActionSheet,
+  UbAvatar,
+  UbButton,
+  UbIcon,
+  UbListRow,
+  UbPillTabs,
+  UbQtyDock,
+  UbScreen,
+  UbSearchInput,
+  UbSheetOption,
+  UbText,
+} from '../../../design-system';
+import { toApiError } from '../../../api/client';
+import { useTranslation } from '../../../i18n/useTranslation';
+import { useAppDispatch } from '../../../store/hooks';
+import { snackbarShown } from '../../../store/snackbarSlice';
+import { useColours } from '../../../theme';
+import { todayIst } from '../../../utils/dates';
+import { formatInr, rupees } from '../../../utils/money';
+import { useBusinessNav } from '../../business/navigation';
+import { listParties } from '../../parties/api/partyService';
+import type { PartyRow } from '../../parties/types';
+import { newKey, searchItems } from '../api/salesService';
+import { createBill } from '../redux/salesSlice';
+import type { DraftLine, SellItem } from '../types';
+import { itemsTotal, qtyText } from '../view-model/billDisplay';
+
+type Party = { readonly id: string; readonly name: string } | null;
+
+/**
+ * A new bill, as the v2 design draws it (screen 24): who it is for (a party,
+ * or a walk-in), the item search, the lines so far, and the teal quantity
+ * dock under a chosen item. Saved the web's way — a draft the SERVER prices,
+ * then issued: paid now in cash, or on the party's khata.
+ */
+export function NewBillScreen({ partyId, partyName }: Readonly<{ partyId?: string; partyName?: string }>): React.JSX.Element {
+  const { t } = useTranslation();
+  const dispatch = useAppDispatch();
+  const colours = useColours();
+  const nav = useBusinessNav();
+  const [party, setParty] = useState<Party>(partyId ? { id: partyId, name: partyName ?? '' } : null);
+  const [paidNow, setPaidNow] = useState(!partyId);
+  const [lines, setLines] = useState<DraftLine[]>([]);
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<SellItem[] | null>(null);
+  const [picked, setPicked] = useState<{ item: SellItem; qty: number } | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // One pair of keys per bill: a retry after a lost answer finds the same bill, never a second.
+  const keys = useRef({ draft: newKey(), issue: newKey() });
+
+  // The shop's items, narrowed as the merchant types (300 ms settle).
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      searchItems(q.trim(), controller.signal)
+        .then(setFound)
+        .catch(() => setFound((f) => f ?? []));
+    }, q ? 300 : 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [q]);
+
+  const pick = (item: SellItem) => {
+    const existing = lines.find((l) => l.item.id === item.id);
+    setPicked({ item, qty: existing?.qty ?? 1 });
+    setError(null);
+  };
+  const commit = () => {
+    if (!picked) return;
+    setLines((ls) => {
+      const rest = ls.filter((l) => l.item.id !== picked.item.id);
+      if (picked.qty <= 0) return rest;
+      const at = ls.findIndex((l) => l.item.id === picked.item.id);
+      const next = [...rest];
+      next.splice(at < 0 ? next.length : at, 0, { item: picked.item, qty: picked.qty });
+      return next;
+    });
+    setPicked(null);
+    setQ('');
+  };
+  const inBill = picked ? lines.some((l) => l.item.id === picked.item.id) : false;
+  const total = itemsTotal(lines);
+
+  const save = async () => {
+    if (!lines.length) return;
+    setSaving(true);
+    setError(null);
+    const result = await dispatch(
+      createBill({ partyId: party?.id ?? null, lines, date: todayIst(), paidNow: !party || paidNow, draftKey: keys.current.draft, issueKey: keys.current.issue })
+    );
+    setSaving(false);
+    if (createBill.fulfilled.match(result)) {
+      dispatch(snackbarShown({ message: t('app.sales.saved', { number: result.payload.number, amount: rupees(result.payload.grandTotal) }) }));
+      nav.replace({ name: 'bill', id: result.payload.id });
+      return;
+    }
+    const p = result.payload;
+    setError(p?.status === 0 ? t('app.sales.offlineSave') : (p?.message ?? t('app.common.errorBody')));
+  };
+
+  const shownItems = (found ?? []).filter((i) => !lines.some((l) => l.item.id === i.id) || q);
+
+  const footer = picked ? (
+    <View style={[styles.foot, { backgroundColor: colours.surface, borderTopColor: colours.line }]}>
+      <UbQtyDock
+        testID="bill-dock"
+        qty={qtyText(picked.qty)}
+        lessLabel={t('app.sales.less')}
+        moreLabel={t('app.sales.more')}
+        onLess={() => setPicked((p) => (p ? { ...p, qty: Math.max(inBill ? 0 : 1, p.qty - 1) } : p))}
+        onMore={() => setPicked((p) => (p ? { ...p, qty: p.qty + 1 } : p))}
+        action={{
+          label: t(inBill ? (picked.qty === 0 ? 'app.sales.remove' : 'app.sales.update') : 'app.sales.addToBill'),
+          onPress: commit,
+          testID: 'bill-dock-add',
+        }}
+      />
+    </View>
+  ) : (
+    <View style={[styles.foot, { backgroundColor: colours.surface, borderTopColor: colours.line }]}>
+      {error ? (
+        <UbText testID="new-bill-error" variant="caption" tone="give" accessibilityLiveRegion="polite">
+          {error}
+        </UbText>
+      ) : null}
+      <UbButton testID="new-bill-save" fullWidth busy={saving} disabled={!lines.length} onPress={() => void save()}>
+        {lines.length ? t('app.sales.saveBill', { amount: rupees(total) }) : t('app.sales.addFirst')}
+      </UbButton>
+    </View>
+  );
+
+  return (
+    <UbScreen
+      testID="screen-new-bill"
+      kind="pushed"
+      title={t('app.sales.newBill')}
+      back={{ label: t('app.entry.close'), onPress: nav.pop, close: true, testID: 'new-bill-close' }}
+      footer={footer}
+    >
+      <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        <Pressable
+          testID="new-bill-party"
+          accessibilityRole="button"
+          accessibilityLabel={`${t('app.sales.billFor')}: ${party?.name ?? t('app.sales.walkIn')}`}
+          onPress={() => setSheet(true)}
+          style={({ pressed }) => [styles.party, { backgroundColor: pressed ? colours.line : colours.fill }]}
+        >
+          {party ? <UbAvatar name={party.name} size={36} /> : <UbIcon name="users" size={22} color={colours.muted} />}
+          <UbText variant="inputValue" numberOfLines={1} style={styles.flex}>
+            {party?.name ?? t('app.sales.walkIn')}
+          </UbText>
+          <View style={[styles.chev, { backgroundColor: colours.surface }]}>
+            <UbIcon name="chevron" size={18} color={colours.ink2} />
+          </View>
+        </Pressable>
+        {party ? (
+          <UbPillTabs<'now' | 'khata'>
+            testID="new-bill-pay"
+            tabs={[
+              { value: 'khata', label: t('app.sales.onKhata') },
+              { value: 'now', label: t('app.sales.paidNow') },
+            ]}
+            value={paidNow ? 'now' : 'khata'}
+            onChange={(v) => setPaidNow(v === 'now')}
+          />
+        ) : null}
+        <UbSearchInput testID="new-bill-search" value={q} onChange={setQ} placeholder={t('app.sales.searchItem')} clearLabel={t('moneybook.common.close')} />
+        {lines.length ? (
+          <View>
+            {lines.map((l, i) => (
+              <UbListRow
+                key={l.item.id}
+                testID="new-bill-line"
+                title={l.item.name}
+                sub={`${qtyText(l.qty)} × ${formatInr(l.item.sellingPrice)}`}
+                amount={rupees(itemsTotal([l]))}
+                first={i === 0}
+                last={i === lines.length - 1}
+                onPress={() => pick(l.item)}
+                accessibilityLabel={`${l.item.name}, ${qtyText(l.qty)} × ${formatInr(l.item.sellingPrice)}, ${t('app.sales.tapToChange')}`}
+              />
+            ))}
+          </View>
+        ) : null}
+        {lines.length ? (
+          <UbText variant="caption" tone="muted" testID="new-bill-note">
+            {t('app.sales.itemsNote')}
+          </UbText>
+        ) : null}
+        {picked ? (
+          <View testID="new-bill-picked" style={[styles.picked, { backgroundColor: colours.surface, borderColor: colours.tealInk }]}>
+            <UbText variant="rowTitle" numberOfLines={2}>
+              {picked.item.name}
+            </UbText>
+            <UbText variant="caption" tone="muted">
+              {[formatInr(picked.item.sellingPrice), picked.item.onHand !== null ? t('app.sales.inStock', { qty: qtyText(picked.item.onHand) }) : ''].filter(Boolean).join(' · ')}
+            </UbText>
+          </View>
+        ) : null}
+        {!picked && found !== null ? (
+          shownItems.length ? (
+            <View>
+              {shownItems.map((item, i) => (
+                <UbListRow
+                  key={item.id}
+                  testID="new-bill-item"
+                  icon="box"
+                  title={item.name}
+                  sub={[formatInr(item.sellingPrice), item.onHand !== null ? t('app.sales.inStock', { qty: qtyText(item.onHand) }) : ''].filter(Boolean).join(' · ')}
+                  first={i === 0}
+                  last={i === shownItems.length - 1}
+                  onPress={() => pick(item)}
+                />
+              ))}
+            </View>
+          ) : (
+            <UbText variant="body" tone="muted" align="center" testID="new-bill-noitems" style={styles.none}>
+              {q ? t('app.sales.noItemMatch') : t('app.sales.noItems')}
+            </UbText>
+          )
+        ) : null}
+      </ScrollView>
+      <PartySheet
+        open={sheet}
+        current={party}
+        onClose={() => setSheet(false)}
+        onPick={(p) => {
+          setParty(p);
+          setPaidNow(!p);
+          setSheet(false);
+        }}
+      />
+    </UbScreen>
+  );
+}
+
+/** Who the bill is for: Walk-in, or one of the shop's customers, searched on the server. */
+function PartySheet({ open, current, onClose, onPick }: Readonly<{ open: boolean; current: Party; onClose: () => void; onPick: (p: Party) => void }>) {
+  const { t } = useTranslation();
+  const dispatch = useAppDispatch();
+  const [q, setQ] = useState('');
+  const [rows, setRows] = useState<PartyRow[]>([]);
+  const maxHeight = useMemo(() => Dimensions.get('window').height * 0.45, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      listParties({ q: q.trim(), type: 'customer', balance: 'all', sort: q ? 'name' : 'recent', page: 1, pageSize: 20 }, controller.signal)
+        .then((page) => setRows(page.rows))
+        .catch((thrown) => {
+          if (!controller.signal.aborted) dispatch(snackbarShown({ message: t(toApiError(thrown).status === 0 ? 'common.network.offline' : 'app.common.errorBody') }));
+        });
+    }, q ? 300 : 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, q, dispatch, t]);
+
+  return (
+    <UbActionSheet open={open} onClose={onClose} title={t('app.sales.billFor')} closeLabel={t('moneybook.common.close')}>
+      <View style={styles.sheetSearch}>
+        <UbSearchInput testID="bill-party-search" value={q} onChange={setQ} placeholder={t('app.party.search')} clearLabel={t('moneybook.common.close')} />
+      </View>
+      <ScrollView style={{ maxHeight }} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetList}>
+        <UbSheetOption testID="bill-party-walkin" label={t('app.sales.walkIn')} selected={!current} onPress={() => onPick(null)} />
+        {rows.map((p) => (
+          <UbSheetOption key={p.id} testID="bill-party-option" label={p.name} selected={current?.id === p.id} onPress={() => onPick({ id: p.id, name: p.name })} />
+        ))}
+      </ScrollView>
+    </UbActionSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { padding: 16, paddingTop: 8, gap: 12, flexGrow: 1 },
+  flex: { flex: 1, minWidth: 0 },
+  party: { height: 56, borderRadius: 28, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: 8 },
+  chev: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  picked: { borderRadius: 24, borderWidth: 2, padding: 16, gap: 4 },
+  none: { paddingVertical: 24 },
+  foot: { paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, gap: 8 },
+  sheetSearch: { marginBottom: 8 },
+  sheetList: { gap: 8 },
+});

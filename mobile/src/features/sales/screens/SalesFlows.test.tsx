@@ -1,0 +1,158 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+
+import { apiError, calls, installFakeApi, ok } from '../../../test/fakeApi';
+import { renderApp, SESSION } from '../../../test/renderApp';
+import { todayIst } from '../../../utils/dates';
+
+const SHOP = { id: 't1', membership_id: 'm1', name: 'Patel Hardware', role: 'owner', is_default: true, status: 'active', tenant_status: 'active', onboarding_step: 4, primary_app: 'shop' };
+const ME = { ...SESSION, tenants: [SHOP], active_tenant_id: 't1', landing: { kind: 'app', tenant_id: 't1', app: 'shop', path: '/dashboard' } };
+const DASH = { tiles: { to_collect: { amount: '0.00' } }, recent_activity: [], low_stock_items: [], first_use: { has_party: true, has_item: true, has_document: true } };
+const today = todayIst();
+const row = (id: string, over: Record<string, unknown> = {}) => ({
+  id, kind: 'invoice', number: `INV/26-27/000${id}`, status: 'issued', party: { id: 'p1', name: 'Mehta Builders' }, walk_in_name: null,
+  document_date: today, due_on: null, grand_total: '790.00', amount_paid: '0.00', amount_due: '790.00', is_overdue: false, ...over,
+});
+const LIST_META = { page: 1, page_size: 25, total: 2, total_pages: 1, totals: { count: 2, grand_total: '12400.00', amount_due: '790.00' }, tabs: {}, has_any: true };
+const BILL = {
+  ...row('1'), subtotal: '790.00', discount_amount: '0.00', cgst_total: '0.00', sgst_total: '0.00', igst_total: '0.00', cess_total: '0.00', round_off: '0.00',
+  supplier: { gstin: null }, version: 2,
+  lines: [{ id: 'l1', description: 'Ambuja Cement 50 kg', qty: '2.000', unit_code: 'BAG', unit_price: '395.00', line_total: '790.00' }],
+};
+const ITEM = { id: 'i1', name: 'Ambuja Cement 50 kg', unit: { code: 'BAG', allow_decimal: false }, selling_price: '395.00', tax_code: 'GST18', track_stock: true, on_hand: '40.000' };
+
+type Reply = { status: number; body: unknown };
+const server = (over: (call: Parameters<Parameters<typeof installFakeApi>[0]>[0]) => Reply | null = () => null) =>
+  installFakeApi((call) => {
+    const mine = over(call);
+    if (mine) return mine;
+    if (call.url === '/auth/me') return ok(ME);
+    if (call.url === '/reports/dashboard') return ok(DASH);
+    if (call.url === '/memberships/apps') return ok([]);
+    if (call.url === '/sales/invoices' && call.method === 'GET') return ok([row('1'), row('2', { party: null, status: 'paid', amount_paid: '840.00', amount_due: '0.00', grand_total: '840.00' })], LIST_META);
+    if (call.url === '/sales/invoices' && call.method === 'POST') return { status: 201, body: { data: { ...BILL, id: 'd9', status: 'draft', version: 1 } } };
+    if (call.url === '/sales/invoices/d9/issue') return ok({ ...BILL, id: 'd9', number: 'INV/26-27/0009' });
+    if (call.url === '/sales/invoices/d9' || call.url === '/sales/invoices/1') return ok(call.url.endsWith('d9') ? { ...BILL, id: 'd9', number: 'INV/26-27/0009' } : BILL);
+    if (call.url === '/items') return ok([ITEM]);
+    if (call.url === '/parties') return ok([{ id: 'p1', name: 'Mehta Builders', balance: '0.00' }], { page: 1, total: 1, total_pages: 1 });
+    if (call.url === '/payments') return { status: 201, body: { data: { id: 'r1' } } };
+    return apiError(404, 'not_found');
+  });
+
+const openSales = async () => {
+  await renderApp({ signedIn: true });
+  await fireEvent.press(await screen.findByTestId('tab-sales'));
+  return screen.findByTestId('screen-sales');
+};
+
+describe('Business · Sales', () => {
+  /** The Sales tab said "opens on the website"; the phone now lists the day's bills with the server's totals. */
+  it('lists today’s bills with the server’s day total, and each bill’s state', async () => {
+    server();
+    await openSales();
+    expect(await screen.findByText('₹12,400')).toBeTruthy(); // meta.totals, not 790 + 840
+    expect(within(screen.getByTestId('sales-totals')).getByText('2')).toBeTruthy();
+    expect(screen.getByText('Mehta Builders')).toBeTruthy();
+    expect(screen.getByText('Walk-in')).toBeTruthy();
+    expect(screen.getByText('Due')).toBeTruthy();
+    expect(screen.getByText('Paid')).toBeTruthy();
+    expect(calls.find((c) => c.url === '/sales/invoices')?.params).toMatchObject({ book: 'shop', date_from: today, date_to: today });
+  });
+
+  it('asks the server for the day chosen in the strip', async () => {
+    server();
+    await openSales();
+    await screen.findByText('₹12,400');
+    const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    await fireEvent.press(screen.getByTestId(`sales-day-${yesterday}`));
+    await waitFor(() => expect(calls.some((c) => c.url === '/sales/invoices' && c.params?.date_from === yesterday)).toBe(true));
+  });
+
+  it('opens a bill with its lines and the server’s total, and Got money starts at what is left', async () => {
+    server();
+    await openSales();
+    await fireEvent.press(await screen.findByText('Mehta Builders'));
+    expect(await screen.findByTestId('screen-bill')).toBeTruthy();
+    expect(await screen.findByText('Ambuja Cement 50 kg')).toBeTruthy();
+    expect(screen.getByText('2 × ₹395.00')).toBeTruthy();
+    expect(screen.getByTestId('bill-total')).toHaveTextContent('₹790');
+    await fireEvent.press(screen.getByTestId('bill-got'));
+    expect(await screen.findByTestId('entry-amount')).toHaveTextContent('₹790');
+  });
+
+  /** More than the bill owes would leave money with nowhere to go: refused on the phone. */
+  it('refuses more than is left on the bill, then posts a receipt allocated to it', async () => {
+    server();
+    await openSales();
+    await fireEvent.press(await screen.findByText('Mehta Builders'));
+    await fireEvent.press(await screen.findByTestId('bill-got'));
+    await fireEvent.press(await screen.findByTestId('key-0'));
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(await screen.findByTestId('entry-error')).toHaveTextContent('Only ₹790 is left on this bill.');
+    expect(calls.some((c) => c.url === '/payments')).toBe(false);
+    await fireEvent.press(screen.getByTestId('key-del'));
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    await waitFor(() => expect(calls.some((c) => c.url === '/payments')).toBe(true));
+    const pay = calls.find((c) => c.url === '/payments');
+    expect(pay?.data).toMatchObject({ direction: 'in', party_id: 'p1', amount: '790.00', allocations: [{ document_type: 'sales_document', document_id: '1', amount: '790.00' }] });
+    expect(pay?.headers['Idempotency-Key']).toBeTruthy();
+  });
+
+  /** A walk-in bill must be paid in full, and only the server knows the full amount: draft, then issue with its total. */
+  it('saves a walk-in bill as a draft, then issues it paid with the server’s own total', async () => {
+    server();
+    await openSales();
+    await screen.findByText('₹12,400');
+    await fireEvent.press(screen.getByTestId('sales-new'));
+    await screen.findByTestId('screen-new-bill');
+    await fireEvent.press(await screen.findByText('Ambuja Cement 50 kg'));
+    await fireEvent.press(screen.getByTestId('bill-dock-more'));
+    expect(screen.getByTestId('bill-dock-qty')).toHaveTextContent('2');
+    await fireEvent.press(screen.getByTestId('bill-dock-add'));
+    expect(screen.getByTestId('new-bill-save')).toHaveTextContent('Save bill · ₹790');
+    await fireEvent.press(screen.getByTestId('new-bill-save'));
+    expect(await screen.findByTestId('screen-bill')).toBeTruthy();
+    const draft = calls.find((c) => c.url === '/sales/invoices' && c.method === 'POST');
+    expect(draft?.data).toMatchObject({ party_id: null, document_date: today, lines: [{ item_id: 'i1', qty: '2' }] });
+    expect((draft?.data as { client_draft_key?: string }).client_draft_key).toBeTruthy();
+    const issue = calls.find((c) => c.url === '/sales/invoices/d9/issue');
+    expect(issue?.data).toMatchObject({ payment: { mode_breakup: [{ mode: 'cash', amount: '790.00' }] } });
+    expect(issue?.headers['Idempotency-Key']).toBeTruthy();
+  });
+
+  it('puts a party’s bill on khata — no payment — and the same keys are sent again on a retry', async () => {
+    let fail = true;
+    server((call) => {
+      if (call.url === '/sales/invoices/d9/issue' && fail) {
+        fail = false;
+        return apiError(500, 'server_error');
+      }
+      return null;
+    });
+    await openSales();
+    await screen.findByText('₹12,400');
+    await fireEvent.press(screen.getByTestId('sales-new'));
+    await fireEvent.press(await screen.findByTestId('new-bill-party'));
+    const sheet = await screen.findByTestId('action-sheet');
+    await fireEvent.press(await within(sheet).findByText('Mehta Builders'));
+    expect(screen.getByTestId('new-bill-pay-khata')).toBeSelected();
+    await fireEvent.press(await screen.findByText('Ambuja Cement 50 kg'));
+    await fireEvent.press(screen.getByTestId('bill-dock-add'));
+    await fireEvent.press(screen.getByTestId('new-bill-save'));
+    expect(await screen.findByTestId('new-bill-error')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('new-bill-save'));
+    expect(await screen.findByTestId('screen-bill')).toBeTruthy();
+    const drafts = calls.filter((c) => c.url === '/sales/invoices' && c.method === 'POST');
+    const issues = calls.filter((c) => c.url === '/sales/invoices/d9/issue');
+    expect(drafts[0].data).toMatchObject({ party_id: 'p1' });
+    expect((drafts[1].data as { client_draft_key: string }).client_draft_key).toBe((drafts[0].data as { client_draft_key: string }).client_draft_key);
+    expect(issues[1].headers['Idempotency-Key']).toBe(issues[0].headers['Idempotency-Key']);
+    expect((issues[1].data as { payment?: unknown }).payment).toBeUndefined();
+  });
+
+  it('says so plainly when the server refuses the list, with a way to try again', async () => {
+    server((call) => (call.url === '/sales/invoices' && call.method === 'GET' ? (apiError(500, 'server_error')) : null));
+    await openSales();
+    expect(await screen.findByTestId('sales-error')).toBeTruthy();
+    expect(screen.getByTestId('sales-retry')).toBeTruthy();
+  });
+});
