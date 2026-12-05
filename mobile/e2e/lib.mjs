@@ -281,7 +281,7 @@ export const rupees = (value) => {
  * with dev's menu (Quotations, orders, challans…) and pushed Language below
  * the fold on a 720 px phone; a check that taps it must scroll like a person.
  */
-export const scrollToId = async (id, timeout = 10000) => {
+export const scrollToId = async (id, timeout = 30000) => {
   const { w, h } = screenSize();
   const until = Date.now() + timeout;
   // On screen means above the bottom tab bar, not merely in the tree: a row under the

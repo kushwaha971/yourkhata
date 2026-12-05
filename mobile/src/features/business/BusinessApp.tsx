@@ -1,6 +1,6 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { UbListRow } from '../../design-system';
+import { UbListRow, UbSection, type IconName } from '../../design-system';
 import { useTranslation } from '../../i18n/useTranslation';
 import { FlowListScreen } from '../flows/screens/FlowListScreen';
 import { FlowScreen } from '../flows/screens/FlowScreen';
@@ -40,7 +40,7 @@ import { NewBillScreen } from '../sales/screens/NewBillScreen';
 import { SalesScreen } from '../sales/screens/SalesScreen';
 
 import { BusinessTabs } from './components/BusinessTabs';
-import { BusinessNavProvider, useBusinessNav } from './navigation';
+import { BusinessNavProvider, useBusinessNav, type BusinessRoute } from './navigation';
 import { HomeScreen } from './screens/HomeScreen';
 import { WebPartScreen } from './screens/WebPartScreen';
 
@@ -51,30 +51,73 @@ function BusinessParts(): React.JSX.Element {
   // B2 — rows the server's features turn on; screens never read the kind of business.
   const features = useAppSelector((s) => s.auth.session?.business?.features ?? []);
   const orders = features.includes('orders');
+  type Row = { id: string; title: string; icon: IconName; go: BusinessRoute; show?: boolean };
+  // Dev's Shop sections, in its order, so a row sits where the website puts it.
+  const sections: { head: string; rows: Row[] }[] = [
+    {
+      head: 'nav.section.sales',
+      rows: [
+        { id: 'estimates', title: t('nav.estimates'), icon: 'bill', go: { name: 'flows', kind: 'estimate' } },
+        { id: 'sales-orders', title: t('nav.salesOrders'), icon: 'bill', go: { name: 'flows', kind: 'sales_order' }, show: orders },
+        { id: 'challans', title: t('nav.challans'), icon: 'truck', go: { name: 'flows', kind: 'delivery_challan' }, show: orders },
+        { id: 'credit-notes', title: t('nav.creditNotes'), icon: 'bill', go: { name: 'flows', kind: 'credit_note' } },
+      ],
+    },
+    {
+      head: 'nav.section.purchases',
+      rows: [
+        { id: 'purchases', title: t('nav.purchases'), icon: 'truck', go: { name: 'purchases', kind: 'purchase_bill' } },
+        { id: 'purchase-orders', title: t('nav.purchaseOrders'), icon: 'truck', go: { name: 'purchases', kind: 'purchase_order' }, show: orders },
+        { id: 'debit-notes', title: t('nav.debitNotes'), icon: 'truck', go: { name: 'purchases', kind: 'debit_note' } },
+        { id: 'expenses', title: t('expenses.title'), icon: 'cash', go: { name: 'expenses' } },
+      ],
+    },
+    {
+      head: 'nav.section.stock',
+      rows: [
+        { id: 'stock-summary', title: t('nav.stockSummary'), icon: 'box', go: { name: 'stockSummary' } },
+        { id: 'low-stock', title: t('nav.lowStock'), icon: 'box', go: { name: 'lowStock' } },
+      ],
+    },
+    {
+      head: 'nav.section.money',
+      rows: [
+        { id: 'payments', title: t('nav.payments'), icon: 'cash', go: { name: 'payments' } },
+        { id: 'cashbook', title: t('cashbook.title'), icon: 'book', go: { name: 'cashbook' } },
+      ],
+    },
+    { head: 'nav.section.insight', rows: [{ id: 'reports', title: t('nav.reports'), icon: 'chart', go: { name: 'reports' } }] },
+    {
+      head: 'nav.section.account',
+      rows: [
+        { id: 'profile', title: t('settings.profile.title'), icon: 'shield', go: { name: 'businessProfile' } },
+        { id: 'shop-features', title: t('settings.shop.title'), icon: 'apps', go: { name: 'shopFeatures' } },
+        { id: 'team', title: t('nav.team'), icon: 'users', go: { name: 'team' } },
+        { id: 'devices', title: t('sessions.nav'), icon: 'phone', go: { name: 'devices' } },
+        { id: 'activity', title: t('audit.title'), icon: 'today', go: { name: 'activity' } },
+        { id: 'plan', title: t('plan.card.title'), icon: 'star', go: { name: 'plan' } },
+      ],
+    },
+  ];
   return (
-    <View>
-      <UbListRow testID="more-estimates" title={t('nav.estimates')} icon="bill" first chevron onPress={() => nav.push({ name: 'flows', kind: 'estimate' })} />
-      {orders ? <UbListRow testID="more-sales-orders" title={t('nav.salesOrders')} icon="bill" chevron onPress={() => nav.push({ name: 'flows', kind: 'sales_order' })} /> : null}
-      {orders ? <UbListRow testID="more-challans" title={t('nav.challans')} icon="truck" chevron onPress={() => nav.push({ name: 'flows', kind: 'delivery_challan' })} /> : null}
-      <UbListRow testID="more-credit-notes" title={t('nav.creditNotes')} icon="bill" chevron onPress={() => nav.push({ name: 'flows', kind: 'credit_note' })} />
-      <UbListRow testID="more-purchases" title={t('nav.purchases')} icon="truck" chevron onPress={() => nav.push({ name: 'purchases', kind: 'purchase_bill' })} />
-      {orders ? <UbListRow testID="more-purchase-orders" title={t('nav.purchaseOrders')} icon="truck" chevron onPress={() => nav.push({ name: 'purchases', kind: 'purchase_order' })} /> : null}
-      <UbListRow testID="more-debit-notes" title={t('nav.debitNotes')} icon="truck" chevron onPress={() => nav.push({ name: 'purchases', kind: 'debit_note' })} />
-      <UbListRow testID="more-stock-summary" title={t('nav.stockSummary')} icon="box" chevron onPress={() => nav.push({ name: 'stockSummary' })} />
-      <UbListRow testID="more-low-stock" title={t('nav.lowStock')} icon="box" chevron onPress={() => nav.push({ name: 'lowStock' })} />
-      <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" chevron onPress={() => nav.push({ name: 'expenses' })} />
-      <UbListRow testID="more-payments" title={t('nav.payments')} icon="cash" chevron onPress={() => nav.push({ name: 'payments' })} />
-      <UbListRow testID="more-cashbook" title={t('cashbook.title')} icon="book" chevron onPress={() => nav.push({ name: 'cashbook' })} />
-      <UbListRow testID="more-reports" title={t('nav.reports')} icon="chart" chevron onPress={() => nav.push({ name: 'reports' })} />
-      <UbListRow testID="more-profile" title={t('settings.profile.title')} icon="shield" chevron onPress={() => nav.push({ name: 'businessProfile' })} />
-      <UbListRow testID="more-shop-features" title={t('settings.shop.title')} icon="apps" chevron onPress={() => nav.push({ name: 'shopFeatures' })} />
-      <UbListRow testID="more-team" title={t('nav.team')} icon="users" chevron onPress={() => nav.push({ name: 'team' })} />
-      <UbListRow testID="more-devices" title={t('sessions.nav')} icon="phone" chevron onPress={() => nav.push({ name: 'devices' })} />
-      <UbListRow testID="more-activity" title={t('audit.title')} icon="today" chevron onPress={() => nav.push({ name: 'activity' })} />
-      <UbListRow testID="more-plan" title={t('plan.card.title')} icon="star" last chevron onPress={() => nav.push({ name: 'plan' })} />
+    <View style={partStyles.sections}>
+      {sections.map((sec) => {
+        const rows = sec.rows.filter((r) => r.show !== false);
+        return (
+          <UbSection key={sec.head} head={t(sec.head)}>
+            <View>
+              {rows.map((r, i) => (
+                <UbListRow key={r.id} testID={`more-${r.id}`} title={r.title} icon={r.icon} chevron first={i === 0} last={i === rows.length - 1} onPress={() => nav.push(r.go)} />
+              ))}
+            </View>
+          </UbSection>
+        );
+      })}
     </View>
   );
 }
+
+const partStyles = StyleSheet.create({ sections: { gap: 4 } });
 
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
