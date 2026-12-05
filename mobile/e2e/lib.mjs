@@ -294,6 +294,12 @@ export const scrollToId = async (id, timeout = 60000) => {
     await sleep(700);
     hit = visible(byId(id, dump()));
   }
+  // A long swipe flings on: a tap while the list still moves only stops it, and the
+  // row stays unpressed (Cash book run, 5 Dec). Let it settle, then read where it is.
+  if (hit) {
+    await sleep(900);
+    hit = visible(byId(id, dump())) ?? hit;
+  }
   return { hit };
 };
 

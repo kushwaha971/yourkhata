@@ -2909,5 +2909,8 @@
   "ledger.source.payment_out": "Payment made",
   "ledger.source.purchase_bill": "Purchase bill",
   "ledger.source.receipt": "Receipt",
-  "ledger.source.void": "Void"
+  "ledger.source.void": "Void",
+  "tax.rate.EXEMPT": "Exempt",
+  "tax.rate.NIL": "Nil rated",
+  "tax.rate.NONGST": "Non-GST supply"
 }

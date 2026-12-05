@@ -132,8 +132,9 @@ for (const { size, density, hi } of SIZES) {
   await waitId('screen-item-form', 8000);
   // Each field is brought on screen, typed into, and the keyboard put away first.
   const field = async (id) => {
-    for (let i = 0; i < 4 && !(byId(id, dump())?.y2 < screenSize().h * 0.8); i += 1) {
-      shell(`input swipe ${Math.round(width / 2)} ${Math.round(screenSize().h * 0.7)} ${Math.round(width / 2)} ${Math.round(screenSize().h * 0.4)} 300`);
+    for (let i = 0; i < 8 && !(byId(id, dump())?.y2 < screenSize().h * 0.8); i += 1) {
+      // In the left gutter: a swipe that starts on a select presses it (this run opened the GST sheet, 5 Dec).
+      shell(`input swipe ${Math.round(width * 0.02)} ${Math.round(screenSize().h * 0.7)} ${Math.round(width * 0.02)} ${Math.round(screenSize().h * 0.4)} 300`);
       await sleep(400);
     }
     return byId(id, dump());

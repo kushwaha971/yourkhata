@@ -67,8 +67,9 @@ for (const [n, { size, density, hi }] of SIZES.entries()) {
   const { w: width, h: height } = screenSize();
   const at = `@ ${size}${hi ? ' hi' : ''}`;
   const field = async (id) => {
+    // In the left gutter: a swipe that starts on a select presses it (Items run opened the GST sheet, 5 Dec).
     for (let i = 0; i < 8 && !(byId(id, dump())?.y2 < height * 0.8); i += 1) {
-      shell(`input swipe ${Math.round(width / 2)} ${Math.round(height * 0.7)} ${Math.round(width / 2)} ${Math.round(height * 0.45)} 300`);
+      shell(`input swipe ${Math.round(width * 0.02)} ${Math.round(height * 0.7)} ${Math.round(width * 0.02)} ${Math.round(height * 0.45)} 300`);
       await sleep(400);
     }
     return byId(id, dump());

@@ -16,6 +16,7 @@ import {
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
+import { taxRateLabel } from '../../../utils/taxRateLabel';
 import { useBusinessNav } from '../../business/navigation';
 import { newKey } from '../../sales/api/salesService';
 import { listTaxRates, listUnits } from '../api/itemService';
@@ -155,7 +156,7 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
         <UbSelectField
           testID="item-form-tax"
           label={t('items.form.tax.label')}
-          value={rate?.name}
+          value={rate ? taxRateLabel(rate, t) : undefined}
           placeholder={t('items.form.tax.required')}
           error={errors.taxCode}
           onPress={() => setSheet('tax')}
@@ -218,7 +219,7 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
           <UbSheetOption
             key={r.code}
             testID={`item-form-tax-${r.code}`}
-            label={r.name}
+            label={taxRateLabel(r, t)}
             selected={r.code === v.taxCode}
             onPress={() => {
               set('taxCode', r.code);

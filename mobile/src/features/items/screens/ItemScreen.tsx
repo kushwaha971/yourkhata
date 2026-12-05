@@ -9,6 +9,7 @@ import { BRAND, useColours } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
 import { formatInr, rupees } from '../../../utils/money';
 import { markReady } from '../../../utils/perf';
+import { taxRateLabel } from '../../../utils/taxRateLabel';
 import { useBusinessNav } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { archiveItem, fetchItem, selectItems } from '../redux/itemsSlice';
@@ -99,7 +100,7 @@ export function ItemScreen({ id }: Readonly<{ id: string }>): React.JSX.Element 
           <View style={[styles.card, { backgroundColor: colours.surface }]}>
             {line(t('items.form.sellingPrice.label'), formatInr(shown.sellingPrice), 'item-price')}
             {shown.purchasePrice !== null ? line(t('items.form.purchasePrice.label'), formatInr(shown.purchasePrice)) : null}
-            {line(t('items.form.tax.label'), shown.hsnSac ? t('items.detail.taxLine', { name: shown.taxName, hsn: shown.hsnSac }) : shown.taxName)}
+            {line(t('items.form.tax.label'), shown.hsnSac ? t('items.detail.taxLine', { name: taxRateLabel({ code: shown.taxCode, name: shown.taxName }, t), hsn: shown.hsnSac }) : taxRateLabel({ code: shown.taxCode, name: shown.taxName }, t))}
           </View>
         </UbSection>
         <UbSection head={t('items.detail.stock.title')}>
