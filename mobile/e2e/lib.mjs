@@ -289,9 +289,9 @@ export const scrollToId = async (id, timeout = 60000) => {
   // Items), and a row flung past the top was "found" too and never pressed (5 Dec).
   // The floor is the tab bar's top when one is drawn, else the bottom edge: a sheet has
   // no tab bar, and a fixed 86 % floor never "saw" GST 18% in plain view (5 Dec).
-  const visible = (n) => {
+  // One screen reading per step (each takes ~2.6 s): the row and the tab bar from the same tree.
+  const visible = (n, tree) => {
     if (!n) return null;
-    const tree = dump();
     const bar = ['tab-home', 'tab-more'].map((t) => byId(t, tree)).find(Boolean);
     const floor = bar ? bar.y1 : h * 0.97;
     return n.y1 >= h * 0.12 && n.y2 <= floor ? n : null;
@@ -299,9 +299,10 @@ export const scrollToId = async (id, timeout = 60000) => {
   let hit = null;
   let last = null;
   while (Date.now() < until) {
-    await sleep(600);
-    const node = byId(id, dump());
-    const seen = visible(node);
+    await sleep(300);
+    const tree = dump();
+    const node = byId(id, tree);
+    const seen = visible(node, tree);
     // Tap only a row that has stopped: the same place in two readings in a row. A
     // settling list moved Cash book under the tab bar after it was "found", and the
     // tap landed on Items (5 Dec).
