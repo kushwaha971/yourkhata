@@ -296,19 +296,24 @@ export const scrollToId = async (id, timeout = 60000) => {
     const floor = bar ? bar.y1 : h * 0.97;
     return n.y1 >= h * 0.12 && n.y2 <= floor ? n : null;
   };
-  let hit = visible((await waitId(id, Math.min(3000, timeout))).hit);
-  while (!hit && Date.now() < until) {
+  let hit = null;
+  let last = null;
+  while (Date.now() < until) {
+    await sleep(600);
     const node = byId(id, dump());
+    const seen = visible(node);
+    // Tap only a row that has stopped: the same place in two readings in a row. A
+    // settling list moved Cash book under the tab bar after it was "found", and the
+    // tap landed on Items (5 Dec).
+    if (seen && last && seen.y1 === last.y1 && seen.y2 === last.y2) {
+      hit = seen;
+      break;
+    }
+    last = seen;
+    if (seen) continue;
     // Past the top: come back a short way. Below, or not drawn yet: go on down.
-    if (node && node.y1 < h * 0.12) shell(`input swipe ${Math.round(w * 0.02)} ${Math.round(h * 0.4)} ${Math.round(w * 0.02)} ${Math.round(h * 0.7)} 400`);
-    else shell(`input swipe ${Math.round(w * 0.02)} ${Math.round(h * 0.78)} ${Math.round(w * 0.02)} ${Math.round(h * 0.3)} 400`);
-    await sleep(900);
-    hit = visible(byId(id, dump()));
-  }
-  // A swipe flings on: a tap while the list still moves only stops it. Let it settle.
-  if (hit) {
-    await sleep(700);
-    hit = visible(byId(id, dump())) ?? hit;
+    if (node && node.y1 < h * 0.12) shell(`input swipe ${Math.round(w / 2)} ${Math.round(h * 0.4)} ${Math.round(w / 2)} ${Math.round(h * 0.7)} 400`);
+    else shell(`input swipe ${Math.round(w / 2)} ${Math.round(h * 0.78)} ${Math.round(w / 2)} ${Math.round(h * 0.3)} 400`);
   }
   return { hit };
 };

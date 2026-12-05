@@ -139,15 +139,16 @@ for (const { size, density, hi } of SIZES) {
     }
     return byId(id, dump());
   };
+  const settled = async (id) => (await scrollToId(id)).hit;
   const fill = async (id, text) => {
-    tap(await field(id));
+    tap(await settled(id));
     type(text);
     hideKeyboard();
     await sleep(500);
   };
   await fill('item-form-name', name);
   await fill('item-form-selling', '450');
-  tap(await field('item-form-tax'));
+  tap(await settled('item-form-tax'));
   tap((await scrollToId('item-form-tax-GST18')).hit); // below the sheet's fold on a 720 px phone
   await sleep(400);
   await fill('item-form-opening', '12');

@@ -67,8 +67,9 @@ for (const [n, { size, density, hi }] of SIZES.entries()) {
     }
     return byId(id, dump());
   };
+  const settled = async (id) => (await scrollToId(id)).hit;
   const fill = async (id, text) => {
-    tap(await field(id));
+    tap(await settled(id));
     type(text);
     hideKeyboard();
     await sleep(500);

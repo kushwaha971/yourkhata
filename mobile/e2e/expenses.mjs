@@ -74,8 +74,9 @@ for (const [n, { size, density, hi }] of SIZES.entries()) {
     }
     return byId(id, dump());
   };
+  const settled = async (id) => (await scrollToId(id)).hit;
   const fill = async (id, text) => {
-    tap(await field(id));
+    tap(await settled(id));
     type(text);
     hideKeyboard();
     await sleep(500);
@@ -110,12 +111,12 @@ for (const [n, { size, density, hi }] of SIZES.entries()) {
   tap((await waitId('expenses-add', 8000)).hit);
   await waitId('screen-expense-form', 8000);
   await fill('expense-form-amount', '350');
-  tap(await field('expense-form-category'));
+  tap(await settled('expense-form-category'));
   tap((await waitId('expense-category-search', 5000)).hit);
   type(catName);
   tap((await waitId('expense-category-new', 8000)).hit);
   await sleep(800);
-  tap(await field('expense-form-mode-upi'));
+  tap(await settled('expense-form-mode-upi'));
   await sleep(300);
   await fill('expense-form-reference', 'UTR123');
   await fill('expense-form-note', `Loading ${n + 1}`);
