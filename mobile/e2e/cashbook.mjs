@@ -119,7 +119,7 @@ for (const { size, density, hi } of SIZES) {
   shell(`input swipe ${Math.round(width / 2)} ${Math.round(height * 0.3)} ${Math.round(width / 2)} ${Math.round(height * 0.9)} 300`);
   shell(`input swipe ${Math.round(width / 2)} ${Math.round(height * 0.3)} ${Math.round(width / 2)} ${Math.round(height * 0.9)} 300`);
   await sleep(500);
-  tap((await waitId('cashbook-more', 5000)).hit);
+  tap((await scrollToId('cashbook-more')).hit);
   await sleep(500);
   r = await waitId('cashbook-figures', 5000);
   check(`More details shows the four figures, money in and out the server's ${at}`, !!r.hit && texts(r.nodes).some((x) => x.includes(inr(server.range.in.total)) && x.includes(inr(server.range.out.total))), texts(r.nodes ?? []).filter((x) => x.includes('₹')).join(' | ').slice(0, 300));

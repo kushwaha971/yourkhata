@@ -281,7 +281,7 @@ export const rupees = (value) => {
  * with dev's menu (Quotations, orders, challans…) and pushed Language below
  * the fold on a 720 px phone; a check that taps it must scroll like a person.
  */
-export const scrollToId = async (id, timeout = 30000) => {
+export const scrollToId = async (id, timeout = 60000) => {
   const { w, h } = screenSize();
   const until = Date.now() + timeout;
   // On screen means above the bottom tab bar, not merely in the tree: a row under the
@@ -289,8 +289,9 @@ export const scrollToId = async (id, timeout = 30000) => {
   const visible = (n) => (n && n.y2 <= h * 0.86 ? n : null);
   let hit = visible((await waitId(id, Math.min(3000, timeout))).hit);
   while (!hit && Date.now() < until) {
-    shell(`input swipe ${Math.round(w / 2)} ${Math.round(h * 0.7)} ${Math.round(w / 2)} ${Math.round(h * 0.35)} 300`);
-    await sleep(500);
+    // Long swipes: More now holds dev's whole menu, and short ones ran out of time half way.
+    shell(`input swipe ${Math.round(w / 2)} ${Math.round(h * 0.78)} ${Math.round(w / 2)} ${Math.round(h * 0.22)} 250`);
+    await sleep(700);
     hit = visible(byId(id, dump()));
   }
   return { hit };

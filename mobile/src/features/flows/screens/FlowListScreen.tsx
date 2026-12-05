@@ -11,10 +11,19 @@ import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
 import type { ExpensePreset } from '../../expenses/types';
 import { resolvePreset } from '../../expenses/view-model/expenseDisplay';
+import { resolvePreset as resolveStatementPreset } from '../../statement/api/statementService';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { FLOW_NS, FLOW_STAT, FLOW_TABS, listFlow, type FlowKind, type FlowPage } from '../api/flowService';
 
-const PRESETS: readonly ExpensePreset[] = ['today', 'yesterday', 'thisWeek', 'thisMonth', 'lastMonth'];
+// Dev's INVOICE_PRESETS (the bills lists' periods): no "Last month", and both financial years.
+type Preset = Exclude<ExpensePreset, 'lastMonth'> | 'lastFy';
+const PRESETS: readonly Preset[] = ['today', 'yesterday', 'thisWeek', 'thisMonth', 'thisFy', 'lastFy'];
+/** Dev's `resolveInvoicePreset`: Last FY from the statement's rule, the rest from the expenses one. */
+const resolve = (p: Preset, today: string): { dateFrom: string; dateTo: string } => {
+  if (p !== 'lastFy') return resolvePreset(p, today);
+  const r = resolveStatementPreset('lastFy', today);
+  return { dateFrom: r.dateFrom ?? today, dateTo: r.dateTo ?? today };
+};
 const NAV: Readonly<Record<FlowKind, string>> = { estimate: 'nav.estimates', credit_note: 'nav.creditNotes', sales_order: 'nav.salesOrders', delivery_challan: 'nav.challans' };
 
 /**
@@ -28,7 +37,7 @@ export function FlowListScreen({ kind }: Readonly<{ kind: FlowKind }>): React.JS
   const nav = useBusinessNav();
   const today = useMemo(() => todayIst(), []);
   const ns = FLOW_NS[kind];
-  const [preset, setPreset] = useState<ExpensePreset>('thisMonth');
+  const [preset, setPreset] = useState<Preset>('thisMonth');
   const [tab, setTab] = useState('all');
   const [q, setQ] = useState('');
   const [page, setPage] = useState<FlowPage | null>(null);
@@ -38,7 +47,7 @@ export function FlowListScreen({ kind }: Readonly<{ kind: FlowKind }>): React.JS
   const load = useCallback(
     (signal?: AbortSignal) => {
       setLoading(true);
-      listFlow(kind, { tab, q, page: 1, ...resolvePreset(preset, today) }, signal)
+      listFlow(kind, { tab, q, page: 1, ...resolve(preset, today) }, signal)
         .then((p) => {
           setPage(p);
           setFailed(null);
@@ -128,7 +137,7 @@ export function FlowListScreen({ kind }: Readonly<{ kind: FlowKind }>): React.JS
         refreshControl={<RefreshControl refreshing={!!page && loading} onRefresh={() => load()} tintColor={BRAND.teal} colors={[BRAND.teal]} />}
       >
         <UbSearchInput testID="flow-search" value={q} onChange={setQ} placeholder={t('sales.search.placeholder')} clearLabel={t('moneybook.common.close')} />
-        <UbChips<ExpensePreset> testID="flow-period" chips={PRESETS.map((p) => ({ value: p, label: t(`sales.period.${p}`) }))} selected={preset} onSelect={setPreset} />
+        <UbChips<Preset> testID="flow-period" chips={PRESETS.map((p) => ({ value: p, label: t(`sales.period.${p}`) }))} selected={preset} onSelect={setPreset} />
         <UbChips<string>
           testID="flow-tab"
           chips={FLOW_TABS[kind].map((x) => ({ value: x, label: page?.tabs[x] != null && x !== 'all' ? `${t(`${ns}.tab.${x}`)} ${page.tabs[x]}` : t(`${ns}.tab.${x}`) }))}
