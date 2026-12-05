@@ -171,13 +171,17 @@ for (const { size, density, hi } of SIZES) {
   // Stock count: two bags fewer on the shelf than in the books; Save sets the server's stock to it.
   tap((await waitId('low-stock-back', 5000)).hit);
   await more('more-stock-count');
+  // The count is of the main place: after Move stock that is not the item's total, so the
+  // shelf figure comes from the count's own "In books" (emulator, 5 Dec).
+  const countId = (await http('POST', '/stock-counts/open', { token, body: {} })).json.data?.id;
+  const books = Number(((await http('GET', `/stock-counts/${countId}/lines?q=Ambuja&page=1&page_size=50`, { token })).json.data ?? [])[0]?.books_qty);
   const shelfBefore = Number((await http('GET', `/items/${cement.id}`, { token })).json.data?.on_hand);
   r = await waitFor((n) => texts(n).includes('Ambuja Cement 50 kg'), { timeout: 15000 });
   tap(r.nodes.find((n) => n.text === 'Ambuja Cement 50 kg'));
   tap((await waitId('stock-count-qty', 8000)).hit);
   await sleep(400);
   for (let i = 0; i < 8; i += 1) shell('input keyevent 67');
-  type(String(shelfBefore - 2));
+  type(String(books - 2));
   await sleep(300);
   shell('input keyevent 66'); // the keyboard's tick saves the line
   await sleep(2000);
@@ -188,6 +192,58 @@ for (const { size, density, hi } of SIZES) {
   await sleep(2500);
   const shelfAfter = Number((await http('GET', `/items/${cement.id}`, { token })).json.data?.on_hand);
   check(`Stock count saves the shelf count: ${shelfBefore} → ${shelfBefore - 2} on the server ${at}`, shelfAfter === shelfBefore - 2, `${shelfBefore} → ${shelfAfter}`);
+
+  // Move stock: a godown named on the first visit, two bags moved into it.
+  await openTab('home', 'screen-business-home');
+  await more('more-move-stock');
+  r = await waitFor((n) => byId('move-place-name', n) || byId('move-add-item', n), { timeout: 15000 });
+  if (byId('move-place-name', r.nodes)) {
+    tap(byId('move-place-name', r.nodes));
+    type(`Godown${hi ? 'H' : 'E'}`);
+    hideKeyboard();
+    tap((await waitId('move-place-add', 5000)).hit);
+  }
+  tap((await waitId('move-add-item', 15000)).hit);
+  tap((await waitId(`move-pick-${cement.id}`, 10000)).hit);
+  const places = (await http('GET', '/locations', { token })).json.data ?? [];
+  const main = places.find((p) => p.is_default) ?? places[0];
+  const godown = places.find((p) => p.id !== main.id);
+  const held = async () => (await http('GET', `/stock-transfers/stock?from=${main.id}&to=${godown.id}&ids=${cement.id}`, { token })).json.data?.[0];
+  const pre = await held();
+  tap((await scrollToId(`move-qty-${cement.id}`)).hit);
+  type('2');
+  hideKeyboard();
+  fits(`Move stock ${at}`, width);
+  if (SHOTS) shot(`move-stock-${size}`);
+  tap((await waitId('move-save', 8000)).hit);
+  await sleep(2500);
+  const post = await held();
+  check(`Move stock moves two bags on the server ${at}`, Number(post.at_from) === Number(pre.at_from) - 2 && Number(post.at_to) === Number(pre.at_to) + 2, `${pre.at_from}/${pre.at_to} → ${post.at_from}/${post.at_to}`);
+
+  // Price lists: a new list 5% below usual price, which the server then holds.
+  await openTab('home', 'screen-business-home');
+  await more('more-price-lists');
+  tap((await waitId('price-lists-new', 15000)).hit);
+  const plName = `Wholesale ${hi ? 'H' : 'E'}`;
+  tap((await waitId('price-list-name', 8000)).hit);
+  type(plName.replace(' ', '%s'));
+  // Next moves to the percentage, as a person fills the form (a tap missed while the sheet moved).
+  shell('input keyevent 66');
+  await sleep(500);
+  type('-5');
+  // No Escape here: inside a sheet it closes the sheet, not just the keyboard.
+  await sleep(400);
+  if (SHOTS) shot(`price-list-new-${size}`);
+  // The keyboard covers Create on a small phone; its tick creates, as a person would press it.
+  shell('input keyevent 66');
+  r = await waitId('price-list-rule', 15000);
+  const lists = (await http('GET', '/price-lists', { token })).json.data ?? [];
+  const made = lists.find((l) => l.name === plName);
+  check(`Price lists creates "${plName}" at -5% on the server ${at}`, !!made && Number(made.adjust_percent) === -5, JSON.stringify(lists.map((l) => [l.name, l.adjust_percent])));
+  fits(`Price list ${at}`, width);
+  if (SHOTS) shot(`price-list-${size}`);
+  tap((await waitId('price-list-back', 5000)).hit);
+  tap((await waitId('price-lists-back', 5000)).hit);
 
   // Reports → Sales register: the server's GST over this month.
   await openTab('home', 'screen-business-home');

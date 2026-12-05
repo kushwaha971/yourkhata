@@ -61,6 +61,11 @@ export type BusinessRoute =
   | { readonly name: 'lowStock' }
   /** Stock count (web /stock/count). */
   | { readonly name: 'stockCount' }
+  /** Move stock (web /stock/transfer). */
+  | { readonly name: 'moveStock' }
+  /** Price lists (web /items/price-lists). */
+  | { readonly name: 'priceLists' }
+  | { readonly name: 'priceList'; readonly id: string }
   /** Purchase bills, orders, debit notes (web /purchases/*). */
   | { readonly name: 'purchases'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind }
   | { readonly name: 'purchase'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind; readonly id: string }

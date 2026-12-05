@@ -147,3 +147,13 @@ export const appsPerBusiness = async (signal?: AbortSignal): Promise<Readonly<Re
   const rows = (data.data ?? []) as { tenant_id?: string; apps?: string[] }[];
   return Object.fromEntries(rows.map((row) => [str(row.tenant_id), row.apps ?? []]));
 };
+
+/**
+ * PATCH /auth/me — the signed-in person's language, as dev's saveMyProfile.
+ * Setting it only on the phone lasted until the next reload: the session
+ * came back with the account's language and the app turned English again
+ * mid-way through the Hindi emulator run (5 Dec).
+ */
+export const saveMyLocale = async (locale: 'en' | 'hi'): Promise<void> => {
+  await api.patch('/auth/me', { locale });
+};

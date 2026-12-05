@@ -170,3 +170,4 @@ describe('the amount pad', () => {
     expect(typeKey(current, key)).toBe(next);
   });
 });
+

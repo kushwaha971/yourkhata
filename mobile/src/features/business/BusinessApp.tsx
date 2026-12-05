@@ -8,6 +8,9 @@ import { useAppSelector } from '../../store/hooks';
 import { PurchaseScreen } from '../purchases/screens/PurchaseScreen';
 import { PurchasesScreen } from '../purchases/screens/PurchasesScreen';
 import { LowStockScreen } from '../stock/screens/LowStockScreen';
+import { MoveStockScreen } from '../stock/screens/MoveStockScreen';
+import { PriceListScreen } from '../stock/screens/PriceListScreen';
+import { PriceListsScreen } from '../stock/screens/PriceListsScreen';
 import { StockCountScreen } from '../stock/screens/StockCountScreen';
 import { StockSummaryScreen } from '../stock/screens/StockSummaryScreen';
 import { PaymentScreen } from '../payments/screens/PaymentScreen';
@@ -81,6 +84,8 @@ function BusinessParts(): React.JSX.Element {
       rows: [
         { id: 'stock-summary', title: t('nav.stockSummary'), icon: 'box', go: { name: 'stockSummary' } },
         { id: 'low-stock', title: t('nav.lowStock'), icon: 'box', go: { name: 'lowStock' } },
+        { id: 'price-lists', title: t('nav.priceLists'), icon: 'bill', go: { name: 'priceLists' } },
+        { id: 'move-stock', title: t('nav.stockTransfer'), icon: 'truck', go: { name: 'moveStock' } },
         { id: 'stock-count', title: t('nav.stockCount'), icon: 'box', go: { name: 'stockCount' } },
       ],
     },
@@ -139,6 +144,9 @@ function Current(): React.JSX.Element {
   if (top?.name === 'purchases') return <PurchasesScreen key={top.kind} kind={top.kind} />;
   if (top?.name === 'purchase') return <PurchaseScreen key={top.id} kind={top.kind} id={top.id} />;
   if (top?.name === 'stockSummary') return <StockSummaryScreen />;
+  if (top?.name === 'priceLists') return <PriceListsScreen />;
+  if (top?.name === 'priceList') return <PriceListScreen key={top.id} id={top.id} />;
+  if (top?.name === 'moveStock') return <MoveStockScreen />;
   if (top?.name === 'stockCount') return <StockCountScreen />;
   if (top?.name === 'lowStock') return <LowStockScreen />;
   if (top?.name === 'payments') return <PaymentsScreen />;

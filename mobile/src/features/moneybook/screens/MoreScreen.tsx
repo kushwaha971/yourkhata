@@ -5,6 +5,7 @@ import { UbActionSheet, UbButton, UbListRow, UbScreen, UbSheetOption, UbText } f
 import { useTranslation } from '../../../i18n/useTranslation';
 import { localeChanged } from '../../../store/appSlice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+import { saveMyLocale } from '../../auth/api/authService';
 import { signOut } from '../../auth/redux/authThunks';
 import { placeChanged } from '../../businesses/redux/businessesSlice';
 import { selectAuth } from '../../auth/redux/authSlice';
@@ -76,6 +77,9 @@ export function MoreScreen({ footer, parts }: Readonly<{ footer?: React.ReactNod
             selected={locale === l}
             onPress={() => {
               dispatch(localeChanged(l));
+              // Saved to the account so a reload, and the website, keep it. Quietly: the screen
+              // has already changed, and a failure (no signal) leaves the choice on this phone.
+              if (session) void saveMyLocale(l).catch(() => undefined);
               setPicking(false);
             }}
           />

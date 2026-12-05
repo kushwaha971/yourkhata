@@ -300,6 +300,7 @@ export const scrollToId = async (id, timeout = 60000) => {
   };
   let hit = null;
   let last = null;
+  let stable = 0;
   while (Date.now() < until) {
     await sleep(300);
     const tree = dump();
@@ -308,10 +309,15 @@ export const scrollToId = async (id, timeout = 60000) => {
     // Tap only a row that has stopped: the same place in two readings in a row. A
     // settling list moved Cash book under the tab bar after it was "found", and the
     // tap landed on Items (5 Dec).
+    // Still across THREE readings: More inserts rows as the business's features load, and
+    // a row "still" for two readings moved before the tap (opened Purchases, 5 Dec).
     if (seen && last && seen.y1 === last.y1 && seen.y2 === last.y2) {
-      hit = seen;
-      break;
-    }
+      stable += 1;
+      if (stable >= 2) {
+        hit = seen;
+        break;
+      }
+    } else stable = 0;
     last = seen;
     if (seen) continue;
     // Past the top: come back a short way. Below, or not drawn yet: go on down.

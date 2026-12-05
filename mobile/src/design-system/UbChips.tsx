@@ -24,7 +24,7 @@ function UbChipsBase<T extends string>({
 }: Readonly<{ chips: readonly UbChip<T>[]; selected: T; onSelect: (value: T) => void; testID?: string }>) {
   const colours = useColours();
   return (
-    <ScrollView testID={testID} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} keyboardShouldPersistTaps="handled">
+    <ScrollView testID={testID} horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.row} keyboardShouldPersistTaps="handled">
       {chips.map((chip) => {
         const on = chip.value === selected;
         return (
@@ -48,6 +48,9 @@ function UbChipsBase<T extends string>({
 }
 
 const styles = StyleSheet.create({
+  // Never stretch: in a page whose content grows (flexGrow 1), a horizontal ScrollView took
+  // the spare height and left wide gaps between chip rows on a short phone (emulator, 5 Dec).
+  strip: { flexGrow: 0, flexShrink: 0 },
   row: { gap: 8 },
   // Components v2 (item 29): soft pills; the chosen one solid teal with a tick.
   chip: { height: 40, paddingHorizontal: 16, borderRadius: radius.chip, flexDirection: 'row', alignItems: 'center', gap: 6 },
