@@ -8,7 +8,12 @@ import { BackHandler } from 'react-native';
  * does not have yet, which says so and opens it on the website.
  */
 export type BusinessTab = 'home' | 'sales' | 'items' | 'parties' | 'more';
-export type BusinessRoute = { readonly name: 'web'; readonly path: string; readonly part: string };
+export type BusinessRoute =
+  | { readonly name: 'web'; readonly path: string; readonly part: string }
+  /** One party's khata (v2 screen 19). */
+  | { readonly name: 'party'; readonly id: string }
+  /** You gave / Got money on a party's khata. */
+  | { readonly name: 'partyEntry'; readonly id: string; readonly kind: 'gave' | 'got' };
 
 interface Nav {
   readonly tab: BusinessTab;

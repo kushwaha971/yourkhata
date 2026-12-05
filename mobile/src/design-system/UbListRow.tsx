@@ -25,6 +25,8 @@ export interface UbListRowProps {
   readonly tone?: Tone;
   readonly amount?: string;
   readonly amountWord?: string;
+  /** The word under the amount in grey whatever the tone — a running balance is a fact, not a side. */
+  readonly amountWordMuted?: boolean;
   readonly trailing?: ReactNode;
   readonly chevron?: boolean;
   readonly first?: boolean;
@@ -36,7 +38,7 @@ export interface UbListRowProps {
   readonly a11yActions?: readonly { name: string; label: string; run: () => void }[];
 }
 
-function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountWord, trailing, chevron, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
+function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountWord, amountWordMuted, trailing, chevron, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
   const actions = a11yActions?.length
     ? {
         accessibilityActions: a11yActions.map((a) => ({ name: a.name, label: a.label })),
@@ -69,7 +71,7 @@ function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountW
             {amount}
           </UbText>
           {amountWord ? (
-            <UbText variant="amountWord" numberOfLines={1} style={{ color: tone === 'ink' ? colours.muted : ink }}>
+            <UbText variant="amountWord" numberOfLines={1} style={{ color: tone === 'ink' || amountWordMuted ? colours.muted : ink }}>
               {amountWord}
             </UbText>
           ) : null}

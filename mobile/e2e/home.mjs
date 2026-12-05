@@ -90,7 +90,7 @@ for (const size of SIZES) {
   r = await waitId('screen-business-home', 8000);
   check(`Android back returns to Home ${at}`, !!r.hit);
 
-  for (const [tab, word] of [['sales', 'Sales'], ['items', 'Items'], ['parties', 'Parties']]) {
+  for (const [tab, word] of [['sales', 'Sales'], ['items', 'Items']]) {
     // Wait for the tab itself: after Back, Home is still redrawing and a tap at once can miss.
     tap((await waitId(`tab-${tab}`, 8000)).hit);
     r = await waitText(`${word} opens on the website for now`, 8000);

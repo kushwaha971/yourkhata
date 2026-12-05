@@ -5,6 +5,7 @@ import authReducer, { sessionExpired } from '../features/auth/redux/authSlice';
 import businessReducer from '../features/business/redux/businessSlice';
 import businessesReducer from '../features/businesses/redux/businessesSlice';
 import moneybookReducer from '../features/moneybook/redux/moneybookSlice';
+import partiesReducer from '../features/parties/redux/partiesSlice';
 
 import appReducer from './appSlice';
 import snackbarReducer from './snackbarSlice';
@@ -20,6 +21,7 @@ export const makeStore = () => {
       app: appReducer,
       auth: authReducer,
       business: businessReducer,
+      parties: partiesReducer,
       businesses: businessesReducer,
       moneybook: moneybookReducer,
       snackbar: snackbarReducer,

@@ -26,3 +26,4 @@ export { UbSelectField } from './UbSelectField';
 export { UbBalanceCard, type UbBalanceFigure } from './UbBalanceCard';
 export { UbQuickActions, type UbQuickAction } from './UbQuickActions';
 export { UbSwipeRow, type UbSwipeAction } from './UbSwipeRow';
+export { UbPillTabs, type UbPillTab } from './UbPillTabs';

@@ -49,6 +49,8 @@ export interface UbScreenProps {
     testID?: string;
   };
   readonly action?: { label: string; onPress: () => void; testID?: string };
+  /** A pushed screen's one action as a round icon on the right (Call, Edit, Share). */
+  readonly endIcon?: UbRoundIcon;
   /** Round icon buttons above a tab screen's title: `start` on the left, `end` on the right. */
   readonly icons?: { readonly start?: UbRoundIcon; readonly end?: readonly UbRoundIcon[] };
   /** Drawn inside the header, under the title: tiles, search, chips. */
@@ -71,6 +73,7 @@ function UbScreenBase({
   back,
   action,
   icons,
+  endIcon,
   header,
   testID,
   children,
@@ -143,6 +146,8 @@ function UbScreenBase({
                   {action.label}
                 </UbText>
               </Pressable>
+            ) : endIcon ? (
+              <RoundButton {...endIcon} />
             ) : centred ? (
               <View style={styles.balance} />
             ) : null}
