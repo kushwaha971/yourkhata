@@ -47,6 +47,8 @@ export type BusinessRoute =
   | { readonly name: 'dayBook' }
   /** Profit and loss (web /reports/profit). */
   | { readonly name: 'profit' }
+  /** GST summary (web /reports/gst-summary). */
+  | { readonly name: 'gst' }
   /** Sales / Purchase register (web /reports/*-register). */
   | { readonly name: 'register'; readonly book: 'sales' | 'purchase' }
   /** Old dues (web /reports/aging): Money to collect / Money to pay. */

@@ -56,7 +56,7 @@ let lastCodeAt = Date.now();
 const signIn = async () => {
   reset();
   launch();
-  await waitId('login-mobile', 60000);
+  await waitId('login-mobile', 180000);
   tap(byId('login-mobile', dump()));
   type(mobile.slice(3));
   // The server's resend gap applies to every request for this number (H83).

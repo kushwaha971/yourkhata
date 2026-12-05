@@ -20,6 +20,7 @@ const REPORTS: readonly { key: string; icon: IconName; route: BusinessRoute }[] 
   { key: 'salesRegister', icon: 'bill', route: { name: 'register', book: 'sales' } },
   { key: 'purchaseRegister', icon: 'truck', route: { name: 'register', book: 'purchase' } },
   { key: 'profit', icon: 'chart', route: { name: 'profit' } },
+  { key: 'gstSummary', icon: 'bill', route: { name: 'gst' } },
 ];
 
 export function ReportsScreen(): React.JSX.Element {

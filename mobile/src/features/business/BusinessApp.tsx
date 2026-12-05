@@ -20,6 +20,7 @@ import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
 import { RegisterScreen } from '../reports/screens/RegisterScreen';
 import { ProfitScreen } from '../reports/screens/ProfitScreen';
+import { GstScreen } from '../reports/screens/GstScreen';
 import { ReportsScreen } from '../reports/screens/ReportsScreen';
 import { StatementScreen } from '../statement/screens/StatementScreen';
 import { TeamScreen } from '../team/screens/TeamScreen';
@@ -146,6 +147,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'plan') return <PlanScreen />;
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'register') return <RegisterScreen key={top.book} book={top.book} />;
+  if (top?.name === 'gst') return <GstScreen />;
   if (top?.name === 'profit') return <ProfitScreen />;
   if (top?.name === 'dayBook') return <DayBookScreen />;
   if (top?.name === 'aging') return <AgingScreen key={top.kind ?? 'receivable'} kind={top.kind} />;

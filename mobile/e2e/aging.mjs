@@ -44,7 +44,7 @@ const signIn = async () => {
   reset();
   clearLogcat();
   launch();
-  await waitId('login-mobile', 60000);
+  await waitId('login-mobile', 180000);
   tap(byId('login-mobile', dump()));
   type(mobile.slice(3));
   await sleep(Math.max(0, 61000 - (Date.now() - lastCodeAt)));

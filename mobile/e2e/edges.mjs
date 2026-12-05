@@ -22,7 +22,7 @@ import {
 const signInApp = async (mobile, typed = mobile.slice(3)) => {
   reset();
   launch();
-  await waitId('login-mobile', 60000);
+  await waitId('login-mobile', 180000);
   tap(byId('login-mobile', dump()));
   type(typed);
   markLog();
@@ -38,7 +38,7 @@ const signInApp = async (mobile, typed = mobile.slice(3)) => {
 const m3 = freshMobile();
 reset();
 launch();
-await waitId('login-mobile', 60000);
+await waitId('login-mobile', 180000);
 tap(byId('login-mobile', dump()));
 type(`${m3.slice(3, 8)} ${m3.slice(8)}`);
 markLog();

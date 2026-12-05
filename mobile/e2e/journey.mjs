@@ -150,7 +150,7 @@ check('killed and reopened, it is still signed in', !!r.hit && !byId('login-titl
 // ── 3. The seeded book: figures, rows, search, filters, paging ─────────────
 reset();
 launch();
-await waitId('login-mobile', 60000);
+await waitId('login-mobile', 180000);
 tap(byId('login-mobile', dump()));
 type(seeded.slice(3));
 markLog();

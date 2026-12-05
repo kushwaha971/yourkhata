@@ -347,3 +347,18 @@ const onCrash = (error) => {
 };
 process.on('uncaughtException', onCrash);
 process.on('unhandledRejection', onCrash);
+
+/**
+ * Open a bottom tab and wait until its screen is up, tapping again if the first
+ * tap was swallowed: a debug build that just lost Metro's live link redraws with
+ * a banner, and the tap that lands mid-redraw opens nothing (shop menu, 5 Dec).
+ */
+export const openTab = async (tab, screenId) => {
+  for (let i = 0; i < 4; i += 1) {
+    const t = (await waitId(`tab-${tab}`, 10000)).hit;
+    if (t) tap(t);
+    const r = await waitId(screenId, 5000);
+    if (r.hit) return r;
+  }
+  return { hit: null };
+};

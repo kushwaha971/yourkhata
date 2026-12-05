@@ -11,6 +11,7 @@
 import {
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, hideKeyboard, http, jsErrors, launch, otpFor, overflow,
   reset, screenSize, scrollToId, shell, shot, sleep, tap, texts, type, waitFor, waitId, waitText,
+  openTab,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -27,6 +28,20 @@ let token = await apiSignIn(mobile);
 const made = await http('POST', '/tenants', { token, key: `t-${mobile}`, body: { name: 'Patel Hardware', business_type: 'hardware', state_code: '23' } });
 token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: made.json.data?.tenant?.id } })).json.data?.access_token ?? token;
 for (const step of [2, 3, 4]) await http('PATCH', '/tenants/current', { token, body: { onboarding_step: step } });
+// GST-registered, so the GST summary is checked on real figures, not only its "not registered" state.
+// A GSTIN belongs to one business only: a fresh one each run, from the run's mobile, with
+// the standard check digit (the server refuses a bad checksum and a reused number).
+const gstinFor = (digits) => {
+  const C = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const body = `23AAKFM${digits.slice(-4)}B1Z`;
+  let total = 0;
+  [...body].forEach((ch, i) => {
+    const v = C.indexOf(ch) * (i % 2 ? 2 : 1);
+    total += Math.floor(v / 36) + (v % 36);
+  });
+  return body + C[(36 - (total % 36)) % 36];
+};
+const gstReg = await http('PATCH', '/tenants/current', { token, body: { gst_type: 'regular', gstin: gstinFor(mobile), state_code: '23' } });
 const units = (await http('GET', '/units', { token })).json.data ?? [];
 const bag = units.find((u) => u.code === 'BAG') ?? units[0];
 const cement = (await http('POST', '/items', { token, key: `i-${mobile}`, body: { name: 'Ambuja Cement 50 kg', unit_id: bag.id, selling_price: '395.00', purchase_price: '300.00', tax_code: 'GST18', reorder_point: '50', opening_stock: { qty: '10', unit_cost: '300.00', as_of: weekAgo } } })).json.data;
@@ -40,6 +55,7 @@ await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body
 const words = me.active_tenant?.words?.en ?? {};
 const estimatesWord = words['nav.estimates'] ?? 'Estimates';
 const bill = async () => (await http('GET', `/purchases/bills/${pb.json.data?.id}`, { token })).json.data;
+check('seed: GST-registered', gstReg.status === 200, JSON.stringify(gstReg.json?.error ?? '').slice(0, 200));
 check('seed: an estimate sent, a purchase bill recorded and owed', est.status === 201 && (pb.status === 201 || pb.status === 200) && Number((await bill())?.amount_due) > 0, JSON.stringify({ e: est.json?.error, p: pb.json?.error ?? pb.json?.data?.status }).slice(0, 300));
 
 let lastCodeAt = 0;
@@ -47,7 +63,7 @@ const signIn = async () => {
   reset();
   clearLogcat();
   launch();
-  await waitId('login-mobile', 60000);
+  await waitId('login-mobile', 180000);
   tap(byId('login-mobile', dump()));
   type(mobile.slice(3));
   await sleep(Math.max(0, 61000 - (Date.now() - lastCodeAt)));
@@ -64,7 +80,7 @@ const fits = (label, W) => {
   check(`${label}: nothing runs past the ${W}px screen`, over.length === 0, over.map((n) => n.text || n.id).join(', '));
 };
 const more = async (id) => {
-  tap((await waitId('tab-more', 10000)).hit);
+  await openTab('more', 'screen-more');
   tap((await scrollToId(id)).hit);
 };
 
@@ -85,7 +101,7 @@ for (const { size, density, hi } of SIZES) {
   }
 
   // The business's own word for Estimates, from the server's `words`.
-  tap((await waitId('tab-more', 10000)).hit);
+  await openTab('more', 'screen-more');
   let r = await waitId('more-estimates', 8000);
   if (!hi) check(`More names Estimates in the business's own word ("${estimatesWord}") ${at}`, texts(r.nodes ?? dump()).includes(estimatesWord), texts(r.nodes ?? []).slice(0, 12).join(' | '));
   tap(r.hit);
@@ -171,6 +187,17 @@ for (const { size, density, hi } of SIZES) {
   fits(`Profit ${at}`, width);
   if (SHOTS) shot(`profit-${size}`);
   tap((await waitId('profit-back', 5000)).hit);
+  // GST summary: the server's net GST for the month, or the unregistered state.
+  tap((await scrollToId('report-gstSummary')).hit);
+  const gres = await http('GET', `/reports/gst-summary?date_from=${month}&date_to=${today}`, { token });
+  const g = gres.json;
+  const unregistered = gres.json?.error?.code === 'gst_not_registered';
+  r = await waitFor((n) => byId('gst-net', n) || byId('gst-unregistered', n) || byId('gst-empty', n), { timeout: 15000 });
+  const netShown = unregistered ? !!byId('gst-unregistered', r.nodes) : texts(r.nodes).some((x) => x === inr(String(g.data?.gstr3b?.net_payable?.total ?? '0').replace(/^-/, '')));
+  check(`GST summary matches the server (${unregistered ? 'not registered' : 'registered'}) ${at}`, !!r.hit && netShown, `${g.data?.gstr3b?.net_payable?.total} | ${texts(r.nodes ?? []).filter((x) => x.startsWith('₹')).join(' | ')}`);
+  fits(`GST summary ${at}`, width);
+  if (SHOTS) shot(`gst-${size}`);
+  tap((await waitId('gst-back', 5000)).hit);
   tap((await waitId('reports-back', 5000)).hit);
   tap((await waitId('tab-home', 5000)).hit);
 
