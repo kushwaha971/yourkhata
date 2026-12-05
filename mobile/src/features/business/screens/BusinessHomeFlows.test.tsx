@@ -66,12 +66,9 @@ describe('Business · Home', () => {
     expect(await screen.findByTestId('home-forbidden')).toBeTruthy();
   });
 
-  it('says Items opens on the website, and a Home row opens its part with a way back', async () => {
+  it('opens a Home row’s part with a way back', async () => {
     server();
     await renderApp({ signedIn: true });
-    await fireEvent.press(await screen.findByTestId('tab-items'));
-    expect(await screen.findByText('Items opens on the website for now')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('tab-home'));
     await fireEvent.press(await screen.findByTestId('home-row-low'));
     expect(await screen.findByTestId('web-part-back')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('web-part-back'));

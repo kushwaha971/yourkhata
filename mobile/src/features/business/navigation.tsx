@@ -19,7 +19,13 @@ export type BusinessRoute =
   /** A new bill (v2 screen 24), for a party when opened from one. */
   | { readonly name: 'newBill'; readonly partyId?: string; readonly partyName?: string }
   /** Got money against one bill. */
-  | { readonly name: 'billPay'; readonly id: string };
+  | { readonly name: 'billPay'; readonly id: string }
+  /** One item (web /items/[id]). */
+  | { readonly name: 'item'; readonly id: string }
+  /** New item, or Edit item when it has an id. */
+  | { readonly name: 'itemForm'; readonly id?: string }
+  /** Adjust stock for one item. */
+  | { readonly name: 'stockAdjust'; readonly id: string };
 
 interface Nav {
   readonly tab: BusinessTab;

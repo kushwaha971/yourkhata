@@ -6,6 +6,7 @@ import businessReducer from '../features/business/redux/businessSlice';
 import businessesReducer from '../features/businesses/redux/businessesSlice';
 import moneybookReducer from '../features/moneybook/redux/moneybookSlice';
 import partiesReducer from '../features/parties/redux/partiesSlice';
+import itemsReducer from '../features/items/redux/itemsSlice';
 import salesReducer from '../features/sales/redux/salesSlice';
 
 import appReducer from './appSlice';
@@ -24,6 +25,7 @@ export const makeStore = () => {
       business: businessReducer,
       parties: partiesReducer,
       sales: salesReducer,
+      items: itemsReducer,
       businesses: businessesReducer,
       moneybook: moneybookReducer,
       snackbar: snackbarReducer,

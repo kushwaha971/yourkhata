@@ -1,4 +1,7 @@
-import { useTranslation } from '../../i18n/useTranslation';
+import { ItemFormScreen } from '../items/screens/ItemFormScreen';
+import { ItemScreen } from '../items/screens/ItemScreen';
+import { ItemsScreen } from '../items/screens/ItemsScreen';
+import { StockAdjustScreen } from '../items/screens/StockAdjustScreen';
 import { MoreScreen } from '../moneybook/screens/MoreScreen';
 import { PartiesScreen } from '../parties/screens/PartiesScreen';
 import { PartyEntryScreen } from '../parties/screens/PartyEntryScreen';
@@ -15,7 +18,6 @@ import { WebPartScreen } from './screens/WebPartScreen';
 
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
-  const { t } = useTranslation();
   const { tab, stack, pop } = useBusinessNav();
   const top = stack[stack.length - 1];
   if (top?.name === 'party') return <PartyScreen key={top.id} id={top.id} />;
@@ -23,9 +25,12 @@ function Current(): React.JSX.Element {
   if (top?.name === 'bill') return <BillScreen key={top.id} id={top.id} />;
   if (top?.name === 'newBill') return <NewBillScreen key={top.partyId ?? 'walk-in'} partyId={top.partyId} partyName={top.partyName} />;
   if (top?.name === 'billPay') return <BillPayScreen key={top.id} id={top.id} />;
+  if (top?.name === 'item') return <ItemScreen key={top.id} id={top.id} />;
+  if (top?.name === 'itemForm') return <ItemFormScreen key={top.id ?? 'new'} id={top.id} />;
+  if (top?.name === 'stockAdjust') return <StockAdjustScreen key={top.id} id={top.id} />;
   if (top) return <WebPartScreen key={top.path} part={top.part} path={top.path} onBack={pop} />;
   if (tab === 'sales') return <SalesScreen />;
-  if (tab === 'items') return <WebPartScreen key="items" testID="screen-items" part={t('app.btab.items')} path="/items" />;
+  if (tab === 'items') return <ItemsScreen />;
   if (tab === 'parties') return <PartiesScreen />;
   if (tab === 'more') return <MoreScreen footer={<BusinessTabs />} />;
   return <HomeScreen />;
