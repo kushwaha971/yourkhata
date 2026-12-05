@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { UbListRow } from '../../design-system';
 import { useTranslation } from '../../i18n/useTranslation';
+import { CashbookScreen } from '../cashbook/screens/CashbookScreen';
 import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
 import { ExpenseScreen } from '../expenses/screens/ExpenseScreen';
 import { ExpensesScreen } from '../expenses/screens/ExpensesScreen';
@@ -30,7 +31,8 @@ function BusinessParts(): React.JSX.Element {
   const nav = useBusinessNav();
   return (
     <View>
-      <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" first last chevron onPress={() => nav.push({ name: 'expenses' })} />
+      <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" first chevron onPress={() => nav.push({ name: 'expenses' })} />
+      <UbListRow testID="more-cashbook" title={t('cashbook.title')} icon="book" last chevron onPress={() => nav.push({ name: 'cashbook' })} />
     </View>
   );
 }
@@ -45,6 +47,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'newBill') return <NewBillScreen key={top.partyId ?? 'walk-in'} partyId={top.partyId} partyName={top.partyName} />;
   if (top?.name === 'billPay') return <BillPayScreen key={top.id} id={top.id} />;
   if (top?.name === 'partyForm') return <PartyFormScreen key={top.id ?? 'new'} id={top.id} isSupplier={top.isSupplier} />;
+  if (top?.name === 'cashbook') return <CashbookScreen />;
   if (top?.name === 'expenses') return <ExpensesScreen />;
   if (top?.name === 'expense') return <ExpenseScreen key={top.id} id={top.id} />;
   if (top?.name === 'expenseForm') return <ExpenseFormScreen />;
