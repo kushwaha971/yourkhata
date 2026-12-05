@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { UbActionSheet, UbBadge, UbButton, UbEmptyState, UbField, UbListRow, UbScreen, UbSkeleton, UbText } from '../../../design-system';
+import {
+  UbActionSheet,
+  UbBadge,
+  UbButton,
+  UbEmptyState,
+  UbField,
+  UbListRow,
+  UbScreen,
+  UbSkeleton,
+  UbText,
+} from '../../../design-system';
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch } from '../../../store/hooks';
@@ -12,7 +22,14 @@ import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { qtyText } from '../../sales/view-model/billDisplay';
-import { convertFlow, FLOW_NS, getFlow, moveFlow, type FlowKind, type FlowMove } from '../api/flowService';
+import {
+  convertFlow,
+  FLOW_NS,
+  getFlow,
+  moveFlow,
+  type FlowKind,
+  type FlowMove,
+} from '../api/flowService';
 
 type Doc = Awaited<ReturnType<typeof getFlow>>;
 type Ask = { move: FlowMove; ns: string } | { convert: true } | null;
@@ -25,7 +42,10 @@ type Ask = { move: FlowMove; ns: string } | { convert: true } | null;
  * challan is issued, cancelled with a reason, or converted. Converting opens
  * the new draft bill.
  */
-export function FlowScreen({ kind, id }: Readonly<{ kind: FlowKind; id: string }>): React.JSX.Element {
+export function FlowScreen({
+  kind,
+  id,
+}: Readonly<{ kind: FlowKind; id: string }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
@@ -42,14 +62,14 @@ export function FlowScreen({ kind, id }: Readonly<{ kind: FlowKind; id: string }
     (signal?: AbortSignal) => {
       setLoading(true);
       getFlow(kind, id, signal)
-        .then((d) => {
+        .then(d => {
           setDoc(d);
           setFailed(false);
         })
         .catch(() => !signal?.aborted && setFailed(true))
         .finally(() => setLoading(false));
     },
-    [kind, id]
+    [kind, id],
   );
   useEffect(() => {
     const c = new AbortController();
@@ -62,7 +82,12 @@ export function FlowScreen({ kind, id }: Readonly<{ kind: FlowKind; id: string }
 
   const fail = (thrown: unknown, key: string) => {
     const e = toApiError(thrown);
-    dispatch(snackbarShown({ message: e.status === 0 ? t('common.network.offline') : (e.message || t(key)) }));
+    dispatch(
+      snackbarShown({
+        message:
+          e.status === 0 ? t('common.network.offline') : e.message || t(key),
+      }),
+    );
   };
   const move = async (m: FlowMove, note?: string) => {
     if (!doc) return;
@@ -94,21 +119,63 @@ export function FlowScreen({ kind, id }: Readonly<{ kind: FlowKind; id: string }
 
   const s = doc?.status ?? '';
   const done = ['converted', 'rejected', 'void', 'cancelled'].includes(s);
-  const actions: { key: string; label: string; onPress: () => void; variant?: 'outline' | 'text' }[] = [];
+  const actions: {
+    key: string;
+    label: string;
+    onPress: () => void;
+    variant?: 'outline' | 'text';
+  }[] = [];
   if (doc && !done && kind !== 'credit_note') {
     if (kind === 'estimate') {
-      if (s !== 'accepted') actions.push({ key: 'accept', label: t('sales.estimate.markAccepted'), onPress: () => void move('accepted'), variant: 'outline' });
-      actions.push({ key: 'reject', label: t('sales.estimate.markRejected'), onPress: () => setAsk({ move: 'rejected', ns: 'sales.estimate' }), variant: 'text' });
+      if (s !== 'accepted')
+        actions.push({
+          key: 'accept',
+          label: t('sales.estimate.markAccepted'),
+          onPress: () => void move('accepted'),
+          variant: 'outline',
+        });
+      actions.push({
+        key: 'reject',
+        label: t('sales.estimate.markRejected'),
+        onPress: () => setAsk({ move: 'rejected', ns: 'sales.estimate' }),
+        variant: 'text',
+      });
     }
     if (kind === 'sales_order') {
-      if (s === 'draft') actions.push({ key: 'confirm', label: t('sales.order.confirm'), onPress: () => void move('confirm'), variant: 'outline' });
-      actions.push({ key: 'cancel', label: t('sales.order.cancel.action'), onPress: () => setAsk({ move: 'cancel', ns: 'sales.order.cancel' }), variant: 'text' });
+      if (s === 'draft')
+        actions.push({
+          key: 'confirm',
+          label: t('sales.order.confirm'),
+          onPress: () => void move('confirm'),
+          variant: 'outline',
+        });
+      actions.push({
+        key: 'cancel',
+        label: t('sales.order.cancel.action'),
+        onPress: () => setAsk({ move: 'cancel', ns: 'sales.order.cancel' }),
+        variant: 'text',
+      });
     }
     if (kind === 'delivery_challan') {
-      if (s === 'draft') actions.push({ key: 'issue', label: t('sales.challan.issue'), onPress: () => void move('issue'), variant: 'outline' });
-      actions.push({ key: 'void', label: t('sales.challan.void.action'), onPress: () => setAsk({ move: 'void', ns: 'sales.challan.void' }), variant: 'text' });
+      if (s === 'draft')
+        actions.push({
+          key: 'issue',
+          label: t('sales.challan.issue'),
+          onPress: () => void move('issue'),
+          variant: 'outline',
+        });
+      actions.push({
+        key: 'void',
+        label: t('sales.challan.void.action'),
+        onPress: () => setAsk({ move: 'void', ns: 'sales.challan.void' }),
+        variant: 'text',
+      });
     }
-    actions.unshift({ key: 'convert', label: t('sales.estimate.convert.action'), onPress: () => setAsk({ convert: true }) });
+    actions.unshift({
+      key: 'convert',
+      label: t('sales.estimate.convert.action'),
+      onPress: () => setAsk({ convert: true }),
+    });
   }
 
   const body = (() => {
@@ -133,10 +200,19 @@ export function FlowScreen({ kind, id }: Readonly<{ kind: FlowKind; id: string }
       <>
         <View style={[styles.card, { backgroundColor: colours.surface }]}>
           <View style={styles.row}>
-            <UbText testID="flow-doc-who" variant="sectionHead" numberOfLines={1} style={styles.flex}>
+            <UbText
+              testID="flow-doc-who"
+              variant="sectionHead"
+              numberOfLines={1}
+              style={styles.flex}
+            >
               {doc.partyName || doc.walkInName || doc.number}
             </UbText>
-            <UbBadge testID="flow-doc-status" label={t(`sales.status.${s}`)} tone={done ? 'muted' : 'teal'} />
+            <UbBadge
+              testID="flow-doc-status"
+              label={t(`sales.status.${s}`)}
+              tone={done ? 'muted' : 'teal'}
+            />
           </View>
           <UbText variant="caption" tone="muted">
             {`${doc.number} · ${shortDate(doc.documentDate, '')}`}
@@ -147,28 +223,55 @@ export function FlowScreen({ kind, id }: Readonly<{ kind: FlowKind; id: string }
             </UbText>
           ) : null}
           {doc.convertedTo ? (
-            <UbButton testID="flow-doc-open-bill" variant="text" onPress={() => nav.push({ name: 'bill', id: doc.convertedTo!.id })}>
-              {t('sales.estimate.convertedTo', { number: doc.convertedTo.number })}
+            <UbButton
+              testID="flow-doc-open-bill"
+              variant="text"
+              onPress={() =>
+                nav.push({ name: 'bill', id: doc.convertedTo!.id })
+              }
+            >
+              {t('sales.estimate.convertedTo', {
+                number: doc.convertedTo.number,
+              })}
             </UbButton>
           ) : null}
         </View>
         <View>
           {doc.lines.map((l, i) => (
-            <UbListRow key={l.id} testID="flow-doc-line" title={l.description} sub={`${qtyText(l.qty)} × ${formatInr(l.unitPrice)}`} amount={rupees(l.lineTotal)} first={i === 0} last={i === doc.lines.length - 1} />
+            <UbListRow
+              key={l.id}
+              testID="flow-doc-line"
+              title={l.description}
+              sub={`${qtyText(l.qty)} × ${formatInr(l.unitPrice)}`}
+              amount={rupees(l.lineTotal)}
+              first={i === 0}
+              last={i === doc.lines.length - 1}
+            />
           ))}
         </View>
         <View style={[styles.card, { backgroundColor: colours.surface }]}>
           <View style={styles.row}>
             <UbText variant="sectionHead" style={styles.flex}>
-              {t(kind === 'estimate' ? 'sales.estimate.total' : 'app.sales.total')}
+              {t(
+                kind === 'estimate'
+                  ? 'sales.estimate.total'
+                  : 'app.sales.total',
+              )}
             </UbText>
             <UbText testID="flow-doc-total" variant="sectionHead" tabular>
               {rupees(doc.grandTotal)}
             </UbText>
           </View>
         </View>
-        {actions.map((a) => (
-          <UbButton key={a.key} testID={`flow-doc-${a.key}`} variant={a.variant} fullWidth busy={busy && !ask} onPress={a.onPress}>
+        {actions.map(a => (
+          <UbButton
+            key={a.key}
+            testID={`flow-doc-${a.key}`}
+            variant={a.variant}
+            fullWidth
+            busy={busy && !ask}
+            onPress={a.onPress}
+          >
             {a.label}
           </UbButton>
         ))}
@@ -177,46 +280,102 @@ export function FlowScreen({ kind, id }: Readonly<{ kind: FlowKind; id: string }
   })();
 
   const askNs = ask && 'ns' in ask ? ask.ns : null;
-  const needsReason = ask && 'move' in ask && (ask.move === 'cancel' || ask.move === 'void');
+  const needsReason =
+    ask && 'move' in ask && (ask.move === 'cancel' || ask.move === 'void');
   return (
-    <UbScreen testID="screen-flow-doc" kind="pushed" title={doc?.number ?? t(`${ns}.title`)} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'flow-doc-back' }}>
-      <ScrollView overScrollMode="never" contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={!!doc && loading} onRefresh={() => load()} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
+    <UbScreen
+      testID="screen-flow-doc"
+      kind="pushed"
+      title={doc?.number ?? t(`${ns}.title`)}
+      back={{
+        label: t('app.common.back'),
+        onPress: nav.pop,
+        testID: 'flow-doc-back',
+      }}
+    >
+      <ScrollView
+        overScrollMode="never"
+        contentContainerStyle={styles.list}
+        refreshControl={
+          <RefreshControl
+            refreshing={!!doc && loading}
+            onRefresh={() => load()}
+            tintColor={BRAND.teal}
+            colors={[BRAND.teal]}
+          />
+        }
+      >
         {body}
       </ScrollView>
       <UbActionSheet
         open={!!ask}
         onClose={() => setAsk(null)}
+        // No sheet, no title: building it from a null kind asked for "null.title" (Hindi emulator run, 5 Dec).
         title={
-          ask && 'convert' in ask
-            ? t(kind === 'sales_order' ? 'sales.order.convert.title' : 'sales.estimate.convert.title')
+          !ask
+            ? ''
+            : 'convert' in ask
+            ? t(
+                kind === 'sales_order'
+                  ? 'sales.order.convert.title'
+                  : 'sales.estimate.convert.title',
+              )
             : askNs === 'sales.estimate'
-              ? t('sales.estimate.rejectTitle', { number: doc?.number ?? '' })
-              : t(`${askNs}.title`, { number: doc?.number ?? '' })
+            ? t('sales.estimate.rejectTitle', { number: doc?.number ?? '' })
+            : t(`${askNs}.title`, { number: doc?.number ?? '' })
         }
         closeLabel={t('moneybook.common.close')}
       >
-        <View style={styles.sheet}>
-          <UbText variant="body" tone="ink2">
-            {ask && 'convert' in ask
-              ? t(kind === 'sales_order' ? 'sales.order.convert.confirm' : kind === 'delivery_challan' ? 'sales.challan.convert.confirm' : 'sales.estimate.convert.confirm', { number: doc?.number ?? '' })
-              : askNs === 'sales.estimate'
-                ? t('sales.estimate.rejectBody')
-                : t(`${askNs}.body`, { number: doc?.number ?? '' })}
-          </UbText>
-          {needsReason ? (
-            <UbField testID="flow-doc-reason" label={t(`${askNs}.reason`)} placeholder={t(`${askNs}.reasonPlaceholder`)} value={reason} onChangeText={setReason} maxLength={160} />
-          ) : null}
-          <UbButton
-            testID="flow-doc-confirm"
-            fullWidth
-            variant={ask && 'convert' in ask ? undefined : 'give'}
-            busy={busy}
-            disabled={!!needsReason && reason.trim().length < 3}
-            onPress={() => (ask && 'convert' in ask ? void convert() : ask && 'move' in ask ? void move(ask.move, reason.trim() || undefined) : undefined)}
-          >
-            {ask && 'convert' in ask ? t('sales.estimate.convert.action') : askNs === 'sales.estimate' ? t('sales.estimate.markRejected') : t(`${askNs}.action`)}
-          </UbButton>
-        </View>
+        {ask ? (
+          <>
+            <View style={styles.sheet}>
+              <UbText variant="body" tone="ink2">
+                {ask && 'convert' in ask
+                  ? t(
+                      kind === 'sales_order'
+                        ? 'sales.order.convert.confirm'
+                        : kind === 'delivery_challan'
+                        ? 'sales.challan.convert.confirm'
+                        : 'sales.estimate.convert.confirm',
+                      { number: doc?.number ?? '' },
+                    )
+                  : askNs === 'sales.estimate'
+                  ? t('sales.estimate.rejectBody')
+                  : t(`${askNs}.body`, { number: doc?.number ?? '' })}
+              </UbText>
+              {needsReason ? (
+                <UbField
+                  testID="flow-doc-reason"
+                  label={t(`${askNs}.reason`)}
+                  placeholder={t(`${askNs}.reasonPlaceholder`)}
+                  value={reason}
+                  onChangeText={setReason}
+                  maxLength={160}
+                />
+              ) : null}
+              <UbButton
+                testID="flow-doc-confirm"
+                fullWidth
+                variant={ask && 'convert' in ask ? undefined : 'give'}
+                busy={busy}
+                disabled={!!needsReason && reason.trim().length < 3}
+                onPress={() =>
+                  ask && 'convert' in ask
+                    ? void convert()
+                    : ask && 'move' in ask
+                    ? void move(ask.move, reason.trim() || undefined)
+                    : undefined
+                }
+              >
+                {ask && 'convert' in ask
+                  ? t('sales.estimate.convert.action')
+                  : askNs === 'sales.estimate'
+                  ? t('sales.estimate.markRejected')
+                  : t(`${askNs}.action`)}
+              </UbButton>
+            </View>
+          </>
+        ) : null}
       </UbActionSheet>
     </UbScreen>
   );

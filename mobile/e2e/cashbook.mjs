@@ -121,7 +121,7 @@ for (const { size, density, hi } of SIZES) {
   await sleep(500);
   tap((await scrollToId('cashbook-more')).hit);
   await sleep(500);
-  r = await waitId('cashbook-figures', 5000);
+  r = { hit: (await scrollToId('cashbook-figures')).hit, nodes: dump() };
   check(`More details shows the four figures, money in and out the server's ${at}`, !!r.hit && texts(r.nodes).some((x) => x.includes(inr(server.range.in.total)) && x.includes(inr(server.range.out.total))), texts(r.nodes ?? []).filter((x) => x.includes('₹')).join(' | ').slice(0, 300));
   let chip = byId('cashbook-bucket-cash', dump());
   for (let i = 0; i < 4 && !chip; i += 1) {
