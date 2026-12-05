@@ -16,7 +16,10 @@ import { MoneyBookTabs } from '../components/MoneyBookTabs';
  * each passing its own tab bar: who is signed in, the app's language
  * (English · हिंदी), and Sign out in red at the bottom of the list.
  */
-export function MoreScreen({ footer }: Readonly<{ footer?: React.ReactNode }> = {}): React.JSX.Element {
+/**
+ * `parts`: the business app's own rows (Expenses, Cashbook…), above the account rows.
+ */
+export function MoreScreen({ footer, parts }: Readonly<{ footer?: React.ReactNode; parts?: React.ReactNode }> = {}): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const { session } = useAppSelector(selectAuth);
@@ -32,6 +35,7 @@ export function MoreScreen({ footer }: Readonly<{ footer?: React.ReactNode }> = 
         <View>
           <UbListRow title={who} sub={session?.name ? mobile : undefined} avatar={session?.name ? who : undefined} icon={session?.name ? undefined : 'users'} tone="teal" first last />
         </View>
+        {parts}
         <View>
           <UbListRow
             testID="more-businesses"

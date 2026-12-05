@@ -1,3 +1,10 @@
+import { View } from 'react-native';
+
+import { UbListRow } from '../../design-system';
+import { useTranslation } from '../../i18n/useTranslation';
+import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
+import { ExpenseScreen } from '../expenses/screens/ExpenseScreen';
+import { ExpensesScreen } from '../expenses/screens/ExpensesScreen';
 import { ItemFormScreen } from '../items/screens/ItemFormScreen';
 import { ItemScreen } from '../items/screens/ItemScreen';
 import { ItemsScreen } from '../items/screens/ItemsScreen';
@@ -17,6 +24,17 @@ import { BusinessNavProvider, useBusinessNav } from './navigation';
 import { HomeScreen } from './screens/HomeScreen';
 import { WebPartScreen } from './screens/WebPartScreen';
 
+/** The web's live menu, on the phone's More: the parts with no tab of their own. */
+function BusinessParts(): React.JSX.Element {
+  const { t } = useTranslation();
+  const nav = useBusinessNav();
+  return (
+    <View>
+      <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" first last chevron onPress={() => nav.push({ name: 'expenses' })} />
+    </View>
+  );
+}
+
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
   const { tab, stack, pop } = useBusinessNav();
@@ -27,6 +45,9 @@ function Current(): React.JSX.Element {
   if (top?.name === 'newBill') return <NewBillScreen key={top.partyId ?? 'walk-in'} partyId={top.partyId} partyName={top.partyName} />;
   if (top?.name === 'billPay') return <BillPayScreen key={top.id} id={top.id} />;
   if (top?.name === 'partyForm') return <PartyFormScreen key={top.id ?? 'new'} id={top.id} isSupplier={top.isSupplier} />;
+  if (top?.name === 'expenses') return <ExpensesScreen />;
+  if (top?.name === 'expense') return <ExpenseScreen key={top.id} id={top.id} />;
+  if (top?.name === 'expenseForm') return <ExpenseFormScreen />;
   if (top?.name === 'item') return <ItemScreen key={top.id} id={top.id} />;
   if (top?.name === 'itemForm') return <ItemFormScreen key={top.id ?? 'new'} id={top.id} />;
   if (top?.name === 'stockAdjust') return <StockAdjustScreen key={top.id} id={top.id} />;
@@ -34,7 +55,7 @@ function Current(): React.JSX.Element {
   if (tab === 'sales') return <SalesScreen />;
   if (tab === 'items') return <ItemsScreen />;
   if (tab === 'parties') return <PartiesScreen />;
-  if (tab === 'more') return <MoreScreen footer={<BusinessTabs />} />;
+  if (tab === 'more') return <MoreScreen footer={<BusinessTabs />} parts={<BusinessParts />} />;
   return <HomeScreen />;
 }
 

@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BRAND, radius, space, useColours } from '../theme';
@@ -11,6 +11,10 @@ import { UbText } from './UbText';
  * The canvas's bottom sheet (Shared components): rises over a 48% scrim,
  * 24 pt top corners, a 40×5 grabber, a 19 pt title, then its rows. Closed by
  * the scrim or Android's back button (`onRequestClose`).
+ *
+ * It rises with the keyboard and its rows scroll: a sheet with a search box
+ * (expense category, 5 Dec) had every result hidden under the keyboard, and a
+ * long list (units, parties) ran off the top of the screen.
  */
 function UbActionSheetBase({
   open,
@@ -23,16 +27,18 @@ function UbActionSheetBase({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={[styles.fill, { backgroundColor: BRAND.scrim }]}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: BRAND.scrim }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} style={styles.fill} onPress={onClose} />
         <View testID="action-sheet" style={[styles.sheet, { backgroundColor: colours.surface, paddingBottom: insets.bottom + 30 }]}>
           <View style={[styles.grabber, { backgroundColor: colours.strong }]} />
           <UbText variant="sheetTitle" accessibilityRole="header" style={styles.title}>
             {title}
           </UbText>
-          {children}
+          <ScrollView style={styles.rows} contentContainerStyle={styles.rowsInner} keyboardShouldPersistTaps="handled" overScrollMode="never">
+            {children}
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -68,8 +74,10 @@ export const UbSheetOption = memo(function UbSheetOptionBase({
 });
 
 const styles = StyleSheet.create({
+  rows: { flexGrow: 0 },
+  rowsInner: { gap: space[2] },
   fill: { flex: 1 },
-  sheet: { borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 10, paddingHorizontal: space[4], gap: 8 },
+  sheet: { maxHeight: '88%', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 10, paddingHorizontal: space[4], gap: 8 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3 },
   title: { marginTop: 14, marginBottom: 6, marginHorizontal: 4 },
   // Components v2 (item 24): each choice a pill; the chosen one light teal with a round tick.

@@ -22,6 +22,10 @@ export type BusinessRoute =
   | { readonly name: 'billPay'; readonly id: string }
   /** Add party, or Edit party when it has an id. */
   | { readonly name: 'partyForm'; readonly id?: string; readonly isSupplier?: boolean }
+  /** Expenses (web /expenses), one expense, and Add expense. */
+  | { readonly name: 'expenses' }
+  | { readonly name: 'expense'; readonly id: string }
+  | { readonly name: 'expenseForm' }
   /** One item (web /items/[id]). */
   | { readonly name: 'item'; readonly id: string }
   /** New item, or Edit item when it has an id. */
