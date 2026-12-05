@@ -303,3 +303,22 @@ export const scrollToId = async (id, timeout = 10000) => {
 export const hideKeyboard = () => {
   if (/mInputShown=true/.test(shell('dumpsys input_method'))) shell('input keyevent 111');
 };
+
+/**
+ * A run that dies on a missing element leaves the emulator wherever the
+ * NEXT run moves it, so the screen that explains the failure was lost.
+ * Photograph it at the moment of death, then die as before.
+ */
+const onCrash = (error) => {
+  try {
+    const name = `crash-${process.argv[1]?.split('/').pop()?.replace('.mjs', '') ?? 'run'}`;
+    shot(name);
+    console.error(`(screen at the failure: ${name}.png)`);
+  } catch {
+    /* no emulator: the error below is the report */
+  }
+  console.error(error);
+  process.exit(1);
+};
+process.on('uncaughtException', onCrash);
+process.on('unhandledRejection', onCrash);

@@ -16,6 +16,9 @@ import { ShopFeaturesScreen } from '../settings/screens/ShopFeaturesScreen';
 import { DevicesScreen } from '../settings/screens/DevicesScreen';
 import { ActivityScreen } from '../settings/screens/ActivityScreen';
 import { PlanScreen } from '../settings/screens/PlanScreen';
+import { AgingScreen } from '../aging/screens/AgingScreen';
+import { DayBookScreen } from '../reports/screens/DayBookScreen';
+import { ReportsScreen } from '../reports/screens/ReportsScreen';
 import { TeamScreen } from '../team/screens/TeamScreen';
 import { CashbookScreen } from '../cashbook/screens/CashbookScreen';
 import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
@@ -61,6 +64,7 @@ function BusinessParts(): React.JSX.Element {
       <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" chevron onPress={() => nav.push({ name: 'expenses' })} />
       <UbListRow testID="more-payments" title={t('nav.payments')} icon="cash" chevron onPress={() => nav.push({ name: 'payments' })} />
       <UbListRow testID="more-cashbook" title={t('cashbook.title')} icon="book" chevron onPress={() => nav.push({ name: 'cashbook' })} />
+      <UbListRow testID="more-reports" title={t('nav.reports')} icon="chart" chevron onPress={() => nav.push({ name: 'reports' })} />
       <UbListRow testID="more-profile" title={t('settings.profile.title')} icon="shield" chevron onPress={() => nav.push({ name: 'businessProfile' })} />
       <UbListRow testID="more-shop-features" title={t('settings.shop.title')} icon="apps" chevron onPress={() => nav.push({ name: 'shopFeatures' })} />
       <UbListRow testID="more-team" title={t('nav.team')} icon="users" chevron onPress={() => nav.push({ name: 'team' })} />
@@ -94,6 +98,9 @@ function Current(): React.JSX.Element {
   if (top?.name === 'devices') return <DevicesScreen />;
   if (top?.name === 'activity') return <ActivityScreen />;
   if (top?.name === 'plan') return <PlanScreen />;
+  if (top?.name === 'reports') return <ReportsScreen />;
+  if (top?.name === 'dayBook') return <DayBookScreen />;
+  if (top?.name === 'aging') return <AgingScreen key={top.kind ?? 'receivable'} kind={top.kind} />;
   if (top?.name === 'team') return <TeamScreen />;
   if (top?.name === 'cashbook') return <CashbookScreen />;
   if (top?.name === 'expenses') return <ExpensesScreen />;

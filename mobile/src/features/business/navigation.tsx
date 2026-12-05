@@ -40,6 +40,11 @@ export type BusinessRoute =
   | { readonly name: 'activity' }
   /** Your plan (web /settings/plan). */
   | { readonly name: 'plan' }
+  /** Reports (web /reports) and the Day book (web /reports/day-book). */
+  | { readonly name: 'reports' }
+  | { readonly name: 'dayBook' }
+  /** Old dues (web /reports/aging): Money to collect / Money to pay. */
+  | { readonly name: 'aging'; readonly kind?: 'receivable' | 'payable' }
   /** Payments (web /payments). */
   | { readonly name: 'payments' }
   | { readonly name: 'payment'; readonly id: string }
