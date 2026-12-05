@@ -11,7 +11,7 @@
 import {
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, markLog, otpFor, overflow,
   requestsSince, reset, screenSize, shell, shot, sleep, tap, texts, type, waitFor, waitId, waitText,
-  scrollToId,
+  scrollToId, hideKeyboard,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -98,8 +98,10 @@ for (const { size, density, hi } of SIZES) {
     field = byId('cashbook-counted', dump());
   }
   tap(field);
+  await sleep(500);
   type(String(expected - 100));
-  shell('input keyevent 111');
+  await sleep(300);
+  hideKeyboard();
   r = await waitId('cashbook-difference', 5000);
   check(`a drawer ₹100 short is called short by ₹100 ${at}`, !!r.hit && texts(r.nodes).some((x) => x.includes('₹100') && !x.includes('₹100,')), texts(r.nodes).filter((x) => x.includes('100')).join(' | '));
   check(`…with Add the missing expense ${at}`, !!byId('cashbook-add-missing', dump()));

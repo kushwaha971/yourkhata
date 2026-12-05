@@ -28,6 +28,9 @@ export type BusinessRoute =
   | { readonly name: 'expenseForm'; readonly amount?: string }
   /** Cashbook (web /cashbook). */
   | { readonly name: 'cashbook' }
+  /** Purchase bills, orders, debit notes (web /purchases/*). */
+  | { readonly name: 'purchases'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind }
+  | { readonly name: 'purchase'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind; readonly id: string }
   /** Estimates, credit notes, sales orders, challans (web SalesFlowListPageContent). */
   | { readonly name: 'flows'; readonly kind: import('../flows/api/flowService').FlowKind }
   | { readonly name: 'flow'; readonly kind: import('../flows/api/flowService').FlowKind; readonly id: string }

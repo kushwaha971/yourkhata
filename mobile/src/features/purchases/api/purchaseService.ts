@@ -1,0 +1,147 @@
+import { api } from '../../../api/client';
+
+/**
+ * Dev's `purchaseBillService.ts` for the phone: the three purchase lists
+ * (bills, orders, debit notes) on their own paths and tabs, one bill, paying
+ * a supplier against it (`purchase_document`), and voiding with a reason.
+ */
+type Wire = Readonly<Record<string, unknown>>;
+const s = (v: unknown): string => (v == null ? '' : String(v));
+const sn = (v: unknown): string | null => (v == null || v === '' ? null : String(v));
+
+export type PurchaseKind = 'purchase_bill' | 'purchase_order' | 'debit_note';
+export const PURCHASE_PATH: Readonly<Record<PurchaseKind, string>> = {
+  purchase_bill: '/purchases/bills',
+  purchase_order: '/purchases/orders',
+  debit_note: '/purchases/debit-notes',
+};
+export const PURCHASE_TABS: Readonly<Record<PurchaseKind, readonly string[]>> = {
+  purchase_bill: ['all', 'unpaid', 'overdue', 'paid', 'draft', 'void'],
+  purchase_order: ['all', 'sent', 'draft', 'billed', 'cancelled'],
+  debit_note: ['all', 'issued', 'void'],
+};
+/** Each list's tab words: bills use `purchases.tab.*`, the others their own. */
+export const TAB_NS: Readonly<Record<PurchaseKind, string>> = {
+  purchase_bill: 'purchases.tab',
+  purchase_order: 'purchases.order.tab',
+  debit_note: 'purchases.debitNote.tab',
+};
+
+export interface PurchaseRow {
+  readonly id: string;
+  readonly number: string | null;
+  readonly status: string;
+  readonly party: { readonly id: string; readonly name: string } | null;
+  readonly supplierInvoiceNumber: string | null;
+  readonly documentDate: string;
+  readonly dueOn: string | null;
+  readonly grandTotal: string;
+  readonly amountPaid: string;
+  readonly amountDue: string;
+  readonly isOverdue: boolean;
+}
+export interface PurchasePage {
+  readonly rows: PurchaseRow[];
+  readonly total: number;
+  readonly count: number;
+  readonly grandTotal: string;
+  readonly amountDue: string;
+  readonly counts: Readonly<Record<string, number>>;
+  readonly hasAny: boolean | null;
+}
+export interface PurchaseLine {
+  readonly id: string;
+  readonly description: string;
+  readonly qty: string;
+  readonly unitCode: string;
+  readonly unitPrice: string;
+  readonly lineTotal: string;
+}
+export interface PurchaseBill extends PurchaseRow {
+  readonly version: number;
+  readonly lines: PurchaseLine[];
+  readonly subtotal: string;
+  readonly tax: string;
+  readonly voidReason: string | null;
+}
+
+const toRow = (w: Wire): PurchaseRow => {
+  const p = w.party as Wire | null;
+  return {
+    id: s(w.id),
+    number: sn(w.number),
+    status: s(w.status),
+    party: p ? { id: s(p.id), name: s(p.name) } : null,
+    supplierInvoiceNumber: sn(w.supplier_invoice_number),
+    documentDate: s(w.document_date),
+    dueOn: sn(w.due_on),
+    grandTotal: s(w.grand_total) || '0.00',
+    amountPaid: s(w.amount_paid) || '0.00',
+    amountDue: s(w.amount_due) || '0.00',
+    isOverdue: Boolean(w.is_overdue),
+  };
+};
+
+export const listPurchases = async (
+  kind: PurchaseKind,
+  q: { tab: string; dateFrom: string; dateTo: string; q: string; page: number },
+  signal?: AbortSignal
+): Promise<PurchasePage> => {
+  const { data } = await api.get(PURCHASE_PATH[kind], {
+    signal,
+    params: { tab: q.tab !== 'all' ? q.tab : undefined, date_from: q.dateFrom || undefined, date_to: q.dateTo || undefined, q: q.q.trim() || undefined, page: q.page > 1 ? q.page : undefined },
+  });
+  const meta = (data.meta ?? {}) as Wire;
+  const totals = (meta.totals ?? {}) as Wire;
+  return {
+    rows: ((data.data ?? []) as Wire[]).map(toRow),
+    total: Number(meta.total ?? 0),
+    count: Number(totals.count ?? 0),
+    grandTotal: s(totals.grand_total) || '0.00',
+    amountDue: s(totals.amount_due) || '0.00',
+    counts: (meta.counts ?? {}) as Record<string, number>,
+    hasAny: typeof meta.has_any === 'boolean' ? meta.has_any : null,
+  };
+};
+
+const sum = (...v: unknown[]) => v.reduce<number>((a, x) => a + (Number(s(x)) || 0), 0).toFixed(2);
+
+export const getPurchase = async (kind: PurchaseKind, id: string, signal?: AbortSignal): Promise<PurchaseBill> => {
+  const { data } = await api.get(`${PURCHASE_PATH[kind]}/${encodeURIComponent(id)}`, { signal });
+  const w = data.data as Wire;
+  return {
+    ...toRow(w),
+    version: Number(w.version) || 0,
+    subtotal: s(w.subtotal) || '0.00',
+    tax: sum(w.cgst_total, w.sgst_total, w.igst_total, w.cess_total),
+    voidReason: sn(w.void_reason),
+    lines: ((w.lines ?? []) as Wire[]).map((l) => ({
+      id: s(l.id),
+      description: s(l.description),
+      qty: s(l.qty),
+      unitCode: s(l.unit_code),
+      unitPrice: s(l.unit_price),
+      lineTotal: s(l.line_total),
+    })),
+  };
+};
+
+/** Pay the supplier against this bill: a payment out, allocated to it (dev's "Pay" on the bill). */
+export const paySupplier = async (input: { bill: PurchaseBill; amount: string; mode: string; reference: string; date: string; key: string }): Promise<void> => {
+  await api.post(
+    '/payments',
+    {
+      direction: 'out',
+      party_id: input.bill.party?.id,
+      payment_date: input.date,
+      amount: input.amount,
+      mode_breakup: [{ mode: input.mode, amount: input.amount, ...(input.reference.trim() ? { reference: input.reference.trim() } : {}) }],
+      allocations: [{ document_type: 'purchase_document', document_id: input.bill.id, amount: input.amount }],
+    },
+    { headers: { 'Idempotency-Key': input.key } }
+  );
+};
+
+export const voidPurchase = async (kind: PurchaseKind, id: string, reason: string): Promise<void> => {
+  await api.post(`${PURCHASE_PATH[kind]}/${encodeURIComponent(id)}/${kind === 'purchase_order' ? 'cancel' : 'void'}`, { reason });
+};

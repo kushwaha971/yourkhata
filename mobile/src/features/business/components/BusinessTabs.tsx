@@ -10,11 +10,11 @@ export const BusinessTabs = memo(function BusinessTabsBase() {
   const nav = useBusinessNav();
   const tabs = useMemo<readonly UbTab<BusinessTab>[]>(
     () => [
-      { key: 'home', label: t('app.btab.home'), icon: 'home' },
-      { key: 'sales', label: t('app.btab.sales'), icon: 'bill' },
-      { key: 'items', label: t('app.btab.items'), icon: 'box' },
-      { key: 'parties', label: t('app.btab.parties'), icon: 'users' },
-      { key: 'more', label: t('app.btab.more'), icon: 'more' },
+      { key: 'home', label: t('nav.tab.home'), icon: 'home' },
+      { key: 'sales', label: t('nav.invoices'), icon: 'bill' },
+      { key: 'items', label: t('nav.items'), icon: 'box' },
+      { key: 'parties', label: t('nav.tab.parties'), icon: 'users' },
+      { key: 'more', label: t('nav.more'), icon: 'more' },
     ],
     [t]
   );

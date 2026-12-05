@@ -292,3 +292,11 @@ export const scrollToId = async (id, timeout = 10000) => {
   }
   return { hit };
 };
+
+/**
+ * Hide the keyboard only when it is up. Escape (111) with no keyboard is
+ * Back, and it walked the Cash book run off the screen it was checking.
+ */
+export const hideKeyboard = () => {
+  if (/mInputShown=true/.test(shell('dumpsys input_method'))) shell('input keyevent 111');
+};

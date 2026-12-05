@@ -5,6 +5,8 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { FlowListScreen } from '../flows/screens/FlowListScreen';
 import { FlowScreen } from '../flows/screens/FlowScreen';
 import { useAppSelector } from '../../store/hooks';
+import { PurchaseScreen } from '../purchases/screens/PurchaseScreen';
+import { PurchasesScreen } from '../purchases/screens/PurchasesScreen';
 import { CashbookScreen } from '../cashbook/screens/CashbookScreen';
 import { ExpenseFormScreen } from '../expenses/screens/ExpenseFormScreen';
 import { ExpenseScreen } from '../expenses/screens/ExpenseScreen';
@@ -41,6 +43,9 @@ function BusinessParts(): React.JSX.Element {
       {orders ? <UbListRow testID="more-sales-orders" title={t('nav.salesOrders')} icon="bill" chevron onPress={() => nav.push({ name: 'flows', kind: 'sales_order' })} /> : null}
       {orders ? <UbListRow testID="more-challans" title={t('nav.challans')} icon="truck" chevron onPress={() => nav.push({ name: 'flows', kind: 'delivery_challan' })} /> : null}
       <UbListRow testID="more-credit-notes" title={t('nav.creditNotes')} icon="bill" chevron onPress={() => nav.push({ name: 'flows', kind: 'credit_note' })} />
+      <UbListRow testID="more-purchases" title={t('nav.purchases')} icon="truck" chevron onPress={() => nav.push({ name: 'purchases', kind: 'purchase_bill' })} />
+      {orders ? <UbListRow testID="more-purchase-orders" title={t('nav.purchaseOrders')} icon="truck" chevron onPress={() => nav.push({ name: 'purchases', kind: 'purchase_order' })} /> : null}
+      <UbListRow testID="more-debit-notes" title={t('nav.debitNotes')} icon="truck" chevron onPress={() => nav.push({ name: 'purchases', kind: 'debit_note' })} />
       <UbListRow testID="more-expenses" title={t('expenses.title')} icon="cash" chevron onPress={() => nav.push({ name: 'expenses' })} />
       <UbListRow testID="more-cashbook" title={t('cashbook.title')} icon="book" last chevron onPress={() => nav.push({ name: 'cashbook' })} />
     </View>
@@ -59,6 +64,8 @@ function Current(): React.JSX.Element {
   if (top?.name === 'partyForm') return <PartyFormScreen key={top.id ?? 'new'} id={top.id} isSupplier={top.isSupplier} />;
   if (top?.name === 'flows') return <FlowListScreen key={top.kind} kind={top.kind} />;
   if (top?.name === 'flow') return <FlowScreen key={top.id} kind={top.kind} id={top.id} />;
+  if (top?.name === 'purchases') return <PurchasesScreen key={top.kind} kind={top.kind} />;
+  if (top?.name === 'purchase') return <PurchaseScreen key={top.id} kind={top.kind} id={top.id} />;
   if (top?.name === 'cashbook') return <CashbookScreen />;
   if (top?.name === 'expenses') return <ExpensesScreen />;
   if (top?.name === 'expense') return <ExpenseScreen key={top.id} id={top.id} />;
