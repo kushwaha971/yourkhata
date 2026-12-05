@@ -284,20 +284,22 @@ export const rupees = (value) => {
 export const scrollToId = async (id, timeout = 60000) => {
   const { w, h } = screenSize();
   const until = Date.now() + timeout;
-  // On screen means above the bottom tab bar, not merely in the tree: a row under the
-  // bar is "found" and the tap lands on a tab (Cash book run tapped Items, 5 Dec).
-  const visible = (n) => (n && n.y2 <= h * 0.86 ? n : null);
+  // On screen means wholly between the header and the tab bar, not merely in the tree:
+  // a row under the bar is "found" and the tap lands on a tab (Cash book run tapped
+  // Items), and a row flung past the top was "found" too and never pressed (5 Dec).
+  const visible = (n) => (n && n.y1 >= h * 0.12 && n.y2 <= h * 0.86 ? n : null);
   let hit = visible((await waitId(id, Math.min(3000, timeout))).hit);
   while (!hit && Date.now() < until) {
-    // Long swipes: More now holds dev's whole menu, and short ones ran out of time half way.
-    shell(`input swipe ${Math.round(w / 2)} ${Math.round(h * 0.78)} ${Math.round(w / 2)} ${Math.round(h * 0.22)} 250`);
-    await sleep(700);
+    const node = byId(id, dump());
+    // Past the top: come back a short way. Below, or not drawn yet: go on down.
+    if (node && node.y1 < h * 0.12) shell(`input swipe ${Math.round(w * 0.02)} ${Math.round(h * 0.4)} ${Math.round(w * 0.02)} ${Math.round(h * 0.7)} 400`);
+    else shell(`input swipe ${Math.round(w * 0.02)} ${Math.round(h * 0.78)} ${Math.round(w * 0.02)} ${Math.round(h * 0.3)} 400`);
+    await sleep(900);
     hit = visible(byId(id, dump()));
   }
-  // A long swipe flings on: a tap while the list still moves only stops it, and the
-  // row stays unpressed (Cash book run, 5 Dec). Let it settle, then read where it is.
+  // A swipe flings on: a tap while the list still moves only stops it. Let it settle.
   if (hit) {
-    await sleep(900);
+    await sleep(700);
     hit = visible(byId(id, dump())) ?? hit;
   }
   return { hit };

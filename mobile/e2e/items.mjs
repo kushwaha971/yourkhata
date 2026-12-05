@@ -148,7 +148,7 @@ for (const { size, density, hi } of SIZES) {
   await fill('item-form-name', name);
   await fill('item-form-selling', '450');
   tap(await field('item-form-tax'));
-  tap((await waitId('item-form-tax-GST18', 8000)).hit);
+  tap((await scrollToId('item-form-tax-GST18')).hit); // below the sheet's fold on a 720 px phone
   await sleep(400);
   await fill('item-form-opening', '12');
   fits(`New item ${at}`, width);
