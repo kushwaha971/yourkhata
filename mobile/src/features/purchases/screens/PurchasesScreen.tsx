@@ -94,8 +94,8 @@ export function PurchasesScreen({ kind }: Readonly<{ kind: PurchaseKind }>): Rea
         <UbTiles
           testID="purchases-totals"
           tiles={[
-            { label: t(TITLE[kind]), value: formatInr(page.grandTotal), tone: 'ink', sub: String(page.count) },
-            { label: t('purchases.list.amountToPay', { amount: '' }).trim(), value: formatInr(page.amountDue), tone: Number(page.amountDue) > 0 ? 'give' : 'ink' },
+            { label: t('purchases.total.bought'), value: formatInr(page.grandTotal), tone: 'ink', sub: `${t('purchases.total.count')} ${page.count}` },
+            { label: t('purchases.total.toPay'), value: formatInr(page.amountDue), tone: Number(page.amountDue) > 0 ? 'give' : 'ink' },
           ]}
         />
         <View>

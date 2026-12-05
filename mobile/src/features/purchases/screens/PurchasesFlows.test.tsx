@@ -7,7 +7,7 @@ const SHOP = { id: 't1', membership_id: 'm1', name: 'Patel Hardware', role: 'own
 const ME = { ...SESSION, tenants: [SHOP], active_tenant_id: 't1', active_tenant: { features: [], words: {} }, landing: { kind: 'app', tenant_id: 't1', app: 'shop', path: '/dashboard' } };
 const DASH = { tiles: { to_collect: { amount: '0.00' } }, recent_activity: [], low_stock_items: [], first_use: { has_party: true, has_item: true, has_document: true } };
 const ROW = { id: 'pb1', number: 'PB/26-27/0001', status: 'recorded', party: { id: 's1', name: 'Ambuja Depot' }, supplier_invoice_number: 'AD-778', document_date: '2026-12-01', due_on: '2026-12-31', grand_total: '12000.00', amount_paid: '2000.00', amount_due: '10000.00', is_overdue: false };
-const BILL = { ...ROW, version: 2, subtotal: '12000.00', cgst_total: '0', sgst_total: '0', igst_total: '0', cess_total: '0', lines: [{ id: 'l1', description: 'Ambuja Cement 50 kg', qty: '40.000', unit_code: 'BAG', unit_price: '300.00', line_total: '12000.00' }] };
+const BILL = { ...ROW, version: 2, subtotal: '12000.00', cgst_total: '0', sgst_total: '0', igst_total: '0', cess_total: '0', lines: [{ id: 'l1', description: 'Ambuja Cement 50 kg', qty: '40.000', unit_code: 'BAG', unit_cost: '300.00', tax_code: 'GST18', tax_rate: '18.00', line_total: '12000.00' }] };
 
 const server = () =>
   installFakeApi((call) => {
@@ -43,6 +43,9 @@ describe('Business · Purchases', () => {
     server();
     await openPurchases();
     await fireEvent.press(await screen.findByText('Ambuja Depot'));
+    // The rate is the line's unit_cost ("10 BAG × —" on the emulator, 5 Dec), and the due row is dev's "To pay".
+    expect(await screen.findByText('40 BAG × ₹300.00 · GST 18%')).toBeTruthy();
+    expect(screen.getByText('To pay')).toBeTruthy();
     await fireEvent.press(await screen.findByTestId('purchase-pay'));
     expect(screen.getByTestId('purchase-pay-amount').props.value).toBe('10000');
     await fireEvent.changeText(screen.getByTestId('purchase-pay-amount'), '20000');

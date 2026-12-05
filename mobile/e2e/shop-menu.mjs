@@ -119,12 +119,13 @@ for (const { size, density, hi } of SIZES) {
   check(`the bill shows what is due, the server's ${at}`, !!r.hit && texts(r.nodes).some((x) => x.replace(/[₹,]/g, '') === String(Math.round(before))), texts(r.nodes ?? []).filter((x) => x.startsWith('₹')).join(' | '));
   if (SHOTS) shot(`purchase-${size}`);
   tap((await scrollToId('purchase-pay')).hit);
+  // Mode first, then the amount, then Save: Escape inside a sheet closes the sheet.
+  tap((await waitId('purchase-pay-mode-upi', 5000)).hit);
   tap((await waitId('purchase-pay-amount', 5000)).hit);
   await sleep(400);
   for (let i = 0; i < 12; i += 1) shell('input keyevent 67');
   type('1000');
-  hideKeyboard();
-  tap((await waitId('purchase-pay-mode-upi', 5000)).hit);
+  await sleep(300);
   fits(`Pay supplier ${at}`, width);
   if (SHOTS) shot(`purchase-pay-${size}`);
   tap((await waitId('purchase-pay-save', 5000)).hit);

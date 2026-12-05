@@ -152,16 +152,17 @@ export function PurchaseScreen({ kind, id }: Readonly<{ kind: PurchaseKind; id: 
         <UbText variant="sectionHead">{t('purchases.detail.items')}</UbText>
         <View>
           {bill.lines.map((l, i) => (
-            <UbListRow key={l.id} testID="purchase-line" title={l.description} sub={`${qtyText(l.qty)} ${l.unitCode} × ${formatInr(l.unitPrice)}`} amount={rupees(l.lineTotal)} first={i === 0} last={i === bill.lines.length - 1} />
+            <UbListRow key={l.id} testID="purchase-line" title={l.description} sub={t('purchases.detail.lineCaption', { qty: qtyText(l.qty), unit: l.unitCode, cost: formatInr(l.unitCost), code: l.taxLabel })} amount={rupees(l.lineTotal)} first={i === 0} last={i === bill.lines.length - 1} />
           ))}
         </View>
         <View style={[styles.card, { backgroundColor: colours.surface }]}>
           <UbText variant="sectionHead">{t('purchases.detail.money')}</UbText>
           {line(t('app.sales.subtotal'), rupees(bill.subtotal))}
           {Number(bill.tax) > 0 ? line(t('app.sales.gst'), rupees(bill.tax)) : null}
-          {line(t('app.sales.total'), rupees(bill.grandTotal), 'purchase-total', true)}
-          {Number(bill.amountPaid) > 0 ? line(t('purchases.detail.paid'), rupees(bill.amountPaid)) : null}
-          {due ? line(t('purchases.list.amountToPay', { amount: '' }).trim(), rupees(bill.amountDue), 'purchase-due') : null}
+          {line(t('purchases.totals.grand'), rupees(bill.grandTotal), 'purchase-total', true)}
+          {/* Dev's rows: Paid and To pay on every bill that is neither a draft nor void. */}
+          {bill.status !== 'draft' && bill.status !== 'void' ? line(t('purchases.detail.paid'), rupees(bill.amountPaid)) : null}
+          {bill.status !== 'draft' && bill.status !== 'void' ? line(t('purchases.total.toPay'), rupees(bill.amountDue), 'purchase-due') : null}
         </View>
         {due ? (
           <UbButton

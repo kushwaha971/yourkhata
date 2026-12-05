@@ -54,7 +54,9 @@ export interface PurchaseLine {
   readonly description: string;
   readonly qty: string;
   readonly unitCode: string;
-  readonly unitPrice: string;
+  /** A purchase line's rate is `unit_cost` — `unit_price` is a sale's, and reading it printed "10 BAG × —". */
+  readonly unitCost: string;
+  readonly taxLabel: string;
   readonly lineTotal: string;
 }
 export interface PurchaseBill extends PurchaseRow {
@@ -120,7 +122,9 @@ export const getPurchase = async (kind: PurchaseKind, id: string, signal?: Abort
       description: s(l.description),
       qty: s(l.qty),
       unitCode: s(l.unit_code),
-      unitPrice: s(l.unit_price),
+      unitCost: s(l.unit_cost),
+      // Dev's taxRateLabel: a rate reads "GST 5%", never the code "GST5".
+      taxLabel: l.tax_rate != null && l.tax_rate !== '' ? `GST ${Number(l.tax_rate)}%` : s(l.tax_code),
       lineTotal: s(l.line_total),
     })),
   };
