@@ -157,7 +157,7 @@ export function TeamScreen(): React.JSX.Element {
                 testID="team-member"
                 title={m.fullName}
                 sub={[roleLabel(t, m.role, m.roleLabelId), m.mobile ? formatMobile(m.mobile) : null].filter(Boolean).join(' · ')}
-                amountBadge={blocked ? <UbBadge label={t('team.member.block.action')} tone="give" /> : undefined}
+                trailing={blocked ? <UbBadge label={t('team.member.block.action')} tone="give" /> : undefined}
                 first={i === 0}
                 last={i === members.length - 1}
                 chevron={!isMe}

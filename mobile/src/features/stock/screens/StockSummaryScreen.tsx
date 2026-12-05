@@ -113,7 +113,8 @@ export function StockSummaryScreen(): React.JSX.Element {
                 title={r.name}
                 sub={[`${qtyText(r.onHand)} ${r.unitCode}`, r.category].filter(Boolean).join(' · ')}
                 amount={r.value !== null ? formatInr(r.value) : undefined}
-                amountBadge={r.status !== 'ok' ? <UbBadge label={t(r.status === 'out' ? 'items.stock.out' : 'items.stock.low')} tone={r.status === 'out' ? 'give' : 'warn'} /> : undefined}
+                // A badge rides the amount; with costs hidden there is no amount, so it goes in the trailing slot.
+                {...{ [r.value !== null ? 'amountBadge' : 'trailing']: r.status !== 'ok' ? <UbBadge label={t(r.status === 'out' ? 'items.stock.out' : 'items.stock.low')} tone={r.status === 'out' ? 'give' : 'warn'} /> : undefined }}
                 first={i === 0}
                 last={i === data.rows.length - 1}
                 chevron
