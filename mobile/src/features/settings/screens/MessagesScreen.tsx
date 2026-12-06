@@ -112,7 +112,7 @@ export function MessagesScreen(): React.JSX.Element {
     return (
       <>
         <UbText variant="sectionHead">{t('settings.messages.heading')}</UbText>
-        <UbText variant="caption" tone="muted">{t('settings.messages.note')}</UbText>
+        <UbText variant="caption" tone="muted">{t('settings.messages.note', { name: '{name}', amount: '{amount}' })}</UbText>
         <View>
           {defs.map((def, i) => (
             <UbListRow key={def.key} testID={`messages-row-${def.key}`} title={t(`settings.messages.${def.key}`)} sub={t(`settings.messages.${def.key}.when`)}
