@@ -3686,5 +3686,11 @@
   "sales.karigar.who": "कारीगर",
   "sales.karigar.withBadge": "{name} के पास · {weight} ग्राम",
   "sales.karigar.withName": "{name} के पास",
-  "sales.karigar.within": "{pct}% · {limit}% के अंदर"
+  "sales.karigar.within": "{pct}% · {limit}% के अंदर",
+  "sales.oldGoldPage.empty": "अभी पुराना सोना नहीं",
+  "sales.oldGoldPage.emptyBody": "बिल पर लिया पुराना सोना यहाँ दिखेगा।",
+  "sales.oldGoldPage.failed": "पुराना सोना नहीं आया",
+  "sales.oldGoldPage.less": "{pct}% कम",
+  "sales.oldGoldPage.subtitle": "बिल के बदले लिया पुराना सोना, टैग से अलग।",
+  "sales.oldGoldPage.title": "पुराना सोना"
 }

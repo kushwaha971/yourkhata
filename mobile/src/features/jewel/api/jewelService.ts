@@ -110,3 +110,21 @@ export const removeLot = async (lotId: string): Promise<void> => {
 export const finishLotTags = async (lotId: string): Promise<void> => {
   await api.post(`/sales/karigar-lots/${lotId}/tags-done`, {});
 };
+
+export interface OldGoldRow {
+  readonly id: string;
+  readonly taken_on: string;
+  readonly customer: string | null;
+  readonly bill_id: string;
+  readonly bill_number: string | null;
+  readonly purity: string;
+  readonly weight_g: string;
+  readonly less_pct: string;
+  readonly value: string;
+}
+export interface OldGoldPage {
+  readonly stock: readonly { purity: string; weight_g: string; value: string }[];
+  readonly rows: readonly OldGoldRow[];
+}
+/** Dev's `getOldGold`: old gold taken in on bills, and what is held per purity. */
+export const getOldGold = async (signal?: AbortSignal): Promise<OldGoldPage> => (await api.get('/sales/old-gold', { signal })).data.data;

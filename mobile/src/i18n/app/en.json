@@ -3686,5 +3686,11 @@
   "sales.karigar.who": "Karigar",
   "sales.karigar.withBadge": "With {name} · {weight} g issued",
   "sales.karigar.withName": "With {name}",
-  "sales.karigar.within": "{pct}% · within {limit}%"
+  "sales.karigar.within": "{pct}% · within {limit}%",
+  "sales.oldGoldPage.empty": "No old gold yet",
+  "sales.oldGoldPage.emptyBody": "Old gold taken in on a bill shows here.",
+  "sales.oldGoldPage.failed": "Couldn't load old gold",
+  "sales.oldGoldPage.less": "less {pct}%",
+  "sales.oldGoldPage.subtitle": "Old gold taken in against bills, kept apart from tags.",
+  "sales.oldGoldPage.title": "Old gold"
 }

@@ -11,7 +11,7 @@
  */
 import {
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor, overflow,
-  reset, screenSize, scrollToId, shell, shot, sleep, tap, type, waitId, waitText, hideKeyboard,
+  reset, rupees as rupeesOf, screenSize, texts, scrollToId, shell, shot, sleep, tap, type, waitId, waitText, hideKeyboard,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -31,6 +31,15 @@ const me = (await http('GET', '/auth/me', { token })).json.data;
 await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'shop' } });
 const customer = (await http('POST', '/parties', { token, key: `p-${mobile}`, body: { name: 'Ramesh Patil', type: 'customer' } })).json.data;
 check('seed: a customer to take orders from', !!customer?.id, JSON.stringify(customer).slice(0, 120));
+// Old gold: a bill that took 8.2 g of 22K in, priced at today's rate.
+await http('PUT', '/metal-rates/today', { token, body: { gold_22k: '11650' } });
+const unitsList = (await http('GET', '/units', { token })).json.data ?? [];
+const pcs = unitsList.find((u) => u.code === 'PCS') ?? unitsList[0];
+const coin = (await http('POST', '/items', { token, key: `coin-${mobile}`, body: { name: 'Silver coin', unit_id: pcs.id, selling_price: '1500.00', purchase_price: '1200.00', tax_code: 'GST3', opening_stock: { qty: '5', unit_cost: '1200.00' } } })).json.data;
+const billDraft = (await http('POST', '/sales/invoices', { token, body: { party_id: customer.id, lines: [{ item_id: coin.id, qty: '1' }], old_gold: { weight_g: '8.200', purity: 'gold_22k', less_pct: '2' } } })).json.data;
+const billIssued = await http('POST', `/sales/invoices/${billDraft?.id}/issue`, { token, key: `issue-${mobile}`, body: { version: billDraft?.version } });
+const oldGold = (await http('GET', '/sales/old-gold', { token })).json.data;
+check('seed: an issued bill took 8.2 g of old gold in', billIssued.status === 200 && oldGold?.rows?.length === 1, `${billIssued.status} ${JSON.stringify(billIssued.json?.error ?? oldGold).slice(0, 200)}`);
 check('seed: the business has the jewellery feature', (me.active_tenant?.features ?? []).includes('jewellery'), JSON.stringify(me.active_tenant?.features));
 
 const signIn = async () => {
@@ -116,6 +125,19 @@ for (const { size, density, hi } of SIZES) {
   const set = byId('rate-set-line', dump())?.text ?? '';
   check(`…and the phone says who set it ${at}`, set.length > 0 && !set.includes('Not set'), set);
   tap((await waitId('rate-back', 5000)).hit);
+
+  // Old gold: the server's stock line and the piece; the row opens its bill.
+  tap((await scrollToId('more-old-gold')).hit);
+  let og = await waitId('old-gold-row', 15000);
+  const stockLine = byId('old-gold-stock', og.nodes)?.text ?? '';
+  check(`Old gold shows the server's stock, 22K 916: ${oldGold.stock[0]?.weight_g} g ${at}`, stockLine === oldGold.stock.map((x) => `22K 916: ${x.weight_g} g`).join('  |  '), stockLine);
+  check(`…and the piece's value ${rupeesOf(oldGold.rows[0].value)} ${at}`, texts(og.nodes).includes(rupeesOf(oldGold.rows[0].value)), texts(og.nodes).filter((x) => x.startsWith('₹')).join(' | '));
+  fits(`Old gold ${at}`, width);
+  if (SHOTS) shot(`old-gold-${size}`);
+  tap(og.hit);
+  check(`…and the row opens its bill ${at}`, !!(await waitId('screen-bill', 15000)).hit);
+  tap((await waitId('bill-back', 8000)).hit);
+  tap((await waitId('old-gold-back', 8000)).hit);
 
   // Custom orders (no hideKeyboard inside a sheet: its Back closes the sheet).
   tap((await scrollToId('more-custom-orders')).hit);
