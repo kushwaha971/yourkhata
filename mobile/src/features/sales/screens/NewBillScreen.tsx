@@ -151,7 +151,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId }: Readonly<{ 
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
         {order ? (
           <UbText testID="new-bill-order" variant="caption" tone="muted">
-            {t({ phone: 'sales.phone.billNote', custom: 'sales.customOrder.billNote', repair: 'sales.repair.billNote' }[order.kind], { number: order.number, advance: rupees(order.advance ?? '0') })}
+            {t({ phone: 'sales.phone.billNote', custom: 'sales.customOrder.billNote', repair: 'sales.repair.billNote', cafe: 'sales.cafe.billNote' }[order.kind], { number: order.number, name: order.number, advance: rupees(order.advance ?? '0') })}
           </UbText>
         ) : null}
         <Pressable

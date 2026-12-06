@@ -122,7 +122,7 @@ export const saveBill = async (input: {
     document_date: input.date,
     lines: input.lines.map((l) => ({ item_id: l.item.id, qty: String(l.qty) })),
     ...(input.siteId ? { site_id: input.siteId } : {}),
-    ...(input.order ? { [{ phone: 'phone_order_id', custom: 'custom_order_id', repair: 'repair_job_id' }[input.order.kind]]: input.order.id } : {}),
+    ...(input.order ? { [{ phone: 'phone_order_id', custom: 'custom_order_id', repair: 'repair_job_id', cafe: 'cafe_order_id' }[input.order.kind]]: input.order.id } : {}),
   });
   const draft = drafted.data as Wire;
   const total = money(draft.grand_total);

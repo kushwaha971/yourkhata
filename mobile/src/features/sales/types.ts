@@ -71,7 +71,7 @@ export interface DraftLine {
 
 /** The order a bill is made from (dev's `?phone_order=` / `?custom_order=`): the server moves it on when the bill is issued. */
 export interface BillOrder {
-  readonly kind: 'phone' | 'custom' | 'repair';
+  readonly kind: 'phone' | 'custom' | 'repair' | 'cafe';
   /** A repair's advance, which its bill takes off (dev's billNote). */
   readonly advance?: string;
   readonly id: string;
