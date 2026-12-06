@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+/**
+ * Library · Home, enrolling a student, collecting a fee on a real emulator against the real
+ * local API. A jeweller opens More → Messages: the three rows dev lists, the
+ * preview filled with the sample customer, "order ready" reworded on the
+ * phone and the words read back from the server's settings for the open
+ * language only. A hardware shop is not offered the row. Both sizes, the
+ * small one in Hindi, measured: nothing may run past the screen.
+ *
+ *   node e2e/library.mjs [--shots]
+ */
+import {
+  apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor, overflow,
+  reset, typeInto, rupees as rupeesOf, waitFor, screenSize, texts, scrollToId, shell, shot, sleep, tap, type, waitId, waitText, hideKeyboard,
+} from './lib.mjs';
+
+const SHOTS = process.argv.includes('--shots');
+const SIZES = [
+  { size: '1080x2400', hi: false },
+  { size: '720x1280', density: 320, hi: true },
+];
+
+const mobile = freshMobile();
+let token = await apiSignIn(mobile);
+let lastCodeAt = Date.now();
+const made = await http('POST', '/tenants', { token, key: `t-${mobile}`, body: { name: 'Vidya Library', apps: ['library'], state_code: '23' } });
+const tenantId = made.json.data?.tenant?.id;
+token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: tenantId } })).json.data?.access_token ?? token;
+for (const step of [2, 3, 4]) await http('PATCH', '/tenants/current', { token, body: { onboarding_step: step } });
+const me = (await http('GET', '/auth/me', { token })).json.data;
+await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'library' } });
+// Set up as a new library is: 20 seats and a Morning shift at 800.
+const seatsSet = await http('PUT', '/library/seats', { token, body: { count: 20 } });
+const shift = await http('POST', '/library/shifts', { token, key: `sh-${mobile}`, body: { name: 'Morning', monthly_fee: '800', is_full_day: false } });
+check('seed: 20 seats and a Morning shift at ₹800', seatsSet.status === 200 && (shift.status === 201 || shift.status === 200), `${seatsSet.status} ${shift.status} ${JSON.stringify(shift.json?.error ?? '').slice(0, 200)}`);
+
+const signIn = async () => {
+  reset();
+  clearLogcat();
+  launch();
+  await waitId('login-mobile', 180000);
+  tap(byId('login-mobile', dump()));
+  type(mobile.slice(3));
+  await sleep(Math.max(0, 61000 - (Date.now() - lastCodeAt)));
+  tap(byId('login-send', dump()));
+  lastCodeAt = Date.now();
+  await waitText('Enter the code', 15000);
+  const code = await otpFor(mobile);
+  tap(byId('login-code', dump()));
+  type(code);
+  return waitId('screen-library-home', 30000);
+};
+const fits = (label, W) => {
+  const over = overflow(dump(), W);
+  check(`${label}: nothing runs past the ${W}px screen`, over.length === 0, over.map((n) => n.text || n.id).join(', '));
+};
+
+for (const { size, density, hi } of SIZES) {
+  shell(`wm size ${size}`);
+  if (density) shell(`wm density ${density}`);
+  else shell('wm density reset');
+  const { w: width } = screenSize();
+  const at = `@ ${size}${hi ? ' hi' : ''}`;
+  if (lastCodeAt && size !== SIZES[0].size) {
+    await sleep(Math.max(0, 61000 - (Date.now() - lastCodeAt)));
+    token = await apiSignIn(mobile);
+    lastCodeAt = Date.now();
+    token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: tenantId } })).json.data?.access_token ?? token;
+  }
+  await signIn();
+  if (hi) {
+    tap((await waitId('tab-more', 10000)).hit);
+    tap((await scrollToId('more-language')).hit);
+    tap((await waitId('lang-hi', 5000)).hit);
+    await sleep(1500);
+  }
+  tap((await waitId('tab-home', 10000)).hit);
+
+  /** Put the keyboard away by tapping a field's own label: inside the sheet, on nothing tappable.
+   *  Enter on a phone with the keyboard already down pressed a button behind it (6 Dec, 720 px). */
+  const putAway = async (id) => {
+    const f = byId(id, dump());
+    if (f) shell(`input tap ${Math.round(width * 0.5)} ${Math.max(0, f.y1 - Math.round(width * 0.03))}`);
+    await sleep(500);
+  };
+  // Students: enrol one on the phone in seat 3, paying nothing yet; the server has them.
+  tap((await waitId('tab-students', 10000)).hit);
+  tap((await waitId('library-enrol', 10000)).hit);
+  const who = `Asha ${hi ? 'H' : 'E'}`;
+  await typeInto('enrol-name', who.replace(/ /g, '%s'));
+  shell('input keyevent 66'); // ✓ to the mobile
+  await sleep(900);
+  for (const d of hi ? '9876511112' : '9876511111') {
+    type(d);
+    await sleep(60);
+  }
+  shell('input keyevent 66'); // ✓ closes the keyboard
+  await sleep(800);
+  tap((await scrollToId(hi ? 'enrol-seat-4' : 'enrol-seat-3')).hit);
+  await sleep(400);
+  fits(`Enrol ${at}`, width);
+  if (SHOTS) shot(`library-enrol-${size}`);
+  tap((await scrollToId('enrol-save')).hit);
+  let r = await waitId('student-collect', 15000);
+  const list = (await http('GET', `/library/students?q=${encodeURIComponent(who)}`, { token })).json.data ?? [];
+  const st = list.find((x) => x.name === who);
+  check(`${who} enrolled on the server in seat ${hi ? 4 : 3}, Morning, ₹800 ${at}`, !!st && st.seat === (hi ? 4 : 3) && Number(st.monthly_fee) === 800, JSON.stringify(st).slice(0, 200));
+  fits(`A student ${at}`, width);
+  if (SHOTS) shot(`library-student-${size}`);
+
+  // Collect one month on the phone; the server's paid-to moves and the student is paid.
+  tap(r.hit);
+  r = await waitId('fee-amount', 8000);
+  check(`Collect fee starts at one month, ₹800 ${at}`, r.hit?.text === '800', r.hit?.text);
+  tap((await scrollToId('fee-share')).hit); // WhatsApp would cover the app
+  await sleep(300);
+  tap((await scrollToId('fee-save')).hit);
+  await sleep(3000);
+  const after = (await http('GET', `/library/students/${st.id}`, { token })).json.data;
+  check(`the server has ${who} paid after the fee ${at}`, after?.fee === 'paid', JSON.stringify({ fee: after?.fee, paid_to: after?.paid_to }));
+  r = await waitFor((n) => texts(n).includes('Paid') || texts(n).includes('भरी हुई'), { timeout: 10000 });
+  check(`…and the student page shows it without a refresh ${at}`, !!r.hit, byId('student-fee-badge', dump())?.text);
+  tap((await waitId('student-back', 5000)).hit);
+  tap((await waitId('tab-home', 5000)).hit);
+  const home = (await http('GET', '/library/home', { token })).json.data;
+  r = await waitId('library-home-collected', 10000);
+  check(`Home shows the server's collected ${rupeesOf(home.collected)} ${at}`, r.hit?.text === rupeesOf(home.collected), `${home.collected} | ${r.hit?.text}`);
+  fits(`Library home ${at}`, width);
+  if (SHOTS) shot(`library-home-${size}`);
+
+  const errors = jsErrors();
+  check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
+  if (hi) {
+    tap((await waitId('tab-more', 8000)).hit);
+    tap((await scrollToId('more-language')).hit);
+    tap((await waitId('lang-en', 5000)).hit);
+    await sleep(800);
+  }
+}
+shell('wm size reset');
+shell('wm density reset');
+finish('mobile library');

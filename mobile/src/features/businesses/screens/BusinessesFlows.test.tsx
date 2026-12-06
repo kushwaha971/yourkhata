@@ -18,6 +18,7 @@ const server = (switchAnswer?: () => ReturnType<typeof ok> | ReturnType<typeof a
   installFakeApi((call) => {
     if (call.url === '/auth/me') return ok(ME);
     if (call.url === '/memberships/apps') return ok([{ tenant_id: 't1', apps: ['shop', 'khata'] }, { tenant_id: 't2', apps: ['lending'] }, { tenant_id: 't3', apps: ['library'] }]);
+    if (call.url === '/library/home') return ok({ day: '2026-12-06', name: 'Vidya Library', seats: 0, seats_filled: 0, shifts: [], collected: '0.00', payments: 0, due_week: '0.00', due_week_students: 0, overdue: '0.00', overdue_students: 0, today: [], students: 0 });
     if (call.url?.startsWith('/lending/today')) return ok({ day: '2026-12-06', route_id: null, route: '', due: '0.00', collected: '0.00', short: '0.00', stops: [], stops_total: 0, stops_done: 0, to_visit: 0, not_paid: 0, book: {}, routes: [], name: 'Gupta Finance' });
     if (call.url === '/auth/switch-tenant')
       return switchAnswer?.() ?? ok({ ...ME, active_tenant_id: 't2', access_token: 'a2', refresh_token: 'r2' });
@@ -59,15 +60,13 @@ describe('the Apps hub', () => {
     expect(calls.find((c) => c.url === '/auth/switch-tenant')?.data).toMatchObject({ tenant_id: 't2' });
   });
 
-  it('still says Library opens on the website, with a way back', async () => {
+  /** Library is on the phone now (6 Dec): its business opens Library Home. */
+  it('opens the Library app on the phone', async () => {
     server();
     await openHub();
     await fireEvent.press(await screen.findByText('Vidya Library'));
-    expect(await screen.findByTestId('screen-web-only')).toBeTruthy();
-    const post = calls.find((c) => c.url === '/auth/switch-tenant');
-    expect(post?.data).toMatchObject({ tenant_id: 't3' });
-    await fireEvent.press(screen.getByTestId('web-only-back'));
-    expect(await screen.findByTestId('screen-hub')).toBeTruthy();
+    expect(await screen.findByTestId('screen-library-home')).toBeTruthy();
+    expect(calls.find((c) => c.url === '/auth/switch-tenant')?.data).toMatchObject({ tenant_id: 't3' });
   });
 
   /** A double tap landed before the busy state rendered and issued two switches. */
