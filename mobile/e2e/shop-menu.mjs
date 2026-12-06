@@ -9,6 +9,7 @@
  *   node e2e/shop-menu.mjs [--shots]
  */
 import {
+  rupees,
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, hideKeyboard, http, jsErrors, launch, otpFor, overflow,
   reset, screenSize, scrollToId, shell, shot, sleep, tap, texts, type, waitFor, waitId, waitText,
   openTab,
@@ -282,6 +283,38 @@ for (const { size, density, hi } of SIZES) {
   fits(`Your data ${at}`, width);
   if (SHOTS) shot(`data-${size}`);
   tap((await waitId('data-back', 5000)).hit);
+
+  // Sites: a contractor's site named on the phone, then a bill made from it lands on that site.
+  await more('more-sites');
+  const siteName = `Patil Bungalow ${hi ? 'H' : 'E'}`;
+  tap((await waitId('site-new', 15000)).hit);
+  tap((await waitId('site-party', 8000)).hit);
+  tap((await waitId(`site-party-${mehta.id}`, 10000)).hit);
+  tap((await waitId('site-name', 8000)).hit);
+  type(siteName.replace(/ /g, '%s'));
+  shell('input keyevent 66'); // the keyboard's Done saves
+  await sleep(2500);
+  let sitesNow = (await http('GET', '/sales/sites', { token })).json.data;
+  const site = sitesNow?.sites?.find((x) => x.name === siteName);
+  check(`New site saved on the server for Mehta Builders ${at}`, !!site && site.party.id === mehta.id, JSON.stringify(sitesNow?.sites?.map((x) => x.name)));
+  tap((await waitText(siteName, 10000)).hit);
+  await waitId('site-new-bill', 10000);
+  fits(`A site ${at}`, width);
+  if (SHOTS) shot(`site-${size}`);
+  tap(byId('site-new-bill', dump()));
+  tap((await waitText('Ambuja Cement 50 kg', 10000)).hit);
+  tap((await waitId('bill-dock-add', 5000)).hit);
+  await sleep(300);
+  tap((await waitId('new-bill-save', 5000)).hit);
+  await waitId('bill-total', 20000);
+  const siteAfter = (await http('GET', `/sales/sites/${site.id}`, { token })).json.data;
+  check(`a bill made from the site lands on it, with its due, on the server ${at}`, siteAfter?.bills === 1 && Number(siteAfter.due) > 0, JSON.stringify({ bills: siteAfter?.bills, due: siteAfter?.due }));
+  tap((await waitId('bill-back', 8000)).hit);
+  await sleep(800);
+  const dueShown = byId('site-due', dump())?.text;
+  check(`…and the site's page shows ${rupees(siteAfter.due)} without a refresh ${at}`, dueShown === rupees(siteAfter.due), dueShown);
+  tap((await waitId('site-back', 5000)).hit);
+  tap((await waitId('sites-back', 5000)).hit);
 
   // Branding: bill terms through the business settings, and an app name through branding.
   await more('more-branding');

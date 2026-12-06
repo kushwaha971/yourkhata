@@ -114,12 +114,14 @@ export const saveBill = async (input: {
   draftKey: string;
   issueKey: string;
   order?: BillOrder | null;
+  siteId?: string;
 }): Promise<Bill> => {
   const { data: drafted } = await api.post(SALES_PATHS.LIST, {
     client_draft_key: input.draftKey,
     party_id: input.partyId,
     document_date: input.date,
     lines: input.lines.map((l) => ({ item_id: l.item.id, qty: String(l.qty) })),
+    ...(input.siteId ? { site_id: input.siteId } : {}),
     ...(input.order ? { [input.order.kind === 'phone' ? 'phone_order_id' : 'custom_order_id']: input.order.id } : {}),
   });
   const draft = drafted.data as Wire;

@@ -37,7 +37,7 @@ type Party = { readonly id: string; readonly name: string } | null;
  * dock under a chosen item. Saved the web's way — a draft the SERVER prices,
  * then issued: paid now in cash, or on the party's khata.
  */
-export function NewBillScreen({ partyId, partyName, order }: Readonly<{ partyId?: string; partyName?: string; order?: BillOrder }>): React.JSX.Element {
+export function NewBillScreen({ partyId, partyName, order, siteId }: Readonly<{ partyId?: string; partyName?: string; order?: BillOrder; siteId?: string }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
@@ -97,7 +97,7 @@ export function NewBillScreen({ partyId, partyName, order }: Readonly<{ partyId?
     setSaving(true);
     setError(null);
     const result = await dispatch(
-      createBill({ partyId: party?.id ?? null, lines, date: todayIst(), paidNow: !party || paidNow, draftKey: keys.current.draft, issueKey: keys.current.issue, order: order ?? null })
+      createBill({ partyId: party?.id ?? null, lines, date: todayIst(), paidNow: !party || paidNow, draftKey: keys.current.draft, issueKey: keys.current.issue, order: order ?? null, siteId })
     );
     setSaving(false);
     if (createBill.fulfilled.match(result)) {

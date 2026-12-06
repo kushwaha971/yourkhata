@@ -53,7 +53,7 @@ export const fetchBill = createAsyncThunk<Bill, { id: string }, { rejectValue: A
 /** Online only, with the caller's keys: a bill queued offline could be issued twice. */
 export const createBill = createAsyncThunk<
   Bill,
-  { partyId: string | null; lines: readonly DraftLine[]; date: string; paidNow: boolean; draftKey: string; issueKey: string; order?: BillOrder | null },
+  { partyId: string | null; lines: readonly DraftLine[]; date: string; paidNow: boolean; draftKey: string; issueKey: string; order?: BillOrder | null; siteId?: string },
   { rejectValue: ApiError }
 >('sales/create', async (input, { rejectWithValue }) => {
   try {
