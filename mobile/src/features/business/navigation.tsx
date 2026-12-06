@@ -58,6 +58,7 @@ export type BusinessRoute =
   | { readonly name: 'vehicles' }
   | { readonly name: 'expiry' }
   | { readonly name: 'shortBook' }
+  | { readonly name: 'findImei' }
   | { readonly name: 'vehicle'; readonly number: string }
   | { readonly name: 'site'; readonly id: string }
   /** A party's statement (web /parties/[id]/statement). */

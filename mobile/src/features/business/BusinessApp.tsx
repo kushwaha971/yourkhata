@@ -34,6 +34,7 @@ import { SchemesScreen } from '../sales/screens/SchemesScreen';
 import { VehicleScreen, VehiclesScreen } from '../sales/screens/VehiclesScreen';
 import { ExpiryScreen } from '../stock/screens/ExpiryScreen';
 import { ShortBookScreen } from '../stock/screens/ShortBookScreen';
+import { FindImeiScreen } from '../stock/screens/FindImeiScreen';
 import { PlanScreen } from '../settings/screens/PlanScreen';
 import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
@@ -116,6 +117,7 @@ function BusinessParts(): React.JSX.Element {
         // Dev's nav: a medical store's batches by expiry, only with `batches`.
         { id: 'expiry', title: t('nav.expiry'), icon: 'box', go: { name: 'expiry' }, show: features.includes('batches') },
         { id: 'short-book', title: t('nav.shortBook'), icon: 'bill', go: { name: 'shortBook' }, show: features.includes('batches') },
+        { id: 'find-imei', title: t('nav.findImei'), icon: 'search', go: { name: 'findImei' }, show: features.includes('serials') },
         { id: 'stock-summary', title: t('nav.stockSummary'), icon: 'box', go: { name: 'stockSummary' } },
         { id: 'low-stock', title: t('nav.lowStock'), icon: 'box', go: { name: 'lowStock' } },
         { id: 'price-lists', title: t('nav.priceLists'), icon: 'bill', go: { name: 'priceLists' } },
@@ -212,6 +214,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'vehicles') return <VehiclesScreen />;
   if (top?.name === 'expiry') return <ExpiryScreen />;
   if (top?.name === 'shortBook') return <ShortBookScreen />;
+  if (top?.name === 'findImei') return <FindImeiScreen />;
   if (top?.name === 'vehicle') return <VehicleScreen key={top.number} number={top.number} />;
   if (top?.name === 'site') return <SiteScreen key={top.id} id={top.id} />;
   if (top?.name === 'reports') return <ReportsScreen />;

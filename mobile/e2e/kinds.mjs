@@ -30,6 +30,15 @@ for (const step of [2, 3, 4]) await http('PATCH', '/tenants/current', { token, b
 const me = (await http('GET', '/auth/me', { token })).json.data;
 await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'shop' } });
 check('seed: an electronics shop has the serials feature', (me.active_tenant?.features ?? []).includes('serials'), JSON.stringify(me.active_tenant?.features));
+// Find by IMEI: a phone bought in with its IMEI on a recorded purchase bill.
+const unitsList = (await http('GET', '/units', { token })).json.data ?? [];
+const pcs = unitsList.find((u) => u.code === 'PCS') ?? unitsList[0];
+const redmi = (await http('POST', '/items', { token, key: `redmi-${mobile}`, body: { name: 'Redmi 13C', unit_id: pcs.id, selling_price: '9000.00', purchase_price: '8000.00', tax_code: 'GST18', tracking: 'serial' } })).json.data;
+const xd = (await http('POST', '/parties', { token, key: `x-${mobile}`, body: { name: 'Xiaomi Dist', is_customer: false, is_supplier: true } })).json.data;
+const imei = `35693803${String(Date.now()).slice(-7)}`;
+const todayIso = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+const bought = await http('POST', '/purchases/bills?record=true', { token, key: `pb-${mobile}`, body: { party_id: xd.id, supplier_invoice_number: 'XD/1', document_date: todayIso, lines: [{ item_id: redmi.id, qty: '1', unit_cost: '8000.00', serials: [imei] }] } });
+check('seed: a phone bought in with its IMEI', bought.status === 201 || bought.status === 200, `${bought.status} ${JSON.stringify(bought.json?.error ?? '').slice(0, 200)}`);
 
 const signIn = async () => {
   reset();
@@ -113,6 +122,20 @@ for (const { size, density, hi } of SIZES) {
   fits(`Repairs ${at}`, width);
   if (SHOTS) shot(`repairs-${size}`);
   tap((await waitId('repairs-back', 5000)).hit);
+
+  // Find by IMEI: the server's answer for that IMEI, shown on the phone.
+  tap((await scrollToId('more-find-imei')).hit);
+  await typeInto('imei-input', imei);
+  hideKeyboard();
+  await sleep(400);
+  tap((await waitId('imei-find', 5000)).hit);
+  const found = (await http('GET', `/serials/${imei}`, { token })).json.data;
+  const st = await waitId('imei-status', 10000);
+  check(`Find by IMEI shows ${imei} in stock, as the server says ${at}`, found?.status === 'in_stock' && !!st.hit, `${found?.status} | ${st.hit?.text}`);
+  check(`…bought from Xiaomi Dist ${at}`, (byId('imei-bought', dump())?.text ?? '').startsWith('Xiaomi Dist'), byId('imei-bought', dump())?.text);
+  fits(`Find by IMEI ${at}`, width);
+  if (SHOTS) shot(`imei-${size}`);
+  tap((await waitId('imei-back', 5000)).hit);
 
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
