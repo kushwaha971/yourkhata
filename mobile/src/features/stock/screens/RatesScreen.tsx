@@ -116,7 +116,7 @@ export function RatesScreen(): React.JSX.Element {
     return (
       <>
         <UbText variant="caption" tone="muted" testID="rate-set-line">
-          {data.today ? t('stock.rates.setAt', { time: timeLabel(data.today.setAt, locale), name: data.today.setBy }) : t('stock.rates.notSet')}
+          {data.today ? t('stock.rates.setAt', { time: timeLabel(data.today.setAt, locale), name: data.today.setBy.trim() || '—' }) : t('stock.rates.notSet')}
         </UbText>
         <View style={[styles.card, { backgroundColor: colours.surface }]}>
           {PURITIES.map((p, i) => {

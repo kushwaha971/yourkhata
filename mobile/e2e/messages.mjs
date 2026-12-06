@@ -123,7 +123,7 @@ for (const { size, density, hi } of SIZES) {
   const today = (await http('GET', '/metal-rates/today', { token })).json.data;
   check(`Today's rate saves 22K at ${rate} on the server ${at}`, Number(today?.today?.rates?.gold_22k) === Number(rate), JSON.stringify(today?.today?.rates));
   const set = byId('rate-set-line', dump())?.text ?? '';
-  check(`…and the phone says who set it ${at}`, set.length > 0 && !set.includes('Not set'), set);
+  check(`…and the phone says who set it, never a blank name ${at}`, set.length > 0 && !set.includes('Not set') && !/ by \.$|\s{2}ने/.test(set), set);
   tap((await waitId('rate-back', 5000)).hit);
 
   // Old gold: the server's stock line and the piece; the row opens its bill.

@@ -54,6 +54,20 @@ describe("Business · Today's rate", () => {
     expect(screen.getByTestId('rate-input-silver').props.value).toBe('150');
   });
 
+  /** A setter with no name on their account printed "Set at 1:58 pm by ." on the emulator, 6 Dec. */
+  it('shows a dash when the person who set the rate has no name', async () => {
+    installFakeApi((call) => {
+      if (call.url === '/auth/me') return ok(me(['jewellery', 'rates']));
+      if (call.url === '/reports/dashboard') return ok(DASH);
+      if (call.url === '/memberships/apps') return ok([]);
+      if (call.url === '/metal-rates/today') return ok({ ...TODAY({ gold_24k: null, gold_22k: '11650.00', gold_18k: null, silver: null }), today: { day: '2026-12-06', rates: { gold_24k: null, gold_22k: '11650.00', gold_18k: null, silver: null }, set_by: '', set_at: '2026-12-06T08:28:00Z' } });
+      return apiError(404, 'not_found');
+    });
+    await renderApp({ signedIn: true });
+    await open();
+    expect(screen.getByTestId('rate-set-line').props.children).toMatch(/ by —\.$/);
+  });
+
   it('the accountant reads and cannot save', async () => {
     server(['jewellery', 'rates'], 'accountant');
     await renderApp({ signedIn: true });
