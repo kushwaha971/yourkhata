@@ -16,6 +16,7 @@ const DETAIL = {
   collections: [{ id: 'c1', amount: '300.00', mode: 'cash', collected_on: '2026-12-04', status: 'live', by: 'Akash' }],
   visits: [],
 };
+const BORROWER = { id: 'b1', name: 'Ramu', mobile: '9876543210', work: 'Tea stall', route_id: null, route: '', note: '', loans: 1, left: '7800.00', late: '600.00' };
 const server = () =>
   installFakeApi((call) => {
     if (call.url === '/auth/me') return ok(ME);
@@ -24,7 +25,13 @@ const server = () =>
     if (call.url?.startsWith('/lending/loans/l1/collections?preview')) return ok({ collected: '5100.00', late: '0.00', late_days: 0, due_today: '0.00', left: '6900.00', days_to_go: 23 });
     if (call.url === '/lending/loans/l1/collections') return { status: 201, body: { data: {}, meta: { loan: { ...STOP, left: '6900.00' }, receipt: 'Received 900' } } };
     if (call.url === '/lending/loans/l1/not-paid') return ok({});
+    if (call.url?.startsWith('/lending/loans?preview')) return ok({ to_collect: '12000.00', in_hand: '8000.00', earns: '2000.00', last_day: '2027-01-15', schedule: Array.from({ length: 40 }, (_, i) => ({ seq: i + 1, due_on: '2026-12-08', amount: '300.00' })) });
+    if (call.url === '/lending/loans' && call.method === 'POST') return { status: 201, body: { data: { ...DETAIL, id: 'l9', number: 'L-0113' } } };
     if (call.url?.startsWith('/lending/loans?')) return ok([STOP]);
+    if (call.url?.startsWith('/lending/borrowers') && call.method === 'GET' && call.url !== '/lending/borrowers/b1') return ok([BORROWER]);
+    if (call.url === '/lending/borrowers/b1') return ok({ ...BORROWER, all_loans: [STOP] });
+    if (call.url === '/lending/borrowers' && call.method === 'POST') return { status: 201, body: { data: { id: 'b2', name: (call.data as { name: string }).name } } };
+    if (call.url === '/lending/routes') return ok([]);
     if (call.url === '/lending/loans/l1') return ok(DETAIL);
     if (call.url === '/lending/collections/c1/remove') return ok({ ...DETAIL, collections: [{ ...DETAIL.collections[0], status: 'removed' }] });
     if (call.url === '/lending/loans/l1/close') return ok({ ...DETAIL, status: 'closed', close_reason: 'written_off', closed_on: '2026-12-06' });
@@ -102,5 +109,35 @@ describe('Lending · Loans and a loan', () => {
     expect(await screen.findByText('₹7,800 will not be collected. This cannot be undone.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('loan-close-confirm'));
     await waitFor(() => expect(calls.find((c) => c.url === '/lending/loans/l1/close')?.data).toEqual({ reason: 'written_off' }));
+  });
+});
+
+describe('Lending · Borrowers and a new loan', () => {
+  it('adds a borrower with name, mobile and work', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-borrowers'));
+    await screen.findByTestId('borrower-row');
+    await fireEvent.press(screen.getByTestId('borrower-add'));
+    await fireEvent.changeText(await screen.findByTestId('borrower-name'), 'Shyam');
+    await fireEvent.changeText(screen.getByTestId('borrower-mobile'), '9876500000');
+    await fireEvent.changeText(screen.getByTestId('borrower-work'), 'Vegetables');
+    await fireEvent.press(screen.getByTestId('borrower-save'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url === '/lending/borrowers')?.data).toEqual({ name: 'Shyam', mobile: '9876500000', work: 'Vegetables', route_id: null }));
+  });
+
+  /** The schedule is agreed before the money leaves: Save waits for the server's preview. */
+  it('previews a new loan from the borrower page, then saves it', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-borrowers'));
+    await fireEvent.press(await screen.findByTestId('borrower-row'));
+    await fireEvent.press(await screen.findByTestId('borrower-new-loan'));
+    await fireEvent.changeText(await screen.findByTestId('new-loan-lent'), '10000');
+    await fireEvent.changeText(screen.getByTestId('new-loan-each'), '300');
+    expect(await screen.findByText('₹8,000')).toBeTruthy();
+    expect(screen.getByText('40 collections · Sundays skipped')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('new-loan-save'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url === '/lending/loans')?.data).toMatchObject({ borrower_id: 'b1', lent: '10000', frequency: 'daily', count: 40, each: '300' }));
   });
 });

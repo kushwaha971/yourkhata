@@ -135,6 +135,44 @@ for (const { size, density, hi } of SIZES) {
   tap((await waitId('loan-back', 5000)).hit);
   tap((await waitId('tab-today', 5000)).hit);
 
+  // Borrowers: add one on the phone, then give them a loan from their page; read both back.
+  tap((await waitId('tab-borrowers', 8000)).hit);
+  tap((await waitId('borrower-add', 10000)).hit);
+  const newName = `Gopal ${hi ? 'H' : 'E'}`;
+  await typeInto('borrower-name', newName.replace(/ /g, '%s'));
+  shell('input keyevent 66'); // ✓ moves to the mobile
+  await sleep(900); // the keyboard swaps to digits; a key sent sooner lands as a stray 0
+  // One digit at a time: a 10-digit burst while the keyboard switched to digits landed two digits swapped (6 Dec).
+  for (const d of hi ? '9876500002' : '9876500001') {
+    type(d);
+    await sleep(60);
+  }
+  shell('input keyevent 66'); // ✓ to work
+  await sleep(600);
+  shell('input keyevent 66'); // ✓ on the last field closes the keyboard (Back would close the sheet)
+  await sleep(800);
+  tap((await scrollToId('borrower-save')).hit);
+  await waitId('borrower-new-loan', 15000);
+  const people = (await http('GET', `/lending/borrowers?q=${encodeURIComponent(newName)}`, { token })).json.data ?? [];
+  const added = people.find((x) => x.name === newName);
+  check(`a borrower added on the phone is on the server, with the mobile typed ${at}`, !!added && added.mobile.endsWith(hi ? '9876500002' : '9876500001'), JSON.stringify(people.map((x) => x.name)));
+  tap(byId('borrower-new-loan', dump()));
+  await typeInto('new-loan-lent', '5000');
+  hideKeyboard();
+  await sleep(300);
+  await typeInto('new-loan-each', '150');
+  hideKeyboard();
+  await sleep(1500);
+  fits(`New loan ${at}`, width);
+  if (SHOTS) shot(`lending-new-loan-${size}`);
+  tap((await waitId('new-loan-save', 8000)).hit);
+  await waitId('loan-left', 15000);
+  const theirs = (await http('GET', `/lending/borrowers/${added?.id}`, { token })).json.data;
+  check(`a new loan of ₹5,000 at ₹150 a day saved for them on the server ${at}`, theirs?.all_loans?.some((l) => Number(l.lent) === 5000 && Number(l.each) === 150), JSON.stringify(theirs?.all_loans?.map((l) => [l.lent, l.each])));
+  tap((await waitId('loan-back', 5000)).hit);
+  tap((await waitId('borrower-back', 5000)).hit);
+  tap((await waitId('tab-today', 5000)).hit);
+
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
   if (hi) {

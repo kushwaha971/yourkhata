@@ -1,6 +1,8 @@
 import { MoreScreen } from '../moneybook/screens/MoreScreen';
 import { LendingTabs } from './components/LendingTabs';
 import { LendingNavProvider, useLendingNav } from './navigation';
+import { BorrowerScreen, BorrowersScreen } from './screens/BorrowersScreen';
+import { NewLoanScreen } from './screens/NewLoanScreen';
 import { LoanScreen } from './screens/LoanScreen';
 import { LoansScreen } from './screens/LoansScreen';
 import { TodayScreen } from './screens/TodayScreen';
@@ -10,6 +12,9 @@ function Current(): React.JSX.Element {
   const { tab, stack } = useLendingNav();
   const top = stack[stack.length - 1];
   if (top?.name === 'loan') return <LoanScreen key={top.id} id={top.id} />;
+  if (top?.name === 'borrower') return <BorrowerScreen key={top.id} id={top.id} />;
+  if (top?.name === 'newLoan') return <NewLoanScreen borrowerId={top.borrowerId} />;
+  if (tab === 'borrowers') return <BorrowersScreen />;
   if (tab === 'loans') return <LoansScreen />;
   if (tab === 'more') return <MoreScreen footer={<LendingTabs />} />;
   return <TodayScreen />;
