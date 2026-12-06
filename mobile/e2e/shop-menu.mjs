@@ -26,7 +26,8 @@ const inr = (v) => `₹${Number(v).toLocaleString('en-IN', { minimumFractionDigi
 const mobile = freshMobile();
 let token = await apiSignIn(mobile);
 const made = await http('POST', '/tenants', { token, key: `t-${mobile}`, body: { name: 'Patel Hardware', business_type: 'hardware', state_code: '23' } });
-token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: made.json.data?.tenant?.id } })).json.data?.access_token ?? token;
+const tenantId = made.json.data?.tenant?.id;
+token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: tenantId } })).json.data?.access_token ?? token;
 for (const step of [2, 3, 4]) await http('PATCH', '/tenants/current', { token, body: { onboarding_step: step } });
 // GST-registered, so the GST summary is checked on real figures, not only its "not registered" state.
 // A GSTIN belongs to one business only: a fresh one each run, from the run's mobile, with
@@ -92,6 +93,13 @@ for (const { size, density, hi } of SIZES) {
   const { w: width } = screenSize();
   const at = `@ ${size}${hi ? ' hi' : ''}`;
 
+  // The seed's access token lives fifteen minutes and a full run is longer: sign the API in again per size.
+  if (lastCodeAt) {
+    await sleep(Math.max(0, 61000 - (Date.now() - lastCodeAt)));
+    token = await apiSignIn(mobile);
+    lastCodeAt = Date.now();
+    token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: tenantId } })).json.data?.access_token ?? token;
+  }
   await signIn();
   if (hi) {
     tap((await waitId('tab-more', 10000)).hit);
@@ -274,6 +282,33 @@ for (const { size, density, hi } of SIZES) {
   fits(`Your data ${at}`, width);
   if (SHOTS) shot(`data-${size}`);
   tap((await waitId('data-back', 5000)).hit);
+
+  // Branding: bill terms through the business settings, and an app name through branding.
+  await more('more-branding');
+  const terms = `Goods once sold ${hi ? 'H' : 'E'}`;
+  tap((await waitId('branding-terms', 10000)).hit);
+  for (let i = 0; i < 40; i += 1) shell('input keyevent 67');
+  type(terms.replace(/ /g, '%s'));
+  hideKeyboard();
+  await sleep(400);
+  tap((await scrollToId('branding-terms-save')).hit);
+  await sleep(2500);
+  const st = (await http('GET', '/tenants/current/settings', { token })).json.data;
+  check(`Branding saves the bill terms on the server ${at}`, st?.values?.['documents.terms']?.text === terms, JSON.stringify(st?.values?.['documents.terms']));
+  tap((await scrollToId('branding-more')).hit);
+  const appName = `Patel ${hi ? 'Hi' : 'En'}`;
+  tap((await scrollToId('branding-app-name')).hit);
+  for (let i = 0; i < 40; i += 1) shell('input keyevent 67');
+  type(appName.replace(/ /g, '%s'));
+  hideKeyboard();
+  await sleep(400);
+  fits(`Branding ${at}`, width);
+  if (SHOTS) shot(`branding-${size}`);
+  tap((await waitId('branding-save', 5000)).hit);
+  await sleep(2500);
+  const br = (await http('GET', '/tenants/current/branding', { token })).json.data;
+  check(`Branding saves the app name on the server ${at}`, br?.app_name === appName && br?.primary_hex === '#0E7C86', `${br?.app_name} ${br?.primary_hex}`);
+  tap((await waitId('branding-back', 5000)).hit);
 
   // Reports → Sales register: the server's GST over this month.
   await openTab('home', 'screen-business-home');

@@ -21,6 +21,7 @@ import { BusinessProfileScreen } from '../settings/screens/BusinessProfileScreen
 import { ShopFeaturesScreen } from '../settings/screens/ShopFeaturesScreen';
 import { DevicesScreen } from '../settings/screens/DevicesScreen';
 import { ActivityScreen } from '../settings/screens/ActivityScreen';
+import { BrandingScreen } from '../settings/screens/BrandingScreen';
 import { PlanScreen } from '../settings/screens/PlanScreen';
 import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
@@ -61,6 +62,9 @@ function BusinessParts(): React.JSX.Element {
   const features = useAppSelector((s) => s.auth.session?.business?.features ?? []);
   const orders = features.includes('orders');
   // Dev's settingsLinks: Data is the owner's alone.
+  const myRole = useAppSelector((s) => s.auth.session?.tenants.find((x) => x.id === s.auth.session?.activeTenantId)?.role);
+  // Dev's settings access: staff do not open the business pages.
+  const canViewSettings = myRole !== 'staff';
   const owner = useAppSelector((s) => s.auth.session?.tenants.find((x) => x.id === s.auth.session?.activeTenantId)?.role === 'owner');
   type Row = { id: string; title: string; icon: IconName; go: BusinessRoute; show?: boolean };
   // Dev's Shop sections, in its order, so a row sits where the website puts it.
@@ -108,6 +112,7 @@ function BusinessParts(): React.JSX.Element {
       rows: [
         { id: 'me', title: t('settings.me.title'), icon: 'users', go: { name: 'myProfile' } },
         { id: 'profile', title: t('settings.profile.title'), icon: 'shield', go: { name: 'businessProfile' } },
+        { id: 'branding', title: t('branding.title'), icon: 'star', go: { name: 'branding' }, show: canViewSettings },
         { id: 'shop-features', title: t('settings.shop.title'), icon: 'apps', go: { name: 'shopFeatures' } },
         { id: 'team', title: t('nav.team'), icon: 'users', go: { name: 'team' } },
         { id: 'devices', title: t('sessions.nav'), icon: 'phone', go: { name: 'devices' } },
@@ -166,6 +171,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'devices') return <DevicesScreen />;
   if (top?.name === 'activity') return <ActivityScreen />;
   if (top?.name === 'plan') return <PlanScreen />;
+  if (top?.name === 'branding') return <BrandingScreen />;
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'register') return <RegisterScreen key={top.book} book={top.book} />;
   if (top?.name === 'gst') return <GstScreen />;
