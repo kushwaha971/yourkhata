@@ -32,6 +32,8 @@ import { RepairsScreen } from '../sales/screens/RepairsScreen';
 import { CafeOrdersScreen } from '../sales/screens/CafeOrdersScreen';
 import { SchemesScreen } from '../sales/screens/SchemesScreen';
 import { VehicleScreen, VehiclesScreen } from '../sales/screens/VehiclesScreen';
+import { ExpiryScreen } from '../stock/screens/ExpiryScreen';
+import { ShortBookScreen } from '../stock/screens/ShortBookScreen';
 import { PlanScreen } from '../settings/screens/PlanScreen';
 import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
@@ -111,6 +113,9 @@ function BusinessParts(): React.JSX.Element {
       rows: [
         // Dev's nav: a jeweller's rate per gram, first in Items & stock, only with the `rates` feature.
         { id: 'rates', title: t('nav.rates'), icon: 'chart', go: { name: 'rates' }, show: features.includes('rates') },
+        // Dev's nav: a medical store's batches by expiry, only with `batches`.
+        { id: 'expiry', title: t('nav.expiry'), icon: 'box', go: { name: 'expiry' }, show: features.includes('batches') },
+        { id: 'short-book', title: t('nav.shortBook'), icon: 'bill', go: { name: 'shortBook' }, show: features.includes('batches') },
         { id: 'stock-summary', title: t('nav.stockSummary'), icon: 'box', go: { name: 'stockSummary' } },
         { id: 'low-stock', title: t('nav.lowStock'), icon: 'box', go: { name: 'lowStock' } },
         { id: 'price-lists', title: t('nav.priceLists'), icon: 'bill', go: { name: 'priceLists' } },
@@ -205,6 +210,8 @@ function Current(): React.JSX.Element {
   if (top?.name === 'cafeOrders') return <CafeOrdersScreen />;
   if (top?.name === 'schemes') return <SchemesScreen />;
   if (top?.name === 'vehicles') return <VehiclesScreen />;
+  if (top?.name === 'expiry') return <ExpiryScreen />;
+  if (top?.name === 'shortBook') return <ShortBookScreen />;
   if (top?.name === 'vehicle') return <VehicleScreen key={top.number} number={top.number} />;
   if (top?.name === 'site') return <SiteScreen key={top.id} id={top.id} />;
   if (top?.name === 'reports') return <ReportsScreen />;

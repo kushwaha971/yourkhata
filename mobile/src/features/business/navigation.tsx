@@ -56,6 +56,8 @@ export type BusinessRoute =
   | { readonly name: 'cafeOrders' }
   | { readonly name: 'schemes' }
   | { readonly name: 'vehicles' }
+  | { readonly name: 'expiry' }
+  | { readonly name: 'shortBook' }
   | { readonly name: 'vehicle'; readonly number: string }
   | { readonly name: 'site'; readonly id: string }
   /** A party's statement (web /parties/[id]/statement). */
