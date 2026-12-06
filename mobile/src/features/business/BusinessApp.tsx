@@ -15,6 +15,7 @@ import { StockCountScreen } from '../stock/screens/StockCountScreen';
 import { StockSummaryScreen } from '../stock/screens/StockSummaryScreen';
 import { PaymentScreen } from '../payments/screens/PaymentScreen';
 import { PaymentsScreen } from '../payments/screens/PaymentsScreen';
+import { DataScreen } from '../settings/screens/DataScreen';
 import { MyProfileScreen } from '../settings/screens/MyProfileScreen';
 import { BusinessProfileScreen } from '../settings/screens/BusinessProfileScreen';
 import { ShopFeaturesScreen } from '../settings/screens/ShopFeaturesScreen';
@@ -59,6 +60,8 @@ function BusinessParts(): React.JSX.Element {
   // B2 — rows the server's features turn on; screens never read the kind of business.
   const features = useAppSelector((s) => s.auth.session?.business?.features ?? []);
   const orders = features.includes('orders');
+  // Dev's settingsLinks: Data is the owner's alone.
+  const owner = useAppSelector((s) => s.auth.session?.tenants.find((x) => x.id === s.auth.session?.activeTenantId)?.role === 'owner');
   type Row = { id: string; title: string; icon: IconName; go: BusinessRoute; show?: boolean };
   // Dev's Shop sections, in its order, so a row sits where the website puts it.
   const sections: { head: string; rows: Row[] }[] = [
@@ -110,6 +113,7 @@ function BusinessParts(): React.JSX.Element {
         { id: 'devices', title: t('sessions.nav'), icon: 'phone', go: { name: 'devices' } },
         { id: 'activity', title: t('audit.title'), icon: 'today', go: { name: 'activity' } },
         { id: 'plan', title: t('plan.card.title'), icon: 'star', go: { name: 'plan' } },
+        { id: 'data', title: t('data.title'), icon: 'box', go: { name: 'data' }, show: owner },
       ],
     },
   ];
@@ -155,6 +159,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'lowStock') return <LowStockScreen />;
   if (top?.name === 'payments') return <PaymentsScreen />;
   if (top?.name === 'payment') return <PaymentScreen key={top.id} id={top.id} />;
+  if (top?.name === 'data') return <DataScreen />;
   if (top?.name === 'myProfile') return <MyProfileScreen />;
   if (top?.name === 'businessProfile') return <BusinessProfileScreen />;
   if (top?.name === 'shopFeatures') return <ShopFeaturesScreen />;
