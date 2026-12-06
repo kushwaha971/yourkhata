@@ -260,6 +260,21 @@ for (const { size, density, hi } of SIZES) {
   if (SHOTS) shot(`my-profile-${size}`);
   tap((await waitId('me-back', 5000)).hit);
 
+  // Your data: ask for a download; the server lists it. Nothing is deleted.
+  const listedBefore = (await http('GET', '/tenants/current/exports', { token })).json.data ?? [];
+  const exportsBefore = listedBefore.length;
+  // Dev hands back an export still waiting in the queue rather than doubling it.
+  const waiting = listedBefore.some((x) => ['queued', 'running'].includes(x.status));
+  await more('more-data');
+  tap((await waitId('data-export', 10000)).hit);
+  await sleep(2500);
+  const exportsNow = (await http('GET', '/tenants/current/exports', { token })).json.data ?? [];
+  check(`Your data asks the server for a download ${at}`, exportsNow.length === exportsBefore + (waiting ? 0 : 1) && exportsNow.some((x) => ['queued', 'running', 'succeeded'].includes(x.status)), `${exportsBefore} → ${exportsNow.length}`);
+  check(`…and the delete card is offered to the owner ${at}`, !!(await scrollToId('data-delete', 15000)).hit);
+  fits(`Your data ${at}`, width);
+  if (SHOTS) shot(`data-${size}`);
+  tap((await waitId('data-back', 5000)).hit);
+
   // Reports → Sales register: the server's GST over this month.
   await openTab('home', 'screen-business-home');
   await more('more-reports');
