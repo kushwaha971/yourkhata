@@ -157,3 +157,19 @@ export const appsPerBusiness = async (signal?: AbortSignal): Promise<Readonly<Re
 export const saveMyLocale = async (locale: 'en' | 'hi'): Promise<void> => {
   await api.patch('/auth/me', { locale });
 };
+
+/** PATCH /auth/me — the signed-in person's own name (dev's saveMyProfile). */
+export const saveMyName = async (fullName: string): Promise<void> => {
+  await api.patch('/auth/me', { full_name: fullName.trim() });
+};
+
+/** Dev's requestMobileChange: a WhatsApp code to the NEW number. */
+export const requestMobileChange = async (mobile: string): Promise<{ challengeId: string; codeLength: number }> => {
+  const d = (await api.post('/auth/me/mobile', { mobile })).data.data as Record<string, unknown>;
+  return { challengeId: String(d.challenge_id), codeLength: typeof d.code_length === 'number' && d.code_length > 0 ? d.code_length : 6 };
+};
+
+/** Dev's confirmMobileChange: the code proves the new number; from now on it signs in. */
+export const confirmMobileChange = async (challengeId: string, code: string): Promise<void> => {
+  await api.post('/auth/me/mobile/confirm', { challenge_id: challengeId, code });
+};

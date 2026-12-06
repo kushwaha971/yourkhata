@@ -15,6 +15,7 @@ import { StockCountScreen } from '../stock/screens/StockCountScreen';
 import { StockSummaryScreen } from '../stock/screens/StockSummaryScreen';
 import { PaymentScreen } from '../payments/screens/PaymentScreen';
 import { PaymentsScreen } from '../payments/screens/PaymentsScreen';
+import { MyProfileScreen } from '../settings/screens/MyProfileScreen';
 import { BusinessProfileScreen } from '../settings/screens/BusinessProfileScreen';
 import { ShopFeaturesScreen } from '../settings/screens/ShopFeaturesScreen';
 import { DevicesScreen } from '../settings/screens/DevicesScreen';
@@ -87,6 +88,8 @@ function BusinessParts(): React.JSX.Element {
         { id: 'price-lists', title: t('nav.priceLists'), icon: 'bill', go: { name: 'priceLists' } },
         { id: 'move-stock', title: t('nav.stockTransfer'), icon: 'truck', go: { name: 'moveStock' } },
         { id: 'stock-count', title: t('nav.stockCount'), icon: 'box', go: { name: 'stockCount' } },
+        // Printing is the browser's (dev prints labels with window.print); the phone opens dev's own page.
+        { id: 'print-labels', title: t('nav.printLabels'), icon: 'globe', go: { name: 'web', path: '/items/labels', part: t('nav.printLabels') } },
       ],
     },
     {
@@ -100,6 +103,7 @@ function BusinessParts(): React.JSX.Element {
     {
       head: 'nav.section.account',
       rows: [
+        { id: 'me', title: t('settings.me.title'), icon: 'users', go: { name: 'myProfile' } },
         { id: 'profile', title: t('settings.profile.title'), icon: 'shield', go: { name: 'businessProfile' } },
         { id: 'shop-features', title: t('settings.shop.title'), icon: 'apps', go: { name: 'shopFeatures' } },
         { id: 'team', title: t('nav.team'), icon: 'users', go: { name: 'team' } },
@@ -151,6 +155,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'lowStock') return <LowStockScreen />;
   if (top?.name === 'payments') return <PaymentsScreen />;
   if (top?.name === 'payment') return <PaymentScreen key={top.id} id={top.id} />;
+  if (top?.name === 'myProfile') return <MyProfileScreen />;
   if (top?.name === 'businessProfile') return <BusinessProfileScreen />;
   if (top?.name === 'shopFeatures') return <ShopFeaturesScreen />;
   if (top?.name === 'devices') return <DevicesScreen />;

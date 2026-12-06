@@ -32,6 +32,8 @@ export type BusinessRoute =
   | { readonly name: 'team' }
   /** Business details (web /settings/profile). */
   | { readonly name: 'businessProfile' }
+  /** Your profile (web /settings/me). */
+  | { readonly name: 'myProfile' }
   /** Business features (web /settings/shop-features). */
   | { readonly name: 'shopFeatures' }
   /** Devices (web /settings/devices). */

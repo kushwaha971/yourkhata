@@ -245,6 +245,21 @@ for (const { size, density, hi } of SIZES) {
   tap((await waitId('price-list-back', 5000)).hit);
   tap((await waitId('price-lists-back', 5000)).hit);
 
+  // Your profile: a name saved to the account.
+  await openTab('home', 'screen-business-home');
+  await more('more-me');
+  const myName = `Akash ${hi ? 'H' : 'E'}`;
+  tap((await waitId('me-name', 10000)).hit);
+  for (let i = 0; i < 40; i += 1) shell('input keyevent 67');
+  type(myName.replace(' ', '%s'));
+  shell('input keyevent 66'); // the keyboard's tick saves
+  await sleep(2500);
+  const who = (await http('GET', '/auth/me', { token })).json.data;
+  check(`Your profile saves the name on the server ${at}`, (who?.user?.full_name ?? who?.user?.name ?? who?.name) === myName, JSON.stringify(who?.user ?? {}).slice(0, 160));
+  fits(`Your profile ${at}`, width);
+  if (SHOTS) shot(`my-profile-${size}`);
+  tap((await waitId('me-back', 5000)).hit);
+
   // Reports → Sales register: the server's GST over this month.
   await openTab('home', 'screen-business-home');
   await more('more-reports');
