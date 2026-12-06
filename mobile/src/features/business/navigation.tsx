@@ -1,4 +1,4 @@
-import type { BillOrder } from '../sales/types';
+import type { BillOrder, BillVehicle } from '../sales/types';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler } from 'react-native';
 
@@ -18,7 +18,7 @@ export type BusinessRoute =
   /** One bill (v2 screen 23). */
   | { readonly name: 'bill'; readonly id: string }
   /** A new bill (v2 screen 24), for a party when opened from one. */
-  | { readonly name: 'newBill'; readonly partyId?: string; readonly partyName?: string; readonly order?: BillOrder; readonly siteId?: string }
+  | { readonly name: 'newBill'; readonly partyId?: string; readonly partyName?: string; readonly order?: BillOrder; readonly siteId?: string; readonly vehicle?: BillVehicle }
   /** Got money against one bill. */
   | { readonly name: 'billPay'; readonly id: string }
   /** Add party, or Edit party when it has an id. */
@@ -55,6 +55,8 @@ export type BusinessRoute =
   | { readonly name: 'repairs' }
   | { readonly name: 'cafeOrders' }
   | { readonly name: 'schemes' }
+  | { readonly name: 'vehicles' }
+  | { readonly name: 'vehicle'; readonly number: string }
   | { readonly name: 'site'; readonly id: string }
   /** A party's statement (web /parties/[id]/statement). */
   | { readonly name: 'statement'; readonly id: string }

@@ -78,3 +78,10 @@ export interface BillOrder {
   readonly number: string;
   readonly lines?: readonly { readonly item_id: string; readonly name: string; readonly qty: string; readonly rate: string }[];
 }
+
+/** An auto-parts bill's vehicle (dev's Vehicle no., make and model, mechanic). */
+export interface BillVehicle {
+  readonly number: string;
+  readonly model: string;
+  readonly mechanic: string;
+}

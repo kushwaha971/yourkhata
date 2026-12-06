@@ -12,11 +12,12 @@ import {
   UbScreen,
   UbSearchInput,
   UbSheetOption,
+  UbField,
   UbText,
 } from '../../../design-system';
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
-import { useAppDispatch } from '../../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useColours } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
@@ -26,7 +27,7 @@ import { listParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import { newKey, searchItems } from '../api/salesService';
 import { createBill } from '../redux/salesSlice';
-import type { DraftLine, SellItem, BillOrder } from '../types';
+import type { DraftLine, SellItem, BillOrder, BillVehicle } from '../types';
 import { itemsTotal, qtyText } from '../view-model/billDisplay';
 
 type Party = { readonly id: string; readonly name: string } | null;
@@ -37,7 +38,7 @@ type Party = { readonly id: string; readonly name: string } | null;
  * dock under a chosen item. Saved the web's way — a draft the SERVER prices,
  * then issued: paid now in cash, or on the party's khata.
  */
-export function NewBillScreen({ partyId, partyName, order, siteId }: Readonly<{ partyId?: string; partyName?: string; order?: BillOrder; siteId?: string }>): React.JSX.Element {
+export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehicleIn }: Readonly<{ partyId?: string; partyName?: string; order?: BillOrder; siteId?: string; vehicle?: BillVehicle }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
@@ -45,6 +46,9 @@ export function NewBillScreen({ partyId, partyName, order, siteId }: Readonly<{ 
   const [party, setParty] = useState<Party>(partyId ? { id: partyId, name: partyName ?? '' } : null);
   const [paidNow, setPaidNow] = useState(!partyId);
   // A bill made from an order starts with the order's lines, at the order's rate.
+  // Dev's auto-parts bill: Vehicle no., make and model, mechanic — only where vehicles are kept.
+  const keepsVehicles = useAppSelector((s) => s.auth.session?.business?.features?.includes('part_numbers') ?? false);
+  const [vehicle, setVehicle] = useState<BillVehicle>(vehicleIn ?? { number: '', model: '', mechanic: '' });
   const [lines, setLines] = useState<DraftLine[]>(() =>
     (order?.lines ?? []).map((l) => ({ item: { id: l.item_id, name: l.name, unitCode: '', allowDecimal: true, sellingPrice: l.rate, taxCode: '', onHand: null }, qty: Number(l.qty) }))
   );
@@ -97,7 +101,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId }: Readonly<{ 
     setSaving(true);
     setError(null);
     const result = await dispatch(
-      createBill({ partyId: party?.id ?? null, lines, date: todayIst(), paidNow: !party || paidNow, draftKey: keys.current.draft, issueKey: keys.current.issue, order: order ?? null, siteId })
+      createBill({ partyId: party?.id ?? null, lines, date: todayIst(), paidNow: !party || paidNow, draftKey: keys.current.draft, issueKey: keys.current.issue, order: order ?? null, siteId, vehicle: keepsVehicles ? vehicle : null })
     );
     setSaving(false);
     if (createBill.fulfilled.match(result)) {
@@ -149,6 +153,14 @@ export function NewBillScreen({ partyId, partyName, order, siteId }: Readonly<{ 
       footer={footer}
     >
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        {keepsVehicles ? (
+          <View style={styles.vehicle}>
+            <UbField testID="new-bill-vehicle" label={t('sales.editor.vehicleNo')} hint={t('sales.editor.vehicleHint')} value={vehicle.number} maxLength={20} autoCapitalize="characters"
+              onChangeText={(x) => setVehicle((v) => ({ ...v, number: x.toUpperCase() }))} />
+            <UbField testID="new-bill-vehicle-model" label={t('sales.editor.vehicleModel')} value={vehicle.model} maxLength={60} onChangeText={(x) => setVehicle((v) => ({ ...v, model: x }))} />
+            <UbField testID="new-bill-mechanic" label={t('sales.editor.mechanic')} value={vehicle.mechanic} maxLength={60} onChangeText={(x) => setVehicle((v) => ({ ...v, mechanic: x }))} />
+          </View>
+        ) : null}
         {order ? (
           <UbText testID="new-bill-order" variant="caption" tone="muted">
             {t({ phone: 'sales.phone.billNote', custom: 'sales.customOrder.billNote', repair: 'sales.repair.billNote', cafe: 'sales.cafe.billNote' }[order.kind], { number: order.number, name: order.number, advance: rupees(order.advance ?? '0') })}
@@ -291,6 +303,7 @@ function PartySheet({ open, current, onClose, onPick }: Readonly<{ open: boolean
 
 const styles = StyleSheet.create({
   list: { padding: 16, paddingTop: 8, gap: 12, flexGrow: 1 },
+  vehicle: { gap: 8 },
   flex: { flex: 1, minWidth: 0 },
   party: { height: 56, borderRadius: 28, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: 8 },
   chev: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

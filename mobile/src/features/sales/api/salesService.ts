@@ -1,5 +1,5 @@
 import { api } from '../../../api/client';
-import type { Bill, BillLine, BillPage, BillRow, DraftLine, SellItem, BillOrder } from '../types';
+import type { Bill, BillLine, BillPage, BillRow, DraftLine, SellItem, BillOrder, BillVehicle } from '../types';
 
 /**
  * The Business app's bills — the web's `salesService.ts`, the same calls. A
@@ -115,6 +115,7 @@ export const saveBill = async (input: {
   issueKey: string;
   order?: BillOrder | null;
   siteId?: string;
+  vehicle?: BillVehicle | null;
 }): Promise<Bill> => {
   const { data: drafted } = await api.post(SALES_PATHS.LIST, {
     client_draft_key: input.draftKey,
@@ -122,6 +123,7 @@ export const saveBill = async (input: {
     document_date: input.date,
     lines: input.lines.map((l) => ({ item_id: l.item.id, qty: String(l.qty) })),
     ...(input.siteId ? { site_id: input.siteId } : {}),
+    ...(input.vehicle?.number ? { vehicle_number: input.vehicle.number, vehicle_model: input.vehicle.model, mechanic: input.vehicle.mechanic } : {}),
     ...(input.order ? { [{ phone: 'phone_order_id', custom: 'custom_order_id', repair: 'repair_job_id', cafe: 'cafe_order_id' }[input.order.kind]]: input.order.id } : {}),
   });
   const draft = drafted.data as Wire;
