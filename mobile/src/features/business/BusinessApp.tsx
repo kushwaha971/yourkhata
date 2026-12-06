@@ -26,6 +26,7 @@ import { MessagesScreen } from '../settings/screens/MessagesScreen';
 import { RatesScreen } from '../stock/screens/RatesScreen';
 import { CustomOrdersScreen } from '../jewel/screens/CustomOrdersScreen';
 import { OldGoldScreen } from '../jewel/screens/OldGoldScreen';
+import { PhoneOrdersScreen } from '../sales/screens/PhoneOrdersScreen';
 import { PlanScreen } from '../settings/screens/PlanScreen';
 import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
@@ -78,6 +79,7 @@ function BusinessParts(): React.JSX.Element {
       rows: [
         // Dev's nav: a jeweller's made-to-order pieces, with the karigars below them.
         { id: 'custom-orders', title: t('nav.customOrders'), icon: 'star', go: { name: 'customOrders' }, show: features.includes('jewellery') },
+        { id: 'phone-orders', title: t('nav.phoneOrders'), icon: 'phone', go: { name: 'phoneOrders' }, show: features.includes('phone_orders') },
         { id: 'old-gold', title: t('nav.oldGold'), icon: 'star', go: { name: 'oldGold' }, show: features.includes('jewellery') },
         { id: 'estimates', title: t('nav.estimates'), icon: 'bill', go: { name: 'flows', kind: 'estimate' } },
         { id: 'sales-orders', title: t('nav.salesOrders'), icon: 'bill', go: { name: 'flows', kind: 'sales_order' }, show: orders },
@@ -160,7 +162,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'party') return <PartyScreen key={top.id} id={top.id} />;
   if (top?.name === 'partyEntry') return <PartyEntryScreen key={top.id} id={top.id} />;
   if (top?.name === 'bill') return <BillScreen key={top.id} id={top.id} />;
-  if (top?.name === 'newBill') return <NewBillScreen key={top.partyId ?? 'walk-in'} partyId={top.partyId} partyName={top.partyName} />;
+  if (top?.name === 'newBill') return <NewBillScreen key={top.order?.id ?? top.partyId ?? 'walk-in'} partyId={top.partyId} partyName={top.partyName} order={top.order} />;
   if (top?.name === 'billPay') return <BillPayScreen key={top.id} id={top.id} />;
   if (top?.name === 'partyForm') return <PartyFormScreen key={top.id ?? 'new'} id={top.id} isSupplier={top.isSupplier} />;
   if (top?.name === 'flows') return <FlowListScreen key={top.kind} kind={top.kind} />;
@@ -187,6 +189,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'rates') return <RatesScreen />;
   if (top?.name === 'customOrders') return <CustomOrdersScreen />;
   if (top?.name === 'oldGold') return <OldGoldScreen />;
+  if (top?.name === 'phoneOrders') return <PhoneOrdersScreen />;
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'register') return <RegisterScreen key={top.book} book={top.book} />;
   if (top?.name === 'gst') return <GstScreen />;

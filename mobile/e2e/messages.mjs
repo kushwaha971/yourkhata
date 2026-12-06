@@ -11,7 +11,7 @@
  */
 import {
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor, overflow,
-  reset, rupees as rupeesOf, screenSize, texts, scrollToId, shell, shot, sleep, tap, type, waitId, waitText, hideKeyboard,
+  reset, rupees as rupeesOf, waitFor, screenSize, texts, scrollToId, shell, shot, sleep, tap, type, waitId, waitText, hideKeyboard,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -138,6 +138,42 @@ for (const { size, density, hi } of SIZES) {
   check(`…and the row opens its bill ${at}`, !!(await waitId('screen-bill', 15000)).hit);
   tap((await waitId('bill-back', 8000)).hit);
   tap((await waitId('old-gold-back', 8000)).hit);
+
+  // Phone orders: a pasted list read by the server, saved, then billed — which sends it out.
+  tap((await scrollToId('more-phone-orders')).hit);
+  tap((await waitId('phone-new', 15000)).hit);
+  tap((await waitId('phone-party', 8000)).hit);
+  tap((await waitId(`phone-party-${customer.id}`, 10000)).hit);
+  tap((await waitId('phone-list', 8000)).hit);
+  type('silver%scoin%s2');
+  // A multi-line box: Enter adds a line, and Back can close the sheet. A tap on
+  // the field's own label — inside the sheet's scroll, on nothing tappable — puts the keyboard away.
+  {
+    const label = dump().find((n) => n.text === (hi ? 'भेजी गई सूची' : 'The list they sent'));
+    if (label) tap(label);
+    await sleep(600);
+  }
+  tap((await scrollToId('phone-read')).hit);
+  await waitId(`phone-qty-${coin.id}`, 10000);
+  fits(`New phone order ${at}`, width);
+  if (SHOTS) shot(`phone-order-form-${size}`);
+  tap((await scrollToId('phone-save')).hit);
+  await sleep(2500);
+  let po = (await http('GET', '/sales/phone-orders?stage=to_pack', { token })).json.data ?? [];
+  const order = po.find((o) => o.lines?.some((l) => l.item_id === coin.id));
+  check(`a phone order read from the list is saved with 2 silver coins ${at}`, !!order && Number(order.lines[0].qty) === 2, JSON.stringify(po).slice(0, 200));
+  await sleep(1000);
+  tap((await waitText(`${order.number} · Ramesh Patil`, 10000)).hit);
+  tap((await waitId('phone-bill', 8000)).hit);
+  await waitId('new-bill-order', 10000);
+  if (SHOTS) shot(`phone-order-bill-${size}`);
+  tap((await waitId('new-bill-save', 8000)).hit);
+  await waitId('screen-bill', 20000);
+  po = (await http('GET', '/sales/phone-orders?stage=out', { token })).json.data ?? [];
+  const out = po.find((o) => o.id === order.id);
+  check(`Make bill sends the order out, with its bill, on the server ${at}`, !!out && out.status === 'out' && !!out.invoice_id, JSON.stringify(out).slice(0, 200));
+  tap((await waitId('bill-back', 8000)).hit);
+  tap((await waitId('phone-back', 8000)).hit);
 
   // Custom orders (no hideKeyboard inside a sheet: its Back closes the sheet).
   tap((await scrollToId('more-custom-orders')).hit);

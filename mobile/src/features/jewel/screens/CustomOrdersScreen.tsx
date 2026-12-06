@@ -205,6 +205,9 @@ export function CustomOrdersScreen(): React.JSX.Element {
         <UbText variant="body">{t('sales.customOrder.cardLine', { due: shortDate(o.deliverOn), advance: rupees(o.advance) })}</UbText>
         {canWrite && isLive(o) ? (
           <View style={styles.actions}>
+            <UbButton testID="custom-order-bill" onPress={() => nav.push({ name: 'newBill', partyId: o.party.id, partyName: o.party.name, order: { kind: 'custom', id: o.id, number: o.number } })}>
+              {t('sales.customOrder.makeBill')}
+            </UbButton>
             <UbButton testID="custom-order-move" variant="outline" onPress={() => void move(o, o.status === 'open' ? 'ready' : 'delivered')}>
               {t(o.status === 'open' ? 'sales.customOrder.markReady' : 'sales.customOrder.markDelivered')}
             </UbButton>

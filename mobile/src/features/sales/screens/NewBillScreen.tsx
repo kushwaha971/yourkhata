@@ -26,7 +26,7 @@ import { listParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import { newKey, searchItems } from '../api/salesService';
 import { createBill } from '../redux/salesSlice';
-import type { DraftLine, SellItem } from '../types';
+import type { DraftLine, SellItem, BillOrder } from '../types';
 import { itemsTotal, qtyText } from '../view-model/billDisplay';
 
 type Party = { readonly id: string; readonly name: string } | null;
@@ -37,14 +37,17 @@ type Party = { readonly id: string; readonly name: string } | null;
  * dock under a chosen item. Saved the web's way — a draft the SERVER prices,
  * then issued: paid now in cash, or on the party's khata.
  */
-export function NewBillScreen({ partyId, partyName }: Readonly<{ partyId?: string; partyName?: string }>): React.JSX.Element {
+export function NewBillScreen({ partyId, partyName, order }: Readonly<{ partyId?: string; partyName?: string; order?: BillOrder }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
   const nav = useBusinessNav();
   const [party, setParty] = useState<Party>(partyId ? { id: partyId, name: partyName ?? '' } : null);
   const [paidNow, setPaidNow] = useState(!partyId);
-  const [lines, setLines] = useState<DraftLine[]>([]);
+  // A bill made from an order starts with the order's lines, at the order's rate.
+  const [lines, setLines] = useState<DraftLine[]>(() =>
+    (order?.lines ?? []).map((l) => ({ item: { id: l.item_id, name: l.name, unitCode: '', allowDecimal: true, sellingPrice: l.rate, taxCode: '', onHand: null }, qty: Number(l.qty) }))
+  );
   const [q, setQ] = useState('');
   const [found, setFound] = useState<SellItem[] | null>(null);
   const [picked, setPicked] = useState<{ item: SellItem; qty: number } | null>(null);
@@ -94,7 +97,7 @@ export function NewBillScreen({ partyId, partyName }: Readonly<{ partyId?: strin
     setSaving(true);
     setError(null);
     const result = await dispatch(
-      createBill({ partyId: party?.id ?? null, lines, date: todayIst(), paidNow: !party || paidNow, draftKey: keys.current.draft, issueKey: keys.current.issue })
+      createBill({ partyId: party?.id ?? null, lines, date: todayIst(), paidNow: !party || paidNow, draftKey: keys.current.draft, issueKey: keys.current.issue, order: order ?? null })
     );
     setSaving(false);
     if (createBill.fulfilled.match(result)) {
@@ -146,6 +149,11 @@ export function NewBillScreen({ partyId, partyName }: Readonly<{ partyId?: strin
       footer={footer}
     >
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        {order ? (
+          <UbText testID="new-bill-order" variant="caption" tone="muted">
+            {t(order.kind === 'phone' ? 'sales.phone.billNote' : 'sales.customOrder.billNote', { number: order.number })}
+          </UbText>
+        ) : null}
         <Pressable
           testID="new-bill-party"
           accessibilityRole="button"

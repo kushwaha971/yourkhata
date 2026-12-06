@@ -5,7 +5,7 @@ import type { RootState } from '../../../store';
 import { todayIst } from '../../../utils/dates';
 import { signOut, switchBusiness } from '../../auth/redux/authThunks';
 import { getBill, listBills, receiveOnBill, saveBill } from '../api/salesService';
-import type { Bill, BillPage, BillRow, DraftLine } from '../types';
+import type { Bill, BillPage, BillRow, DraftLine, BillOrder } from '../types';
 
 /**
  * The Business app's bills: one day's list with the server's totals for that
@@ -53,7 +53,7 @@ export const fetchBill = createAsyncThunk<Bill, { id: string }, { rejectValue: A
 /** Online only, with the caller's keys: a bill queued offline could be issued twice. */
 export const createBill = createAsyncThunk<
   Bill,
-  { partyId: string | null; lines: readonly DraftLine[]; date: string; paidNow: boolean; draftKey: string; issueKey: string },
+  { partyId: string | null; lines: readonly DraftLine[]; date: string; paidNow: boolean; draftKey: string; issueKey: string; order?: BillOrder | null },
   { rejectValue: ApiError }
 >('sales/create', async (input, { rejectWithValue }) => {
   try {

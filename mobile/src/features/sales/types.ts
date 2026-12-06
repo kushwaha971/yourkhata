@@ -68,3 +68,11 @@ export interface DraftLine {
   readonly item: SellItem;
   readonly qty: number;
 }
+
+/** The order a bill is made from (dev's `?phone_order=` / `?custom_order=`): the server moves it on when the bill is issued. */
+export interface BillOrder {
+  readonly kind: 'phone' | 'custom';
+  readonly id: string;
+  readonly number: string;
+  readonly lines?: readonly { readonly item_id: string; readonly name: string; readonly qty: string; readonly rate: string }[];
+}

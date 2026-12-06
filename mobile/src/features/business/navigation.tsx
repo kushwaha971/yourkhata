@@ -1,3 +1,4 @@
+import type { BillOrder } from '../sales/types';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler } from 'react-native';
 
@@ -17,7 +18,7 @@ export type BusinessRoute =
   /** One bill (v2 screen 23). */
   | { readonly name: 'bill'; readonly id: string }
   /** A new bill (v2 screen 24), for a party when opened from one. */
-  | { readonly name: 'newBill'; readonly partyId?: string; readonly partyName?: string }
+  | { readonly name: 'newBill'; readonly partyId?: string; readonly partyName?: string; readonly order?: BillOrder }
   /** Got money against one bill. */
   | { readonly name: 'billPay'; readonly id: string }
   /** Add party, or Edit party when it has an id. */
@@ -49,6 +50,7 @@ export type BusinessRoute =
   | { readonly name: 'rates' }
   | { readonly name: 'customOrders' }
   | { readonly name: 'oldGold' }
+  | { readonly name: 'phoneOrders' }
   /** A party's statement (web /parties/[id]/statement). */
   | { readonly name: 'statement'; readonly id: string }
   /** Reports (web /reports) and the Day book (web /reports/day-book). */
