@@ -331,6 +331,25 @@ export const scrollToId = async (id, timeout = 60000) => {
  * Hide the keyboard only when it is up. Escape (111) with no keyboard is
  * Back, and it walked the Cash book run off the screen it was checking.
  */
+/**
+ * Type into a field only once it has the keyboard. A tap that landed while a
+ * sheet was still settling focused nothing, and the letters went to the debug
+ * build as key commands: "r" reloads it, and the run woke on Home (6 Dec).
+ */
+export const typeInto = async (id, text) => {
+  for (let i = 0; i < 5; i += 1) {
+    const hit = (await scrollToId(id, 10000)).hit;
+    if (!hit) break;
+    tap(hit);
+    await sleep(700);
+    if (/mInputShown=true/.test(shell('dumpsys input_method'))) {
+      type(text);
+      return true;
+    }
+  }
+  throw new Error(`no keyboard came up for ${id}`);
+};
+
 export const hideKeyboard = () => {
   if (/mInputShown=true/.test(shell('dumpsys input_method'))) shell('input keyevent 111');
 };

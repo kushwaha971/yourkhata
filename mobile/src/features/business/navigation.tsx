@@ -52,6 +52,7 @@ export type BusinessRoute =
   | { readonly name: 'oldGold' }
   | { readonly name: 'phoneOrders' }
   | { readonly name: 'sites' }
+  | { readonly name: 'repairs' }
   | { readonly name: 'site'; readonly id: string }
   /** A party's statement (web /parties/[id]/statement). */
   | { readonly name: 'statement'; readonly id: string }

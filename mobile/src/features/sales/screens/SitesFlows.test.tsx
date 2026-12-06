@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import { apiError, calls, installFakeApi, ok } from '../../../test/fakeApi';
 import { renderApp, SESSION } from '../../../test/renderApp';

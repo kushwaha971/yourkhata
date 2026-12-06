@@ -28,6 +28,7 @@ import { CustomOrdersScreen } from '../jewel/screens/CustomOrdersScreen';
 import { OldGoldScreen } from '../jewel/screens/OldGoldScreen';
 import { PhoneOrdersScreen } from '../sales/screens/PhoneOrdersScreen';
 import { SiteScreen, SitesScreen } from '../sales/screens/SitesScreen';
+import { RepairsScreen } from '../sales/screens/RepairsScreen';
 import { PlanScreen } from '../settings/screens/PlanScreen';
 import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
@@ -82,6 +83,7 @@ function BusinessParts(): React.JSX.Element {
         { id: 'custom-orders', title: t('nav.customOrders'), icon: 'star', go: { name: 'customOrders' }, show: features.includes('jewellery') },
         { id: 'sites', title: t('nav.sites'), icon: 'route', go: { name: 'sites' }, show: features.includes('sites') },
         { id: 'phone-orders', title: t('nav.phoneOrders'), icon: 'phone', go: { name: 'phoneOrders' }, show: features.includes('phone_orders') },
+        { id: 'repairs', title: t('nav.repairs'), icon: 'wrench', go: { name: 'repairs' }, show: features.includes('serials') },
         { id: 'old-gold', title: t('nav.oldGold'), icon: 'star', go: { name: 'oldGold' }, show: features.includes('jewellery') },
         { id: 'estimates', title: t('nav.estimates'), icon: 'bill', go: { name: 'flows', kind: 'estimate' } },
         { id: 'sales-orders', title: t('nav.salesOrders'), icon: 'bill', go: { name: 'flows', kind: 'sales_order' }, show: orders },
@@ -193,6 +195,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'oldGold') return <OldGoldScreen />;
   if (top?.name === 'phoneOrders') return <PhoneOrdersScreen />;
   if (top?.name === 'sites') return <SitesScreen />;
+  if (top?.name === 'repairs') return <RepairsScreen />;
   if (top?.name === 'site') return <SiteScreen key={top.id} id={top.id} />;
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'register') return <RegisterScreen key={top.book} book={top.book} />;

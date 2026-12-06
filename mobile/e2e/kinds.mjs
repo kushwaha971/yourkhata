@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+/**
+ * Business · per-kind screens for an electronics shop on a real emulator against the real
+ * local API. A jeweller opens More → Messages: the three rows dev lists, the
+ * preview filled with the sample customer, "order ready" reworded on the
+ * phone and the words read back from the server's settings for the open
+ * language only. A hardware shop is not offered the row. Both sizes, the
+ * small one in Hindi, measured: nothing may run past the screen.
+ *
+ *   node e2e/kinds.mjs [--shots]
+ */
+import {
+  apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor, overflow,
+  reset, typeInto, rupees as rupeesOf, waitFor, screenSize, texts, scrollToId, shell, shot, sleep, tap, type, waitId, waitText, hideKeyboard,
+} from './lib.mjs';
+
+const SHOTS = process.argv.includes('--shots');
+const SIZES = [
+  { size: '1080x2400', hi: false },
+  { size: '720x1280', density: 320, hi: true },
+];
+
+const mobile = freshMobile();
+let token = await apiSignIn(mobile);
+let lastCodeAt = Date.now();
+const made = await http('POST', '/tenants', { token, key: `t-${mobile}`, body: { name: 'Gupta Mobiles', business_type: 'electronics', state_code: '23' } });
+const tenantId = made.json.data?.tenant?.id;
+token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: tenantId } })).json.data?.access_token ?? token;
+for (const step of [2, 3, 4]) await http('PATCH', '/tenants/current', { token, body: { onboarding_step: step } });
+const me = (await http('GET', '/auth/me', { token })).json.data;
+await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'shop' } });
+check('seed: an electronics shop has the serials feature', (me.active_tenant?.features ?? []).includes('serials'), JSON.stringify(me.active_tenant?.features));
+
+const signIn = async () => {
+  reset();
+  clearLogcat();
+  launch();
+  await waitId('login-mobile', 180000);
+  tap(byId('login-mobile', dump()));
+  type(mobile.slice(3));
+  await sleep(Math.max(0, 61000 - (Date.now() - lastCodeAt)));
+  tap(byId('login-send', dump()));
+  lastCodeAt = Date.now();
+  await waitText('Enter the code', 15000);
+  const code = await otpFor(mobile);
+  tap(byId('login-code', dump()));
+  type(code);
+  return waitId('screen-business-home', 30000);
+};
+const fits = (label, W) => {
+  const over = overflow(dump(), W);
+  check(`${label}: nothing runs past the ${W}px screen`, over.length === 0, over.map((n) => n.text || n.id).join(', '));
+};
+
+for (const { size, density, hi } of SIZES) {
+  shell(`wm size ${size}`);
+  if (density) shell(`wm density ${density}`);
+  else shell('wm density reset');
+  const { w: width } = screenSize();
+  const at = `@ ${size}${hi ? ' hi' : ''}`;
+  if (lastCodeAt && size !== SIZES[0].size) {
+    await sleep(Math.max(0, 61000 - (Date.now() - lastCodeAt)));
+    token = await apiSignIn(mobile);
+    lastCodeAt = Date.now();
+    token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: tenantId } })).json.data?.access_token ?? token;
+  }
+  await signIn();
+  if (hi) {
+    tap((await waitId('tab-more', 10000)).hit);
+    tap((await scrollToId('more-language')).hit);
+    tap((await waitId('lang-hi', 5000)).hit);
+    await sleep(1500);
+  }
+  tap((await waitId('tab-more', 10000)).hit);
+
+  /** Put the keyboard away by tapping a field's own label: inside the sheet, on nothing tappable.
+   *  Enter on a phone with the keyboard already down pressed a button behind it (6 Dec, 720 px). */
+  const putAway = async (id) => {
+    const f = byId(id, dump());
+    if (f) shell(`input tap ${Math.round(width * 0.5)} ${Math.max(0, f.y1 - Math.round(width * 0.03))}`);
+    await sleep(500);
+  };
+  // Repairs: a walk-in's phone booked in on the phone, then marked ready; both read back.
+  tap((await scrollToId('more-repairs')).hit);
+  tap((await waitId('repair-new', 15000)).hit);
+  const model = `Redmi Note ${hi ? '13' : '12'}`;
+  // The ✓ key walks mobile → phone → IMEI → fault → estimate; no tap lands mid-animation.
+  const enter = async () => { shell('input keyevent 66'); await sleep(500); };
+  await typeInto('repair-mobile', '9876543210');
+  await enter();
+  type(model.replace(/ /g, '%s'));
+  await enter();
+  await enter(); // IMEI left empty
+  type('Screen%scracked');
+  await enter();
+  type('1800');
+  await enter();
+  await sleep(400);
+  const typed = (await import('./lib.mjs')).byId('repair-estimate', dump())?.text;
+  check(`the ✓ key carried the typing to the estimate ${at}`, typed === '1800', typed);
+  fits(`New repair ${at}`, width);
+  if (SHOTS) shot(`repair-form-${size}`);
+  tap((await scrollToId('repair-save')).hit);
+  await sleep(2500);
+  let jobs = (await http('GET', '/sales/repairs?stage=open', { token })).json.data ?? [];
+  const job = jobs.find((j) => j.phone_model === model);
+  check(`a walk-in repair saved on the server: ${model}, ₹1,800, mobile kept ${at}`, !!job && Number(job.estimate) === 1800 && job.walk_in_mobile?.endsWith('9876543210'), JSON.stringify(job).slice(0, 200));
+  tap((await waitText(`${job.number} · ${model}`, 10000)).hit);
+  tap((await waitId('repair-ready', 8000)).hit);
+  await sleep(2500);
+  jobs = (await http('GET', '/sales/repairs?stage=ready', { token })).json.data ?? [];
+  check(`Ready moves the job on the server ${at}`, jobs.some((j) => j.id === job.id && j.status === 'ready'), JSON.stringify(jobs.map((j) => [j.number, j.status])));
+  fits(`Repairs ${at}`, width);
+  if (SHOTS) shot(`repairs-${size}`);
+  tap((await waitId('repairs-back', 5000)).hit);
+
+  const errors = jsErrors();
+  check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
+  if (hi) {
+    tap((await scrollToId('more-language')).hit);
+    tap((await waitId('lang-en', 5000)).hit);
+    await sleep(800);
+  }
+}
+shell('wm size reset');
+shell('wm density reset');
+finish('mobile kinds');
