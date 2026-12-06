@@ -29,6 +29,8 @@ token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: t
 for (const step of [2, 3, 4]) await http('PATCH', '/tenants/current', { token, body: { onboarding_step: step } });
 const me = (await http('GET', '/auth/me', { token })).json.data;
 await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'shop' } });
+const customer = (await http('POST', '/parties', { token, key: `p-${mobile}`, body: { name: 'Ramesh Patil', type: 'customer' } })).json.data;
+check('seed: a customer to take orders from', !!customer?.id, JSON.stringify(customer).slice(0, 120));
 check('seed: the business has the jewellery feature', (me.active_tenant?.features ?? []).includes('jewellery'), JSON.stringify(me.active_tenant?.features));
 
 const signIn = async () => {
@@ -114,6 +116,78 @@ for (const { size, density, hi } of SIZES) {
   const set = byId('rate-set-line', dump())?.text ?? '';
   check(`…and the phone says who set it ${at}`, set.length > 0 && !set.includes('Not set'), set);
   tap((await waitId('rate-back', 5000)).hit);
+
+  // Custom orders (no hideKeyboard inside a sheet: its Back closes the sheet).
+  tap((await scrollToId('more-custom-orders')).hit);
+  await waitId('custom-order-new', 15000);
+  const piece = `Ring ${hi ? 'H' : 'E'}`;
+  tap(byId('custom-order-new', dump()));
+  tap((await waitId('custom-order-party', 8000)).hit);
+  tap((await waitId(`custom-order-party-${customer.id}`, 10000)).hit);
+  tap((await waitId('custom-order-what', 8000)).hit);
+  type(piece.replace(/ /g, '%s'));
+  shell('input keyevent 66'); // the keyboard's tick puts it away
+  await sleep(500);
+  tap((await scrollToId('custom-order-weight')).hit);
+  type('8.5');
+  shell('input keyevent 66'); // the keyboard's tick puts it away
+  await sleep(500);
+  const in7 = new Date(Date.now() + 5.5 * 3600000 + 7 * 86400000).toISOString().slice(0, 10); // today in India, plus 7
+  tap((await scrollToId(`custom-order-deliver-${in7}`)).hit);
+  tap((await scrollToId('custom-order-advance')).hit);
+  type('2000');
+  shell('input keyevent 66'); // the keyboard's tick puts it away
+  await sleep(500);
+  await sleep(400);
+  fits(`New custom order ${at}`, width);
+  if (SHOTS) shot(`custom-order-form-${size}`);
+  tap((await scrollToId('custom-order-save')).hit);
+  await sleep(2500);
+  const list = (await http('GET', '/sales/custom-orders?scope=all', { token })).json.data;
+  const made = list?.rows?.find((o) => o.what === piece);
+  check(`a custom order saved on the server with ₹2,000 advance and 8.5 g ${at}`, !!made && Number(made.advance) === 2000 && Number(made.approx_weight_g) === 8.5, JSON.stringify(made).slice(0, 200));
+
+  const kname = `Suresh ${hi ? 'H' : 'E'}`;
+  tap((await scrollToId('karigar-add')).hit);
+  tap((await waitId('karigar-name', 8000)).hit);
+  type(kname.replace(/ /g, '%s'));
+  shell('input keyevent 66'); // the keyboard's tick puts it away
+  await sleep(500);
+  tap((await scrollToId('karigar-limit')).hit);
+  type('3');
+  shell('input keyevent 66'); // the keyboard's tick puts it away
+  await sleep(500);
+  tap((await scrollToId('karigar-save')).hit);
+  await sleep(2500);
+  let ks = (await http('GET', '/sales/karigars', { token })).json.data;
+  const kar = ks?.rows?.find((k) => k.name === kname);
+  check(`a karigar added on the server with 3% allowed ${at}`, !!kar && Number(kar.wastage_limit_pct) === 3, JSON.stringify(ks?.rows));
+
+  tap((await waitId('karigar-issue', 8000)).hit);
+  tap((await waitId(`karigar-issue-who-${kar.id}`, 8000)).hit);
+  tap((await scrollToId('karigar-weight')).hit);
+  type('10');
+  shell('input keyevent 66'); // the keyboard's tick puts it away
+  await sleep(500);
+  tap((await scrollToId('karigar-issue-save')).hit);
+  await sleep(2500);
+  ks = (await http('GET', '/sales/karigars', { token })).json.data;
+  const lot = ks?.open_lots?.find((l) => l.karigar.id === kar.id);
+  check(`10 g issued to the karigar on the server ${at}`, !!lot && Number(lot.issued_g) === 10, JSON.stringify(ks?.open_lots));
+  tap((await scrollToId('karigar-receive')).hit);
+  tap((await waitId('karigar-received', 8000)).hit);
+  type('9.8');
+  shell('input keyevent 66'); // the keyboard's tick puts it away
+  await sleep(500);
+  tap((await scrollToId('karigar-receive-save')).hit);
+  await sleep(2500);
+  ks = (await http('GET', '/sales/karigars', { token })).json.data;
+  const after = ks?.rows?.find((k) => k.id === kar.id);
+  check(`9.8 g received back: the server has 2% wastage, within 3% ${at}`, !!after && Number(after.received_g) === 9.8 && Number(after.wastage_pct) === 2 && !after.over_limit, JSON.stringify(after));
+  await sleep(1500);
+  fits(`Custom orders ${at}`, width);
+  if (SHOTS) shot(`custom-orders-${size}`);
+  tap((await waitId('custom-orders-back', 5000)).hit);
 
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
