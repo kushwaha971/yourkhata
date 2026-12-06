@@ -11,7 +11,7 @@ import type { SessionTenant } from '../../auth/types';
 export type AppCode = 'shop' | 'library' | 'lending' | 'khata';
 
 /** Apps the phone has screens for. A business whose app is not here opens on the website. */
-export const APPS_ON_PHONE: ReadonlySet<string> = new Set(['khata', 'shop']);
+export const APPS_ON_PHONE: ReadonlySet<string> = new Set(['khata', 'shop', 'lending']);
 
 export interface BusinessGroups {
   readonly owned: readonly SessionTenant[];
@@ -58,4 +58,4 @@ export const WEB_HOME: Readonly<Record<string, string>> = {
 };
 
 /** Where an app opens on the phone, for the apps the phone has. */
-export const PHONE_PLACE: Readonly<Record<string, 'moneybook' | 'business'>> = { khata: 'moneybook', shop: 'business' };
+export const PHONE_PLACE: Readonly<Record<string, 'moneybook' | 'business' | 'lending'>> = { khata: 'moneybook', shop: 'business', lending: 'lending' };

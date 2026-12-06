@@ -9,6 +9,7 @@ const row = (id: string, name: string, over: Record<string, unknown> = {}) => ({
 const TENANTS = [
   row('t1', 'Sharma Kirana Store'),
   row('t2', 'Gupta Finance', { role: 'lending_collector' }),
+  row('t3', 'Vidya Library', { primary_app: 'library' }),
   row('t3', 'Verma Traders', { status: 'invited' }),
 ];
 const ME = { ...SESSION, tenants: TENANTS, active_tenant_id: 't1', landing: { kind: 'choose_business' } };
@@ -16,7 +17,8 @@ const ME = { ...SESSION, tenants: TENANTS, active_tenant_id: 't1', landing: { ki
 const server = (switchAnswer?: () => ReturnType<typeof ok> | ReturnType<typeof apiError>) =>
   installFakeApi((call) => {
     if (call.url === '/auth/me') return ok(ME);
-    if (call.url === '/memberships/apps') return ok([{ tenant_id: 't1', apps: ['shop', 'khata'] }, { tenant_id: 't2', apps: ['lending'] }]);
+    if (call.url === '/memberships/apps') return ok([{ tenant_id: 't1', apps: ['shop', 'khata'] }, { tenant_id: 't2', apps: ['lending'] }, { tenant_id: 't3', apps: ['library'] }]);
+    if (call.url?.startsWith('/lending/today')) return ok({ day: '2026-12-06', route_id: null, route: '', due: '0.00', collected: '0.00', short: '0.00', stops: [], stops_total: 0, stops_done: 0, to_visit: 0, not_paid: 0, book: {}, routes: [], name: 'Gupta Finance' });
     if (call.url === '/auth/switch-tenant')
       return switchAnswer?.() ?? ok({ ...ME, active_tenant_id: 't2', access_token: 'a2', refresh_token: 'r2' });
     if (call.url === '/moneybook/people') return ok([], PEOPLE_META(0));
@@ -48,14 +50,22 @@ describe('the Apps hub', () => {
    * show one shop's name over another shop's data. The Ledger is not on the
    * phone yet, so it says so by name instead of opening something else.
    */
-  it('switches on the server, then says the Ledger opens on the website, with a way back', async () => {
+  /** Lending is on the phone now (6 Dec): its business opens Today's round, not the website. */
+  it('switches on the server, then opens the Ledger app on the phone', async () => {
     server();
     await openHub();
     await fireEvent.press(await screen.findByText('Gupta Finance'));
+    expect(await screen.findByTestId('screen-lending-today')).toBeTruthy();
+    expect(calls.find((c) => c.url === '/auth/switch-tenant')?.data).toMatchObject({ tenant_id: 't2' });
+  });
+
+  it('still says Library opens on the website, with a way back', async () => {
+    server();
+    await openHub();
+    await fireEvent.press(await screen.findByText('Vidya Library'));
     expect(await screen.findByTestId('screen-web-only')).toBeTruthy();
-    expect(screen.getByText('Ledger opens on the website for now')).toBeTruthy();
     const post = calls.find((c) => c.url === '/auth/switch-tenant');
-    expect(post?.data).toMatchObject({ tenant_id: 't2' });
+    expect(post?.data).toMatchObject({ tenant_id: 't3' });
     await fireEvent.press(screen.getByTestId('web-only-back'));
     expect(await screen.findByTestId('screen-hub')).toBeTruthy();
   });
@@ -70,7 +80,7 @@ describe('the Apps hub', () => {
       fireEvent.press(target);
       fireEvent.press(target);
     });
-    await screen.findByTestId('screen-web-only');
+    await screen.findByTestId('screen-lending-today');
     expect(calls.filter((c) => c.url === '/auth/switch-tenant')).toHaveLength(1);
   });
 
