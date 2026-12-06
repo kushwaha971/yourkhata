@@ -1,11 +1,16 @@
 import { MoreScreen } from '../moneybook/screens/MoreScreen';
 import { LendingTabs } from './components/LendingTabs';
 import { LendingNavProvider, useLendingNav } from './navigation';
+import { LoanScreen } from './screens/LoanScreen';
+import { LoansScreen } from './screens/LoansScreen';
 import { TodayScreen } from './screens/TodayScreen';
 
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
-  const { tab } = useLendingNav();
+  const { tab, stack } = useLendingNav();
+  const top = stack[stack.length - 1];
+  if (top?.name === 'loan') return <LoanScreen key={top.id} id={top.id} />;
+  if (tab === 'loans') return <LoansScreen />;
   if (tab === 'more') return <MoreScreen footer={<LendingTabs />} />;
   return <TodayScreen />;
 }

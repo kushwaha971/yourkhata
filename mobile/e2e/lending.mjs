@@ -120,6 +120,21 @@ for (const { size, density, hi } of SIZES) {
   r = await waitFor((n) => texts(n).some((x) => x.startsWith(want)), { timeout: 10000 });
   check(`…and Today shows the server's collected ${want} without a refresh ${at}`, !!r.hit, texts(dump()).filter((x) => x.startsWith('₹')).join(' | '));
 
+  // Loans: the loan just collected from opens with the server's left and collected.
+  tap((await waitId('tab-loans', 8000)).hit);
+  {
+    const rr = await waitFor((n) => n.find((x) => (x.text ?? '').startsWith(`${who} · `)), { timeout: 10000 });
+    tap(rr.hit);
+  }
+  const detail = (await http('GET', `/lending/loans/${loanId}`, { token })).json.data;
+  r = await waitId('loan-left', 10000);
+  check(`the loan shows the server's left ${rupeesOf(detail.left)} ${at}`, r.hit?.text === rupeesOf(detail.left), `${detail.left} | ${r.hit?.text}`);
+  check(`…and collected ${rupeesOf(detail.collected)} ${at}`, byId('loan-collected', dump())?.text === rupeesOf(detail.collected), byId('loan-collected', dump())?.text);
+  fits(`A loan ${at}`, width);
+  if (SHOTS) shot(`lending-loan-${size}`);
+  tap((await waitId('loan-back', 5000)).hit);
+  tap((await waitId('tab-today', 5000)).hit);
+
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
   if (hi) {
