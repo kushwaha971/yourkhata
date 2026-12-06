@@ -343,6 +343,7 @@ export const typeInto = async (id, text) => {
     tap(hit);
     await sleep(700);
     if (/mInputShown=true/.test(shell('dumpsys input_method'))) {
+      await sleep(400); // the first letters typed while the keyboard settles can be dropped
       type(text);
       return true;
     }

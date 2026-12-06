@@ -31,7 +31,13 @@ const server = () =>
     if (call.url?.startsWith('/lending/borrowers') && call.method === 'GET' && call.url !== '/lending/borrowers/b1') return ok([BORROWER]);
     if (call.url === '/lending/borrowers/b1') return ok({ ...BORROWER, all_loans: [STOP] });
     if (call.url === '/lending/borrowers' && call.method === 'POST') return { status: 201, body: { data: { id: 'b2', name: (call.data as { name: string }).name } } };
-    if (call.url === '/lending/routes') return ok([]);
+    if (call.url === '/lending/routes' && call.method === 'GET') return ok([]);
+    if (call.url === '/lending/routes' && call.method === 'POST') return { status: 201, body: { data: { id: 'r1', name: 'Market road' } } };
+    if (call.url?.startsWith('/lending/remind')) return ok([STOP], { counts: { late: 1, due_today: 2, due_tomorrow: 0 } });
+    if (call.url?.startsWith('/lending/messages/text')) return ok({ text: 'Ramu ji, ₹600 is late.', mobile: '9876543210' });
+    if (call.url === '/lending/messages') return ok({});
+    if (call.url === '/lending/settings' && call.method === 'GET') return ok({ sign_as: '', name: 'Gupta Finance', upi_id: '' });
+    if (call.url === '/lending/settings' && call.method === 'PATCH') return ok({});
     if (call.url === '/lending/loans/l1') return ok(DETAIL);
     if (call.url === '/lending/collections/c1/remove') return ok({ ...DETAIL, collections: [{ ...DETAIL.collections[0], status: 'removed' }] });
     if (call.url === '/lending/loans/l1/close') return ok({ ...DETAIL, status: 'closed', close_reason: 'written_off', closed_on: '2026-12-06' });
@@ -139,5 +145,41 @@ describe('Lending · Borrowers and a new loan', () => {
     expect(screen.getByText('40 collections · Sundays skipped')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('new-loan-save'));
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url === '/lending/loans')?.data).toMatchObject({ borrower_id: 'b1', lent: '10000', frequency: 'daily', count: 40, each: '300' }));
+  });
+});
+
+describe('Lending · Routes, Messages, Settings', () => {
+  const more = async (id: string) => {
+    await fireEvent.press(await screen.findByTestId('tab-more'));
+    await fireEvent.press(await screen.findByTestId(`more-${id}`));
+  };
+
+  it('adds a route', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await more('routes');
+    await fireEvent.changeText(await screen.findByTestId('route-name'), 'Market road');
+    await fireEvent.press(screen.getByTestId('route-add'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url === '/lending/routes')?.data).toEqual({ name: 'Market road' }));
+  });
+
+  /** The words are the server's, in the lender's name, and a step goes only to WhatsApp: nothing is sent by the app. */
+  it("shows the late list with counts and the server's words for each borrower", async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await more('messages');
+    expect(await screen.findByText('Late · 1')).toBeTruthy();
+    expect(screen.getByText('Due today · 2')).toBeTruthy();
+    expect((await screen.findByTestId('lending-message-text')).props.value).toBe('Ramu ji, ₹600 is late.');
+    expect(screen.getByText('WhatsApp 1 of 1')).toBeTruthy();
+  });
+
+  it('saves the name on messages and the UPI ID', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await more('settings');
+    await fireEvent.changeText(await screen.findByTestId('lending-upi'), 'gupta@okaxis');
+    await fireEvent.press(screen.getByTestId('lending-settings-save'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.url === '/lending/settings')?.data).toEqual({ sign_as: '', upi_id: 'gupta@okaxis' }));
   });
 });

@@ -173,6 +173,43 @@ for (const { size, density, hi } of SIZES) {
   tap((await waitId('borrower-back', 5000)).hit);
   tap((await waitId('tab-today', 5000)).hit);
 
+  // More: a route added on the phone; Messages' counts are the server's; the UPI ID saved.
+  tap((await waitId('tab-more', 8000)).hit);
+  tap((await scrollToId('more-routes')).hit);
+  const routeName = `Market ${hi ? 'H' : 'E'}`;
+  await typeInto('route-name', routeName.replace(/ /g, '%s'));
+  shell('input keyevent 66'); // ✓ adds it
+  await sleep(2500);
+  const routes = (await http('GET', '/lending/routes', { token })).json.data ?? [];
+  check(`a route added on the phone is on the server ${at}`, routes.some((x) => x.name === routeName), JSON.stringify(routes.map((x) => x.name)));
+  fits(`Routes ${at}`, width);
+  tap((await waitId('routes-back', 5000)).hit);
+  tap((await scrollToId('more-messages')).hit);
+  const remind = (await http('GET', '/lending/remind?kind=due_today', { token })).json.meta?.counts;
+  r = await waitFor((n) => texts(n).some((x) => /· \d+$/.test(x)), { timeout: 10000 });
+  const chips = texts(dump()).filter((x) => /· \d+$/.test(x));
+  check(`Messages shows the server's counts (late ${remind?.late}, due today ${remind?.due_today}) ${at}`, chips.some((x) => x.endsWith(`· ${remind?.late}`)) && chips.some((x) => x.endsWith(`· ${remind?.due_today}`)), chips.join(' | '));
+  fits(`Messages ${at}`, width);
+  if (SHOTS) shot(`lending-messages-${size}`);
+  tap((await waitId('messages-back', 5000)).hit);
+  tap((await scrollToId('more-settings')).hit);
+  const upi = `gupta${hi ? 'h' : 'e'}@okaxis`;
+  // The field holds what the first size saved: clear it, then type.
+  tap((await waitId('lending-upi', 8000)).hit);
+  await sleep(800);
+  shell('input keycombination 113 29');
+  shell('input keyevent 67');
+  await sleep(600); // a letter typed while the keyboard settles is dropped ("uptah@okaxis", 6 Dec)
+  type(upi);
+  shell('input keyevent 66');
+  await sleep(500);
+  tap((await waitId('lending-settings-save', 5000)).hit);
+  await sleep(2000);
+  const ls = (await http('GET', '/lending/settings', { token })).json.data;
+  check(`Lending settings saves the UPI ID on the server ${at}`, ls?.upi_id === upi, JSON.stringify(ls));
+  tap((await waitId('lending-settings-back', 5000)).hit);
+  tap((await waitId('tab-today', 5000)).hit);
+
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
   if (hi) {
