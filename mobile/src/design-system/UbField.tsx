@@ -15,6 +15,8 @@ import { UbText } from './UbText';
  */
 export interface UbFieldProps extends Omit<TextInputProps, 'style'> {
   readonly label: string;
+  /** The name stays for a screen reader; the row beside the field already shows it. */
+  readonly labelHidden?: boolean;
   readonly error?: string;
   readonly hint?: string;
   readonly prefix?: string;
@@ -24,7 +26,7 @@ export interface UbFieldProps extends Omit<TextInputProps, 'style'> {
 export type TextInputRef = React.ComponentRef<typeof TextInput>;
 
 const UbFieldBase = forwardRef<TextInputRef, UbFieldProps>(function UbField(
-  { label, error, hint, prefix, trailing, onFocus, onBlur, editable = true, ...input },
+  { label, labelHidden = false, error, hint, prefix, trailing, onFocus, onBlur, editable = true, ...input },
   ref
 ) {
   const colours = useColours();
@@ -34,9 +36,11 @@ const UbFieldBase = forwardRef<TextInputRef, UbFieldProps>(function UbField(
   const edge = error ? { borderWidth: 2, borderColor: colours.give, backgroundColor: colours.surface } : focused ? { borderWidth: 2, borderColor: colours.tealInk, backgroundColor: colours.surface } : { borderWidth: 2, borderColor: 'transparent', backgroundColor: colours.fill };
   return (
     <View style={styles.wrap}>
-      <UbText variant="fieldLabel" tone="ink2" style={styles.inset}>
-        {label}
-      </UbText>
+      {labelHidden ? null : (
+        <UbText variant="fieldLabel" tone="ink2" style={styles.inset}>
+          {label}
+        </UbText>
+      )}
       <View style={[styles.box, edge, !editable && styles.locked]}>
         {prefix ? (
           <>

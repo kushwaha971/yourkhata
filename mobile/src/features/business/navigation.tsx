@@ -46,6 +46,7 @@ export type BusinessRoute =
   | { readonly name: 'plan' }
   | { readonly name: 'branding' }
   | { readonly name: 'messages' }
+  | { readonly name: 'rates' }
   /** A party's statement (web /parties/[id]/statement). */
   | { readonly name: 'statement'; readonly id: string }
   /** Reports (web /reports) and the Day book (web /reports/day-book). */

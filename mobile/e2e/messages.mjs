@@ -93,10 +93,31 @@ for (const { size, density, hi } of SIZES) {
   const lang = hi ? 'hi' : 'en';
   check(`the server keeps the new words for ${lang} only ${at}`, values['shop.messages']?.order_ready?.[lang] === words, JSON.stringify(values['shop.messages']));
 
+  tap((await waitId('messages-back', 8000)).hit);
+
+  // Today's rate: 22K typed and saved, read back from the server; the board fits.
+  tap((await scrollToId('more-rates')).hit);
+  await waitId('rate-row-gold_22k', 15000);
+  const rate = hi ? '11725' : '11700';
+  tap((await waitId('rate-input-gold_22k', 5000)).hit);
+  shell('input keycombination 113 29');
+  shell('input keyevent 67');
+  type(rate);
+  hideKeyboard();
+  await sleep(400);
+  fits(`Today's rate ${at}`, width);
+  if (SHOTS) shot(`rates-${size}`);
+  tap((await waitId('rate-save', 5000)).hit);
+  await sleep(2500);
+  const today = (await http('GET', '/metal-rates/today', { token })).json.data;
+  check(`Today's rate saves 22K at ${rate} on the server ${at}`, Number(today?.today?.rates?.gold_22k) === Number(rate), JSON.stringify(today?.today?.rates));
+  const set = byId('rate-set-line', dump())?.text ?? '';
+  check(`…and the phone says who set it ${at}`, set.length > 0 && !set.includes('Not set'), set);
+  tap((await waitId('rate-back', 5000)).hit);
+
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
   if (hi) {
-    tap((await waitId('messages-back', 8000)).hit);
     tap((await scrollToId('more-language')).hit);
     tap((await waitId('lang-en', 5000)).hit);
     await sleep(800);

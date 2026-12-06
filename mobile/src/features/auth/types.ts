@@ -39,7 +39,7 @@ export interface Session {
    * features that are on (`active_tenant.words`, `.features`). Screens never
    * read the kind of business; they read these, as the web does.
    */
-  readonly business: { readonly words: Readonly<Record<string, Readonly<Record<string, string>>>>; readonly features: string[] } | null;
+  readonly business: { readonly words: Readonly<Record<string, Readonly<Record<string, string>>>>; readonly features: string[]; readonly messages?: Readonly<Record<string, Readonly<Record<string, string>>>> } | null;
 }
 
 export interface OtpChallenge {

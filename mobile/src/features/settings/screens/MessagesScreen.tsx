@@ -8,6 +8,7 @@ import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useColours } from '../../../theme';
 import { markReady } from '../../../utils/perf';
+import { refreshSession } from '../../auth/redux/authThunks';
 import { useBusinessNav } from '../../business/navigation';
 import { getSettings, saveSection, type TenantSettings } from '../api/settingsService';
 
@@ -88,6 +89,7 @@ export function MessagesScreen(): React.JSX.Element {
     try {
       setData(await saveSection(data, patch));
       setOpen(null);
+      void dispatch(refreshSession());
       dispatch(snackbarShown({ message: t('settings.saved') }));
     } catch (thrown) {
       const e = toApiError(thrown);

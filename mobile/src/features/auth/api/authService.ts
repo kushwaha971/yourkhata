@@ -62,7 +62,7 @@ export const toSession = (data: Wire): Session => {
     business: (() => {
       const a = data.active_tenant as Wire | null | undefined;
       if (!a) return null;
-      return { words: (a.words ?? {}) as Record<string, Record<string, string>>, features: Array.isArray(a.features) ? (a.features as string[]) : [] };
+      return { words: (a.words ?? {}) as Record<string, Record<string, string>>, features: Array.isArray(a.features) ? (a.features as string[]) : [], messages: (a.messages ?? {}) as Record<string, Record<string, string>> };
     })(),
     landing: toLanding(data.landing),
   };

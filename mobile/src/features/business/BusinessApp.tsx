@@ -23,6 +23,7 @@ import { DevicesScreen } from '../settings/screens/DevicesScreen';
 import { ActivityScreen } from '../settings/screens/ActivityScreen';
 import { BrandingScreen } from '../settings/screens/BrandingScreen';
 import { MessagesScreen } from '../settings/screens/MessagesScreen';
+import { RatesScreen } from '../stock/screens/RatesScreen';
 import { PlanScreen } from '../settings/screens/PlanScreen';
 import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
@@ -91,6 +92,8 @@ function BusinessParts(): React.JSX.Element {
     {
       head: 'nav.section.stock',
       rows: [
+        // Dev's nav: a jeweller's rate per gram, first in Items & stock, only with the `rates` feature.
+        { id: 'rates', title: t('nav.rates'), icon: 'chart', go: { name: 'rates' }, show: features.includes('rates') },
         { id: 'stock-summary', title: t('nav.stockSummary'), icon: 'box', go: { name: 'stockSummary' } },
         { id: 'low-stock', title: t('nav.lowStock'), icon: 'box', go: { name: 'lowStock' } },
         { id: 'price-lists', title: t('nav.priceLists'), icon: 'bill', go: { name: 'priceLists' } },
@@ -176,6 +179,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'plan') return <PlanScreen />;
   if (top?.name === 'branding') return <BrandingScreen />;
   if (top?.name === 'messages') return <MessagesScreen />;
+  if (top?.name === 'rates') return <RatesScreen />;
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'register') return <RegisterScreen key={top.book} book={top.book} />;
   if (top?.name === 'gst') return <GstScreen />;
