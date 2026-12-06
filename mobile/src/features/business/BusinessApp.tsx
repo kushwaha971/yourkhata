@@ -22,6 +22,7 @@ import { ShopFeaturesScreen } from '../settings/screens/ShopFeaturesScreen';
 import { DevicesScreen } from '../settings/screens/DevicesScreen';
 import { ActivityScreen } from '../settings/screens/ActivityScreen';
 import { BrandingScreen } from '../settings/screens/BrandingScreen';
+import { MessagesScreen } from '../settings/screens/MessagesScreen';
 import { PlanScreen } from '../settings/screens/PlanScreen';
 import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
@@ -113,6 +114,8 @@ function BusinessParts(): React.JSX.Element {
         { id: 'me', title: t('settings.me.title'), icon: 'users', go: { name: 'myProfile' } },
         { id: 'profile', title: t('settings.profile.title'), icon: 'shield', go: { name: 'businessProfile' } },
         { id: 'branding', title: t('branding.title'), icon: 'star', go: { name: 'branding' }, show: canViewSettings },
+        // Dev's settings links: only a kind whose features add messages of their own.
+        { id: 'messages', title: t('settings.messages.title'), icon: 'bell', go: { name: 'messages' }, show: canViewSettings && features.includes('jewellery') },
         { id: 'shop-features', title: t('settings.shop.title'), icon: 'apps', go: { name: 'shopFeatures' } },
         { id: 'team', title: t('nav.team'), icon: 'users', go: { name: 'team' } },
         { id: 'devices', title: t('sessions.nav'), icon: 'phone', go: { name: 'devices' } },
@@ -172,6 +175,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'activity') return <ActivityScreen />;
   if (top?.name === 'plan') return <PlanScreen />;
   if (top?.name === 'branding') return <BrandingScreen />;
+  if (top?.name === 'messages') return <MessagesScreen />;
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'register') return <RegisterScreen key={top.book} book={top.book} />;
   if (top?.name === 'gst') return <GstScreen />;

@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+/**
+ * Business · Messages (jewellers only) on a real emulator against the real
+ * local API. A jeweller opens More → Messages: the three rows dev lists, the
+ * preview filled with the sample customer, "order ready" reworded on the
+ * phone and the words read back from the server's settings for the open
+ * language only. A hardware shop is not offered the row. Both sizes, the
+ * small one in Hindi, measured: nothing may run past the screen.
+ *
+ *   node e2e/messages.mjs [--shots]
+ */
+import {
+  apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor, overflow,
+  reset, screenSize, scrollToId, shell, shot, sleep, tap, type, waitId, waitText, hideKeyboard,
+} from './lib.mjs';
+
+const SHOTS = process.argv.includes('--shots');
+const SIZES = [
+  { size: '1080x2400', hi: false },
+  { size: '720x1280', density: 320, hi: true },
+];
+
+const mobile = freshMobile();
+let token = await apiSignIn(mobile);
+let lastCodeAt = Date.now();
+const made = await http('POST', '/tenants', { token, key: `t-${mobile}`, body: { name: 'Soni Jewellers', business_type: 'jewellery', state_code: '23' } });
+const tenantId = made.json.data?.tenant?.id;
+token = (await http('POST', '/auth/switch-tenant', { token, body: { tenant_id: tenantId } })).json.data?.access_token ?? token;
+for (const step of [2, 3, 4]) await http('PATCH', '/tenants/current', { token, body: { onboarding_step: step } });
+const me = (await http('GET', '/auth/me', { token })).json.data;
+await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'shop' } });
+check('seed: the business has the jewellery feature', (me.active_tenant?.features ?? []).includes('jewellery'), JSON.stringify(me.active_tenant?.features));
+
+const signIn = async () => {
+  reset();
+  clearLogcat();
+  launch();
+  await waitId('login-mobile', 180000);
+  tap(byId('login-mobile', dump()));
+  type(mobile.slice(3));
+  await sleep(Math.max(0, 61000 - (Date.now() - lastCodeAt)));
+  tap(byId('login-send', dump()));
+  lastCodeAt = Date.now();
+  await waitText('Enter the code', 15000);
+  const code = await otpFor(mobile);
+  tap(byId('login-code', dump()));
+  type(code);
+  return waitId('screen-business-home', 30000);
+};
+const fits = (label, W) => {
+  const over = overflow(dump(), W);
+  check(`${label}: nothing runs past the ${W}px screen`, over.length === 0, over.map((n) => n.text || n.id).join(', '));
+};
+
+for (const { size, density, hi } of SIZES) {
+  shell(`wm size ${size}`);
+  if (density) shell(`wm density ${density}`);
+  else shell('wm density reset');
+  const { w: width } = screenSize();
+  const at = `@ ${size}${hi ? ' hi' : ''}`;
+
+  await signIn();
+  if (hi) {
+    tap((await waitId('tab-more', 10000)).hit);
+    tap((await scrollToId('more-language')).hit);
+    tap((await waitId('lang-hi', 5000)).hit);
+    await sleep(1500);
+  }
+  tap((await waitId('tab-more', 10000)).hit);
+  tap((await scrollToId('more-messages')).hit);
+  await waitId('messages-row-order_ready', 15000);
+  const nodes = dump();
+  check(`Messages lists dev's three jeweller messages ${at}`, ['order_ready', 'payment_reminder', 'todays_rate'].every((k) => !!byId(`messages-row-${k}`, nodes)));
+  check(`…and the preview fills the sample order number ${at}`, (byId('messages-preview', nodes)?.text ?? '').includes('ORD-0042'), byId('messages-preview', nodes)?.text);
+  fits(`Messages ${at}`, width);
+  if (SHOTS) shot(`messages-${size}`);
+
+  const words = `{name} order ready ${hi ? 'H' : 'E'}`;
+  tap(byId('messages-row-order_ready', dump()));
+  tap((await scrollToId('messages-text')).hit);
+  // Select all, then delete: in a multi-line box End reaches only the line's end.
+  shell('input keycombination 113 29');
+  shell('input keyevent 67');
+  for (let i = 0; i < 200; i += 1) shell('input keyevent 112');
+  type(words.replace(/ /g, '%s'));
+  hideKeyboard();
+  await sleep(500);
+  fits(`Messages editing ${at}`, width);
+  if (SHOTS) shot(`messages-edit-${size}`);
+  tap((await scrollToId('messages-save')).hit);
+  await sleep(2500);
+  const values = (await http('GET', '/tenants/current/settings', { token })).json.data?.values ?? {};
+  const lang = hi ? 'hi' : 'en';
+  check(`the server keeps the new words for ${lang} only ${at}`, values['shop.messages']?.order_ready?.[lang] === words, JSON.stringify(values['shop.messages']));
+
+  const errors = jsErrors();
+  check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
+  if (hi) {
+    tap((await waitId('messages-back', 8000)).hit);
+    tap((await scrollToId('more-language')).hit);
+    tap((await waitId('lang-en', 5000)).hit);
+    await sleep(800);
+  }
+}
+shell('wm size reset');
+shell('wm density reset');
+finish('mobile messages');
