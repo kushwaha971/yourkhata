@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BRAND, radius, space, useColours } from '../theme';
 
 import { UbIcon } from './UbIcon';
+import { UbSnackbar } from './UbSnackbar';
 import { UbText } from './UbText';
 
 /**
@@ -38,6 +39,9 @@ function UbActionSheetBase({
             {children}
           </ScrollView>
         </View>
+        {/* A Modal draws over the app's own snackbar: a refusal said while a sheet is open
+            was invisible (a scheme's 400, 6 Dec). The same snackbar is drawn inside it too. */}
+        <UbSnackbar />
       </KeyboardAvoidingView>
     </Modal>
   );

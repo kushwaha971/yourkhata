@@ -253,7 +253,7 @@ export function CafeOrdersScreen(): React.JSX.Element {
         {!adding && kind === 'advance' ? (
           <>
             <UbText variant="fieldLabel" tone="ink2">{t('sales.cafe.readyOn')}</UbText>
-            <UbPillTabs<string> testID="cafe-ready-on" tabs={[1, 2, 3, 7].map((n) => ({ value: addDays(today, n), label: shortDate(addDays(today, n), today) }))} value={readyOn} onChange={setReadyOn} />
+            <UbPillTabs<string> testID="cafe-ready-on" tabs={[1, 2, 3, 7].map((n) => ({ value: addDays(today, n), label: new Date(`${addDays(today, n)}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) }))} value={readyOn} onChange={setReadyOn} />
             <UbText variant="fieldLabel" tone="ink2">{t('sales.cafe.readyAt')}</UbText>
             <UbChips<string> testID="cafe-ready-hour" chips={HOURS.map((h) => ({ value: h, label: hourLabel(h) }))} selected={readyHour} onSelect={setReadyHour} />
             <UbText variant="fieldLabel" tone="ink2">{t('sales.cafe.fulfil')}</UbText>

@@ -205,7 +205,7 @@ export function RepairsScreen(): React.JSX.Element {
         </View>
         <UbField ref={refs.estimate} returnKeyType="done" testID="repair-estimate" label={t('sales.repair.estimate')} prefix="₹" value={v.estimate} keyboardType="decimal-pad" onChangeText={(x) => MONEY.test(x) && set('estimate', x)} error={errors.estimate} />
         <UbText variant="fieldLabel" tone="ink2">{t('sales.repair.readyBy')} · {shortDate(v.readyBy, today)}</UbText>
-        <UbPillTabs<string> testID="repair-ready-by" tabs={[1, 2, 3, 7].map((n) => ({ value: addDays(today, n), label: shortDate(addDays(today, n), today) }))} value={v.readyBy} onChange={(x) => set('readyBy', x)} />
+        <UbPillTabs<string> testID="repair-ready-by" tabs={[1, 2, 3, 7].map((n) => ({ value: addDays(today, n), label: new Date(`${addDays(today, n)}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) }))} value={v.readyBy} onChange={(x) => set('readyBy', x)} />
         {errors.readyBy ? <UbText variant="caption" tone="give">{errors.readyBy}</UbText> : null}
         <UbField testID="repair-advance" label={t('sales.repair.advance')} prefix="₹" value={v.advance} keyboardType="decimal-pad" editable={!!v.partyId}
           hint={v.partyId ? undefined : t('sales.repair.advanceHint')} onChangeText={(x) => MONEY.test(x) && set('advance', x)} error={errors.advance} />

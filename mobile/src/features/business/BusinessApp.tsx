@@ -30,6 +30,7 @@ import { PhoneOrdersScreen } from '../sales/screens/PhoneOrdersScreen';
 import { SiteScreen, SitesScreen } from '../sales/screens/SitesScreen';
 import { RepairsScreen } from '../sales/screens/RepairsScreen';
 import { CafeOrdersScreen } from '../sales/screens/CafeOrdersScreen';
+import { SchemesScreen } from '../sales/screens/SchemesScreen';
 import { PlanScreen } from '../settings/screens/PlanScreen';
 import { AgingScreen } from '../aging/screens/AgingScreen';
 import { DayBookScreen } from '../reports/screens/DayBookScreen';
@@ -85,6 +86,7 @@ function BusinessParts(): React.JSX.Element {
         { id: 'sites', title: t('nav.sites'), icon: 'route', go: { name: 'sites' }, show: features.includes('sites') },
         { id: 'phone-orders', title: t('nav.phoneOrders'), icon: 'phone', go: { name: 'phoneOrders' }, show: features.includes('phone_orders') },
         { id: 'open-orders', title: t('nav.openOrders'), icon: 'bill', go: { name: 'cafeOrders' }, show: features.includes('cafe_orders') },
+        { id: 'schemes', title: t('nav.schemes'), icon: 'star', go: { name: 'schemes' }, show: features.includes('schemes') },
         { id: 'repairs', title: t('nav.repairs'), icon: 'wrench', go: { name: 'repairs' }, show: features.includes('serials') },
         { id: 'old-gold', title: t('nav.oldGold'), icon: 'star', go: { name: 'oldGold' }, show: features.includes('jewellery') },
         { id: 'estimates', title: t('nav.estimates'), icon: 'bill', go: { name: 'flows', kind: 'estimate' } },
@@ -199,6 +201,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'sites') return <SitesScreen />;
   if (top?.name === 'repairs') return <RepairsScreen />;
   if (top?.name === 'cafeOrders') return <CafeOrdersScreen />;
+  if (top?.name === 'schemes') return <SchemesScreen />;
   if (top?.name === 'site') return <SiteScreen key={top.id} id={top.id} />;
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'register') return <RegisterScreen key={top.book} book={top.book} />;
