@@ -1419,3 +1419,30 @@ Any ADR change that contradicts canon §0.4 must amend canon §0.4 in the same c
 **Alternatives.** `@zxing/browser` (pure JS, larger, maintenance mode); typing the code on iPhones (the design's blocked path, kept as the fallback when the camera is refused).
 
 **Consequences.** One runtime dependency pair, loaded only on phones without a native reader at the moment they scan. Upgrading changes the wasm file name, so caches cannot serve a stale binary. `UbScanSheet.test.tsx` asserts the native path, the ponyfill path and the `/vendor` location.
+
+## ADR-065 — The phone app scans and picks photos through Android's own screens, with two small native modules and no npm package (amends ADR-021)
+
+**Date:** 8 December 2026. **Status:** Proposed. Waiting for the owner's approval. Nothing is built until then.
+
+**Context.** The React Native app in `mobile/` now has every Shop feature the website has, except three that need the phone's camera or photo library. First, scanning a barcode or an IMEI on the new bill, Find IMEI and Repairs: today these codes are typed by hand. Second, the shop logo and signature (`PUT /tenants/current/branding`, multipart). Third, the photo on a jeweller's custom order (`POST /sales/custom-orders/{id}/photo`). React Native has no camera or file picker of its own. ADR-021 says any new third-party dependency needs a decision first. The usual npm answers are big: `react-native-vision-camera` plus a barcode plug-in, or `react-native-image-picker`.
+
+**Decision.** Add two small Kotlin native modules inside `mobile/android`. Neither needs an npm package, and both use screens Android already provides:
+
+1. **`YkScanner`** uses Google's code scanner (`com.google.android.gms:play-services-code-scanner`, one Gradle dependency). Play services shows the camera screen and returns the code. The app never asks for the camera permission, the scanner model downloads through Play services and adds nothing to the APK, and EAN, Code-128 and QR all work. It exposes one call, `scan(): Promise<string | null>`. A cancelled scan returns null.
+2. **`YkPhoto`** uses the system photo picker (`ActivityResultContracts.PickVisualMedia`, part of AndroidX, which the app already ships) to choose a photo. It uses `MediaStore.ACTION_IMAGE_CAPTURE` to take one with the phone's own camera app. It scales the image down to the server's limit, then returns a `content://` file the existing axios client uploads as `multipart/form-data`. No storage permission is needed.
+
+On a phone without Play services, the scan button is hidden and the code is typed by hand, exactly as today.
+
+**Options considered.**
+- *`react-native-vision-camera` 4 with its code scanner.* Pros: it shows a live preview inside our own screen, it works on iOS, and it is well maintained. Cons: a large native library, it needs the camera permission, ML Kit adds about 2–3 MB to the APK, and the scan screen becomes ours to design and test.
+- *`react-native-image-picker`.* Pros: a single call for both picking and taking a photo, and it works on iOS. Cons: one more npm package to upgrade with every React Native release (the app is on 0.88). It does nothing the 60 lines of `YkPhoto` cannot do.
+- *Keep typing by hand and do uploads only on the website.* Pros: costs nothing. Cons: a busy counter types 15-digit IMEIs, and a jeweller photographs an order on the phone and then has to move the picture to a computer.
+
+**Consequences.**
+- Good: no npm dependency, one Gradle dependency, no camera or storage permission, and almost no growth in the APK.
+- Bad: the modules are Android only. iOS needs its own two modules (`VNDocumentCamera`/`DataScanner` and `PHPicker`) before an iPhone build ships, and that is easier to forget than a cross-platform package. Google's scanner screen cannot carry our colours or Hindi words. It follows the phone's language, not the app's. The e2e harness cannot drive the Play services screen, so a test points the module at a stub and the real scan is checked by hand on a device.
+- Neutral: the server endpoints are unchanged. They already accept the multipart bodies the website sends.
+
+**Reversal cost and trigger.** Each module is about one file and its call sites are about five screens, so replacing them with vision-camera later is a day's work. The trigger is that an iOS build is scheduled, or that the owner wants a live in-app preview (for example, scanning many items in a row without leaving the screen).
+
+**Related.** ADR-021 (dependencies), ADR-025 and ADR-064 (the website's camera scanning), ADR-013 (local `MEDIA_ROOT`), ADR-053 (no identity-document images: neither module may be wired to a KYC field).
