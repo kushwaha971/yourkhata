@@ -185,7 +185,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'flows') return <FlowListScreen key={top.kind} kind={top.kind} />;
   if (top?.name === 'flow') return <FlowScreen key={top.id} kind={top.kind} id={top.id} />;
   if (top?.name === 'purchases') return <PurchasesScreen key={top.kind} kind={top.kind} />;
-  if (top?.name === 'purchase') return <PurchaseScreen key={top.id} kind={top.kind} id={top.id} />;
+  if (top?.name === 'purchase') return <PurchaseScreen key={top.id} kind={top.kind} id={top.id} returnGoods={top.returnGoods} />;
   if (top?.name === 'stockSummary') return <StockSummaryScreen />;
   if (top?.name === 'priceLists') return <PriceListsScreen />;
   if (top?.name === 'priceList') return <PriceListScreen key={top.id} id={top.id} />;

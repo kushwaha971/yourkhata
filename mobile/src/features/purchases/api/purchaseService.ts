@@ -51,6 +51,8 @@ export interface PurchasePage {
 }
 export interface PurchaseLine {
   readonly id: string;
+  /** The bill's own line number, which a debit note names (`bill_line_no`). */
+  readonly lineNo: number;
   readonly description: string;
   readonly qty: string;
   readonly unitCode: string;
@@ -65,6 +67,10 @@ export interface PurchaseBill extends PurchaseRow {
   readonly subtotal: string;
   readonly tax: string;
   readonly voidReason: string | null;
+  /** What standing debit notes already sent back, by line number (dev's `links.returned`). */
+  readonly returned: Readonly<Record<string, string>>;
+  /** A debit note's own facts (dev's `links`): the bill it answers, why, and what it took off that bill. */
+  readonly note: { readonly against: string | null; readonly reason: string | null; readonly applied: string; readonly restock: boolean } | null;
 }
 
 const toRow = (w: Wire): PurchaseRow => {
@@ -117,8 +123,17 @@ export const getPurchase = async (kind: PurchaseKind, id: string, signal?: Abort
     subtotal: s(w.subtotal) || '0.00',
     tax: sum(w.cgst_total, w.sgst_total, w.igst_total, w.cess_total),
     voidReason: sn(w.void_reason),
+    returned: (((w.links ?? {}) as Wire).returned ?? {}) as Record<string, string>,
+    note:
+      kind === 'debit_note'
+        ? (() => {
+            const k = (w.links ?? {}) as Wire;
+            return { against: sn(((k.against ?? {}) as Wire).number), reason: sn(k.reason), applied: s(k.applied) || '0.00', restock: Boolean(k.restock) };
+          })()
+        : null,
     lines: ((w.lines ?? []) as Wire[]).map((l) => ({
       id: s(l.id),
+      lineNo: Number(l.line_no),
       description: s(l.description),
       qty: s(l.qty),
       unitCode: s(l.unit_code),
@@ -148,4 +163,24 @@ export const paySupplier = async (input: { bill: PurchaseBill; amount: string; m
 
 export const voidPurchase = async (kind: PurchaseKind, id: string, reason: string): Promise<void> => {
   await api.post(`${PURCHASE_PATH[kind]}/${encodeURIComponent(id)}/${kind === 'purchase_order' ? 'cancel' : 'void'}`, { reason });
+};
+
+/** Dev's PUR-07 reasons for sending goods back, in its order. */
+export const DEBIT_NOTE_REASONS = ['goods_returned', 'damaged_goods', 'short_supply', 'rate_correction', 'qty_correction', 'discount_agreed', 'other'] as const;
+export type DebitNoteReason = (typeof DEBIT_NOTE_REASONS)[number];
+
+/** What a line may still send back: bought less what standing debit notes returned, never below 0. */
+export const returnableQty = (line: Pick<PurchaseLine, 'lineNo' | 'qty'>, returned: Readonly<Record<string, string>>): string => {
+  const left = Math.max(0, Math.round((Number(line.qty) - Number(returned[String(line.lineNo)] ?? 0)) * 1000) / 1000);
+  return String(left);
+};
+
+/** Dev's `issueDebitNote`: written and issued in one call; the server prices it at the bill's cost. */
+export const issueDebitNote = async (
+  body: { against_id: string; document_date: string; reason: DebitNoteReason; reason_note: string; restock: boolean; lines: readonly { bill_line_no: number; qty: string }[] },
+  key: string
+): Promise<{ id: string; number: string | null; grandTotal: string }> => {
+  const { data } = await api.post(PURCHASE_PATH.debit_note, body, { headers: { 'Idempotency-Key': key } });
+  const w = (data.data?.bill ?? data.data) as Wire;
+  return { id: s(w.id), number: sn(w.number), grandTotal: s(w.grand_total) || '0.00' };
 };

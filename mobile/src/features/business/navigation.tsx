@@ -89,7 +89,7 @@ export type BusinessRoute =
   | { readonly name: 'priceList'; readonly id: string }
   /** Purchase bills, orders, debit notes (web /purchases/*). */
   | { readonly name: 'purchases'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind }
-  | { readonly name: 'purchase'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind; readonly id: string }
+  | { readonly name: 'purchase'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind; readonly id: string; /** Dev's `?return=1`: open on Return goods (from Expiry). */ readonly returnGoods?: boolean }
   /** Estimates, credit notes, sales orders, challans (web SalesFlowListPageContent). */
   | { readonly name: 'flows'; readonly kind: import('../flows/api/flowService').FlowKind }
   | { readonly name: 'flow'; readonly kind: import('../flows/api/flowService').FlowKind; readonly id: string }

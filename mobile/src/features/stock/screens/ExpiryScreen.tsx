@@ -43,6 +43,9 @@ export function ExpiryScreen(): React.JSX.Element {
   const rows = data?.rows ?? [];
   const value = rows.reduce((s, r) => s + Number(r.value ?? 0), 0);
   const anyValue = rows.some((r) => r.value !== null);
+  // Dev's phone: one Return button for every batch shown; one debit note answers one bill, so they must share it.
+  const bills = new Set(rows.map((r) => r.purchaseId).filter(Boolean));
+  const returnBill = bills.size === 1 ? ([...bills][0] as string) : null;
 
   const body = (() => {
     if (!data && failed) return <UbEmptyState testID="expiry-error" icon="wifi" tone="give" alert title={t('app.common.error')} description={t('app.common.errorBody')} action={<UbButton testID="expiry-retry" fullWidth onPress={reload}>{t('app.common.tryAgain')}</UbButton>} />;
@@ -60,6 +63,11 @@ export function ExpiryScreen(): React.JSX.Element {
               onPress={r.purchaseId ? () => nav.push({ name: 'purchase', kind: 'purchase_bill', id: r.purchaseId ?? '' }) : undefined} />
           ))}
         </View>
+        {bills.size > 1 ? <UbText testID="expiry-return-hint" variant="caption" tone="muted">{t('stock.expiry.returnOneBill')}</UbText> : null}
+        <UbButton testID="expiry-return" variant="outline" fullWidth disabled={!returnBill}
+          onPress={() => returnBill && nav.push({ name: 'purchase', kind: 'purchase_bill', id: returnBill, returnGoods: true })}>
+          {t('stock.expiry.returnPhone')}
+        </UbButton>
       </>
     );
   })();

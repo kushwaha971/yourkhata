@@ -114,6 +114,34 @@ for (const { size, density, hi } of SIZES) {
   await sleep(600);
   tap((await waitId('short-book-back', 5000)).hit);
 
+  // Return to distributor: Expiry's button opens the bill's Return goods; 2 strips go back on a debit note.
+  tap((await scrollToId('more-expiry')).hit);
+  await waitId('expiry-row', 15000);
+  tap((await scrollToId('expiry-return')).hit);
+  await waitId('return-issue', 15000);
+  const leftBefore = byId('return-qty-1', dump()) ? (dump().find((n) => /can return|लौटा/.test(n.text ?? ''))?.text ?? '') : '';
+  await typeInto('return-qty-1', '2');
+  await putAway('return-qty-1'); // Back would close the sheet
+  tap((await waitText(hi ? 'खराब माल' : 'Damaged goods', 8000)).hit);
+  await sleep(300);
+  fits(`Return goods ${at}`, width);
+  if (SHOTS) shot(`return-goods-${size}`);
+  tap((await scrollToId('return-issue')).hit);
+  await waitFor((n) => byId('purchase-status', n) && !byId('return-issue', n), { timeout: 20000 });
+  const notes = (await http('GET', '/purchases/debit-notes', { token })).json.data ?? [];
+  const noteRow = notes[0];
+  const full = noteRow ? (await http('GET', `/purchases/debit-notes/${noteRow.id}`, { token })).json.data : null;
+  check(`a debit note for 2 of Dolo 650 against MD/11's bill, for damaged goods ${at}`, notes.length === (hi ? 2 : 1) && (full?.links?.reason) === 'damaged_goods' && Number(full?.lines?.[0]?.qty) === 2, JSON.stringify({ n: notes.length, reason: full?.links?.reason, lines: full?.lines?.map((l) => [l.description, l.qty]), left: leftBefore }));
+  const stock = (await http('GET', `/items/${dosa.id}`, { token })).json.data;
+  check(`…and 2 strips left the stock ${at}`, Number(stock?.on_hand ?? stock?.stock?.on_hand) === (hi ? 6 : 8), JSON.stringify(stock?.on_hand ?? stock?.stock));
+  check(`…the phone opened the debit note ${at}`, (byId('purchase-who', dump())?.text ?? '').includes('Medi'), byId('purchase-who', dump())?.text);
+  const applied = byId('purchase-applied', dump())?.text;
+  check(`…which shows what it took off the bill, as the server says ${at}`, !!full?.links && applied === rupeesOf(full.links.applied), `${applied} | ${full?.links?.applied}`);
+  fits(`Debit note ${at}`, width);
+  if (SHOTS) shot(`debit-note-${size}`);
+  tap((await waitId('purchase-back', 5000)).hit);
+  tap((await waitId('expiry-back', 5000)).hit);
+
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
   if (hi) {

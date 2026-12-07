@@ -25,6 +25,7 @@ import { useBusinessNav } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { newKey } from '../../sales/api/salesService';
 import { qtyText } from '../../sales/view-model/billDisplay';
+import { ReturnGoodsSheet } from './ReturnGoodsSheet';
 import {
   getPurchase,
   paySupplier,
@@ -45,7 +46,8 @@ const MONEY = /^\d{0,10}(\.\d{0,2})?$/;
 export function PurchaseScreen({
   kind,
   id,
-}: Readonly<{ kind: PurchaseKind; id: string }>): React.JSX.Element {
+  returnGoods = false,
+}: Readonly<{ kind: PurchaseKind; id: string; returnGoods?: boolean }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
@@ -61,6 +63,8 @@ export function PurchaseScreen({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const key = useRef(newKey());
+  // Dev's D7: Expiry's "Return to distributor" lands here with Return goods open.
+  const [returning, setReturning] = useState(returnGoods);
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -152,6 +156,8 @@ export function PurchaseScreen({
       bill.status !== 'draft' &&
       kind === 'purchase_bill'
     : false;
+  // Dev's canGoodsBack: a recorded bill, paid or not, can send goods back.
+  const canGoodsBack = !!bill && kind === 'purchase_bill' && ['recorded', 'partially_paid', 'paid', 'overdue'].includes(bill.status);
   const canVoid = bill
     ? !['void', 'cancelled', 'draft', 'billed'].includes(bill.status)
     : false;
@@ -241,6 +247,16 @@ export function PurchaseScreen({
               '',
             )}`}</UbText>
           ) : null}
+          {bill.note?.against ? (
+            <UbText testID="purchase-against" variant="caption" tone="muted">
+              {t('purchases.debitNote.against', { number: bill.note.against, reason: bill.note.reason ? t(`purchases.debitNote.reason.${bill.note.reason}`) : '' })}
+            </UbText>
+          ) : null}
+          {bill.note ? (
+            <UbText variant="caption" tone="muted">
+              {t(bill.note.restock ? 'purchases.debitNote.goodsLeft' : 'purchases.debitNote.noGoodsMoved')}
+            </UbText>
+          ) : null}
           {bill.voidReason ? (
             <UbText variant="caption" tone="give">
               {bill.voidReason}
@@ -278,11 +294,13 @@ export function PurchaseScreen({
             'purchase-total',
             true,
           )}
+          {/* A debit note says what it took off its bill, not Paid / To pay. */}
+          {bill.note && bill.status !== 'void' ? line(t('purchases.debitNote.applied'), rupees(bill.note.applied), 'purchase-applied') : null}
           {/* Dev's rows: Paid and To pay on every bill that is neither a draft nor void. */}
-          {bill.status !== 'draft' && bill.status !== 'void'
+          {!bill.note && bill.status !== 'draft' && bill.status !== 'void'
             ? line(t('purchases.detail.paid'), rupees(bill.amountPaid))
             : null}
-          {bill.status !== 'draft' && bill.status !== 'void'
+          {!bill.note && bill.status !== 'draft' && bill.status !== 'void'
             ? line(
                 t('purchases.total.toPay'),
                 rupees(bill.amountDue),
@@ -304,6 +322,11 @@ export function PurchaseScreen({
             {t('payments.record.titleOut')}
           </UbButton>
         ) : null}
+        {canGoodsBack ? (
+          <UbButton testID="purchase-return" variant="outline" fullWidth onPress={() => setReturning(true)}>
+            {t('purchases.debitNote.open')}
+          </UbButton>
+        ) : null}
         {canVoid ? (
           <UbButton
             testID="purchase-void"
@@ -315,7 +338,7 @@ export function PurchaseScreen({
               setSheet('void');
             }}
           >
-            {t('purchases.detail.void')}
+            {t(kind === 'debit_note' ? 'purchases.debitNote.void.action' : 'purchases.detail.void')}
           </UbButton>
         ) : null}
       </>
@@ -347,6 +370,18 @@ export function PurchaseScreen({
       >
         {body}
       </ScrollView>
+      {bill && canGoodsBack ? (
+        <ReturnGoodsSheet
+          bill={bill}
+          open={returning}
+          onClose={() => setReturning(false)}
+          onIssued={(made) => {
+            setReturning(false);
+            dispatch(snackbarShown({ message: t('purchases.debitNote.done', { number: made.number ?? '', amount: rupees(made.grandTotal) }) }));
+            nav.replace({ name: 'purchase', kind: 'debit_note', id: made.id });
+          }}
+        />
+      ) : null}
       <UbActionSheet
         open={!!sheet}
         onClose={() => setSheet(null)}
