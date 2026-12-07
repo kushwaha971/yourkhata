@@ -128,3 +128,25 @@ export interface OldGoldPage {
 }
 /** Dev's `getOldGold`: old gold taken in on bills, and what is held per purity. */
 export const getOldGold = async (signal?: AbortSignal): Promise<OldGoldPage> => (await api.get('/sales/old-gold', { signal })).data.data;
+
+/** Dev's G3c `makeLotTag`: one piece from gold received back, tagged under an item; labour per g goes into its cost. */
+export interface TagValues {
+  tagNo: string;
+  purity: string;
+  grossG: string;
+  stoneG: string;
+  netG: string;
+  makingType: 'pct' | 'per_g';
+  makingValue: string;
+  wastagePct: string;
+  huid: string;
+}
+export const makeLotTag = async (lotId: string, body: { item_id: string; labour_per_g: string; tag: TagValues }): Promise<void> => {
+  const v = body.tag;
+  await api.post(`/sales/karigar-lots/${lotId}/tags`, {
+    item_id: body.item_id,
+    labour_per_g: body.labour_per_g.trim(),
+    // Dev's toTagBody: blanks as empty; the server works net out from gross − stone.
+    tag: { tag_no: v.tagNo.trim(), purity: v.purity, gross_g: v.grossG.trim(), stone_g: v.stoneG.trim(), net_g: v.netG.trim(), making_type: v.makingType, making_value: v.makingValue.trim(), wastage_pct: v.wastagePct.trim(), huid: v.huid.trim() },
+  });
+};

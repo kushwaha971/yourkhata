@@ -18,6 +18,7 @@ import { listParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import { newKey } from '../../sales/api/salesService';
 import { fillMessage } from '../../settings/screens/MessagesScreen';
+import { MakeTagSheet } from './MakeTagSheet';
 import {
   ADVANCE_MODES, addKarigar, correctLot, createCustomOrder, finishLotTags, issueGold, listCustomOrders, listKarigars, moveCustomOrder,
   PURITIES, PURITY_SHORT, receiveGold, removeLot, updateCustomOrder, updateKarigar,
@@ -78,6 +79,7 @@ export function CustomOrdersScreen(): React.JSX.Element {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const key = useRef(newKey());
+  const [tagging, setTagging] = useState<KarigarLot | null>(null);
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 
   useEffect(() => {
@@ -258,6 +260,7 @@ export function CustomOrdersScreen(): React.JSX.Element {
           {canWrite ? (
             <View style={styles.actions}>
               <UbButton testID="karigar-lot-correct" variant="text" onPress={() => { kSet({ given: grams(lot.issued_g), purity: lot.purity, received: lot.received_g ? grams(lot.received_g) : '' }); setSheet({ kind: 'correct', lot }); }}>{t('sales.karigar.correct')}</UbButton>
+              <UbButton testID="karigar-make-tag" variant="outline" onPress={() => setTagging(lot)}>{t('sales.karigar.makeTag')}</UbButton>
               <UbButton testID="karigar-tags-done" variant="text" onPress={() => void run(() => finishLotTags(lot.id)).then(reload)}>{t('sales.karigar.tagsDone')}</UbButton>
             </View>
           ) : null}
@@ -450,6 +453,7 @@ export function CustomOrdersScreen(): React.JSX.Element {
       <UbActionSheet open={!!sheet} onClose={() => setSheet(null)} title={sheetTitle} closeLabel={t('moneybook.common.close')}>
         {sheetBody}
       </UbActionSheet>
+      <MakeTagSheet lot={tagging} onClose={() => setTagging(null)} onMade={reload} />
     </UbScreen>
   );
 }

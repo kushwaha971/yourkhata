@@ -4785,5 +4785,21 @@
   "library.weekday.sunday": "रविवार",
   "library.weekday.thursday": "गुरुवार",
   "library.weekday.tuesday": "मंगलवार",
-  "library.weekday.wednesday": "बुधवार"
+  "library.weekday.wednesday": "बुधवार",
+  "items.form.tag.gross": "कुल वज़न",
+  "items.form.tag.grossRequired": "कुल वज़न लिखें।",
+  "items.form.tag.huid": "HUID",
+  "items.form.tag.huidHint": "हॉलमार्क के 6 अक्षर। बिल पर छपते हैं।",
+  "items.form.tag.making": "मेकिंग",
+  "items.form.tag.makingAmount": "मेकिंग राशि",
+  "items.form.tag.makingType": "मजदूरी किस हिसाब से",
+  "items.form.tag.net": "शुद्ध वज़न",
+  "items.form.tag.no": "टैग नंबर",
+  "items.form.tag.perGram": "₹ प्रति ग्राम",
+  "items.form.tag.purity": "धातु · शुद्धता",
+  "items.form.tag.silver925": "चाँदी 925",
+  "items.form.tag.stone": "पत्थर",
+  "items.form.tag.title": "टैग की जानकारी",
+  "items.form.tag.tola": "{tola} तोला",
+  "items.form.tag.wastage": "वेस्टेज"
 }

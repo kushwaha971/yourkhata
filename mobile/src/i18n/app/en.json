@@ -4785,5 +4785,21 @@
   "library.weekday.sunday": "Sunday",
   "library.weekday.thursday": "Thursday",
   "library.weekday.tuesday": "Tuesday",
-  "library.weekday.wednesday": "Wednesday"
+  "library.weekday.wednesday": "Wednesday",
+  "items.form.tag.gross": "Gross",
+  "items.form.tag.grossRequired": "Enter the gross weight.",
+  "items.form.tag.huid": "HUID",
+  "items.form.tag.huidHint": "6 characters from the hallmark. Printed on the bill.",
+  "items.form.tag.making": "Making",
+  "items.form.tag.makingAmount": "Making amount",
+  "items.form.tag.makingType": "Making counted as",
+  "items.form.tag.net": "Net",
+  "items.form.tag.no": "Tag no.",
+  "items.form.tag.perGram": "₹ per g",
+  "items.form.tag.purity": "Metal · purity",
+  "items.form.tag.silver925": "Silver 925",
+  "items.form.tag.stone": "Stone",
+  "items.form.tag.title": "Tag details",
+  "items.form.tag.tola": "{tola} tola",
+  "items.form.tag.wastage": "Wastage"
 }

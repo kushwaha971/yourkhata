@@ -11,7 +11,7 @@
  */
 import {
   apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor, overflow,
-  reset, rupees as rupeesOf, waitFor, screenSize, texts, scrollToId, shell, shot, sleep, tap, type, waitId, waitText, hideKeyboard,
+  reset, typeInto, rupees as rupeesOf, waitFor, screenSize, texts, scrollToId, shell, shot, sleep, tap, type, waitId, waitText, hideKeyboard,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -36,6 +36,8 @@ await http('PUT', '/metal-rates/today', { token, body: { gold_22k: '11650' } });
 const unitsList = (await http('GET', '/units', { token })).json.data ?? [];
 const pcs = unitsList.find((u) => u.code === 'PCS') ?? unitsList[0];
 const coin = (await http('POST', '/items', { token, key: `coin-${mobile}`, body: { name: 'Silver coin', unit_id: pcs.id, selling_price: '1500.00', purchase_price: '1200.00', tax_code: 'GST3', opening_stock: { qty: '5', unit_cost: '1200.00' } } })).json.data;
+// A jeweller's item that keeps one tag per piece, for Make tag.
+const ring = (await http('POST', '/items', { token, key: `ring-${mobile}`, body: { name: 'Gold ring', unit_id: pcs.id, selling_price: '0.00', purchase_price: '0.00', tax_code: 'GST3', tracking: 'serial' } })).json.data;
 const billDraft = (await http('POST', '/sales/invoices', { token, body: { party_id: customer.id, lines: [{ item_id: coin.id, qty: '1' }], old_gold: { weight_g: '8.200', purity: 'gold_22k', less_pct: '2' } } })).json.data;
 const billIssued = await http('POST', `/sales/invoices/${billDraft?.id}/issue`, { token, key: `issue-${mobile}`, body: { version: billDraft?.version } });
 const oldGold = (await http('GET', '/sales/old-gold', { token })).json.data;
@@ -243,6 +245,35 @@ for (const { size, density, hi } of SIZES) {
   const after = ks?.rows?.find((k) => k.id === kar.id);
   check(`9.8 g received back: the server has 2% wastage, within 3% ${at}`, !!after && Number(after.received_g) === 9.8 && Number(after.wastage_pct) === 2 && !after.over_limit, JSON.stringify(after));
   await sleep(1500);
+  // Make tag: a ring made from the gold that came back, tagged under Gold ring, with labour per gram.
+  const tagNo = `R${hi ? 'H' : 'E'}${String(Date.now()).slice(-4)}`;
+  tap((await scrollToId('karigar-make-tag')).hit);
+  await typeInto('make-tag-find', 'Gold');
+  tap((await waitId('make-tag-option', 10000)).hit);
+  // The keyboard's Next walks tag no → gross → stone → net → making → wastage → HUID → labour.
+  await typeInto('make-tag-no', tagNo);
+  const nextKey = async () => { shell('input keyevent 66'); await sleep(500); };
+  await nextKey();
+  for (const ch of '4.2') { type(ch); await sleep(80); }
+  for (let i = 0; i < 6; i++) await nextKey(); // stone, net, making, wastage, HUID left empty
+  for (const ch of '150') { type(ch); await sleep(80); }
+  await sleep(300);
+  const typedLabour = byId('make-tag-labour', dump())?.text;
+  const typedGross = byId('make-tag-gross', dump())?.text;
+  check(`the Next key carried the typing: gross 4.2, labour 150 ${at}`, typedLabour === '150' && (typedGross === undefined || typedGross === '4.2'), `${typedGross} | ${typedLabour}`);
+  fits(`Make tag ${at}`, width);
+  if (SHOTS) shot(`make-tag-${size}`);
+  shell('input keyevent 66'); // done on labour makes the tag
+  const madeText = (await waitId('tags-made', 15000)).hit?.text;
+  ks = (await http('GET', '/sales/karigars', { token })).json.data;
+  const tagged = [...(ks?.to_tag ?? []), ...(ks?.open_lots ?? [])].find((l) => l.karigar.id === kar.id);
+  check(`a 4.2 g tag ${tagNo} made from that gold on the server ${at}`, !!tagged && Number(tagged.tagged_g) === 4.2 && tagged.tag_count === 1 && tagged.last_item_id === ring.id, JSON.stringify(tagged));
+  check(`…and the phone says ${tagNo} was made ${at}`, madeText === tagNo, madeText);
+  if (SHOTS) shot(`tags-made-${size}`);
+  // Done tagging this lot, so the next size's karigar is the only one offering Make tag.
+  if (tagged) await http('POST', `/sales/karigar-lots/${tagged.id}/tags-done`, { token, body: {} });
+  tap((await waitId('make-tag-close', 5000)).hit);
+  await sleep(800);
   fits(`Custom orders ${at}`, width);
   if (SHOTS) shot(`custom-orders-${size}`);
   tap((await waitId('custom-orders-back', 5000)).hit);
