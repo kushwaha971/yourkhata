@@ -19,6 +19,8 @@ import { UbText } from './UbText';
 export interface UbListRowProps {
   readonly title: string;
   readonly sub?: string;
+  /** A second caption that wraps (up to two lines): prose that must not be cut, such as a scheme note. */
+  readonly note?: string;
   readonly avatar?: string;
   /** A 40 pt teal-tinted square with an icon, for setting and menu rows. */
   readonly icon?: IconName;
@@ -40,7 +42,7 @@ export interface UbListRowProps {
   readonly a11yActions?: readonly { name: string; label: string; run: () => void }[];
 }
 
-function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountWord, amountWordMuted, amountBadge, trailing, chevron, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
+function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, amountWord, amountWordMuted, amountBadge, trailing, chevron, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
   const actions = a11yActions?.length
     ? {
         accessibilityActions: a11yActions.map((a) => ({ name: a.name, label: a.label })),
@@ -64,6 +66,11 @@ function UbListRowBase({ title, sub, avatar, icon, tone = 'ink', amount, amountW
         {sub ? (
           <UbText variant="caption" tone="muted" numberOfLines={1}>
             {sub}
+          </UbText>
+        ) : null}
+        {note ? (
+          <UbText variant="caption" tone="teal" numberOfLines={2}>
+            {note}
           </UbText>
         ) : null}
       </View>

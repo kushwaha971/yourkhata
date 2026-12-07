@@ -76,6 +76,8 @@ for (const { size, density, hi } of SIZES) {
     await sleep(1500);
   }
   tap((await waitId('tab-more', 10000)).hit);
+  // A tap while Home is still settling can be lost: tap More again until its list is there.
+  if (!(await waitFor((n) => byId('more-schemes', n) || byId('more-language', n), { timeout: 4000 }).catch(() => null))?.hit) tap((await waitId('tab-more', 5000)).hit);
 
   /** Put the keyboard away by tapping a field's own label: inside the sheet, on nothing tappable.
    *  Enter on a phone with the keyboard already down pressed a button behind it (6 Dec, 720 px). */
@@ -110,6 +112,30 @@ for (const { size, density, hi } of SIZES) {
   check(`a free-goods scheme saved on the server: buy 10 get 1 on the biscuits ${at}`, !!made && made.rule === 'free' && Number(made.buy_qty) === 10 && Number(made.free_qty) === 1 && made.item?.id === dosa.id, JSON.stringify(made).slice(0, 200));
   fits(`Schemes ${at}`, width);
   if (SHOTS) shot(`schemes-${size}`);
+  // The scheme on a bill: ten cases on the phone show the free case before saving, and the saved bill carries it.
+  tap((await waitId('schemes-back', 8000)).hit);
+  tap((await waitId('tab-sales', 10000)).hit);
+  tap((await waitFor((n) => byId('sales-new', n) || byId('sales-new-first', n), { timeout: 10000 })).hit);
+  tap((await waitText('Parle-G case', 10000)).hit);
+  for (let i = 0; i < 9; i++) {
+    tap((await waitId('bill-dock-more', 5000)).hit);
+    await sleep(150);
+  }
+  tap((await waitId('bill-dock-add', 5000)).hit);
+  const freeRow = await waitId('new-bill-free', 8000);
+  const freeText = texts(dump()).join(' | ');
+  check(`ten cases show 1 free case from ${code} before saving ${at}`, !!freeRow.hit && freeText.includes(code), freeText.slice(0, 300));
+  fits(`New bill with a scheme ${at}`, width);
+  if (SHOTS) shot(`scheme-bill-${size}`);
+  tap((await waitId('new-bill-save', 5000)).hit);
+  await waitId('bill-total', 20000);
+  const bills = (await http('GET', '/sales/invoices', { token })).json.data ?? [];
+  const bill = (await http('GET', `/sales/invoices/${(bills.invoices ?? bills.rows ?? bills)[0]?.id}`, { token })).json.data;
+  const freeLine = (bill?.lines ?? []).find((l) => l.scheme_free || l.scheme_code === code && Number(l.unit_price ?? l.rate) === 0);
+  check(`the saved bill carries the free case from ${code} ${at}`, !!freeLine && Number(freeLine.qty) === 1, JSON.stringify((bill?.lines ?? []).map((l) => [l.description, l.qty, l.scheme_code ?? l.scheme_free])));
+  tap((await waitId('bill-back', 8000)).hit);
+  tap((await waitId('tab-more', 10000)).hit);
+  tap((await scrollToId('more-schemes')).hit);
   tap((await waitText(`${code} · Parle`, 10000)).hit);
   tap((await waitId('scheme-toggle', 8000)).hit);
   await sleep(2500);

@@ -20,15 +20,17 @@ import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useColours } from '../../../theme';
-import { todayIst } from '../../../utils/dates';
+import { longDay, todayIst } from '../../../utils/dates';
 import { formatInr, rupees } from '../../../utils/money';
 import { useBusinessNav } from '../../business/navigation';
 import { listParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import { newKey, searchItems } from '../api/salesService';
+import { runningSchemes, type SchemeRow } from '../api/schemeService';
 import { createBill } from '../redux/salesSlice';
 import type { DraftLine, SellItem, BillOrder, BillVehicle } from '../types';
 import { itemsTotal, qtyText } from '../view-model/billDisplay';
+import { applySchemes, discountPaise, nearestOffer, type SchemeLineInput, type SchemeRule } from '../view-model/schemes';
 
 type Party = { readonly id: string; readonly name: string } | null;
 
@@ -39,7 +41,7 @@ type Party = { readonly id: string; readonly name: string } | null;
  * then issued: paid now in cash, or on the party's khata.
  */
 export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehicleIn }: Readonly<{ partyId?: string; partyName?: string; order?: BillOrder; siteId?: string; vehicle?: BillVehicle }>): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
   const nav = useBusinessNav();
@@ -58,6 +60,15 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
   const [sheet, setSheet] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Dev's G9: the company schemes running today, previewed on the bill; the server applies them again on save.
+  const keepsSchemes = useAppSelector((s) => s.auth.session?.business?.features?.includes('schemes') ?? false);
+  const [running, setRunning] = useState<readonly SchemeRow[]>([]);
+  useEffect(() => {
+    if (!keepsSchemes) return;
+    const controller = new AbortController();
+    runningSchemes(todayIst(), controller.signal).then(setRunning).catch(() => setRunning([]));
+    return () => controller.abort();
+  }, [keepsSchemes]);
   // One pair of keys per bill: a retry after a lost answer finds the same bill, never a second.
   const keys = useRef({ draft: newKey(), issue: newKey() });
 
@@ -94,7 +105,25 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
     setQ('');
   };
   const inBill = picked ? lines.some((l) => l.item.id === picked.item.id) : false;
-  const total = itemsTotal(lines);
+  const schemeLines: SchemeLineInput[] = lines.map((l) => ({ item_id: l.item.id, qty: String(l.qty), unit_price: l.item.sellingPrice, unit_code: l.item.unitCode }));
+  const preview = useMemo(() => (running.length ? { ...applySchemes(schemeLines, running), offer: nearestOffer(schemeLines, running) } : null), [running, lines]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lineOff = (i: number) => (preview ? discountPaise(schemeLines[i] as SchemeLineInput, preview.discounts[i] ?? null) : 0);
+  const offPaise = lines.reduce((sum, _l, i) => sum + lineOff(i), 0);
+  const total = String((Math.round(Number(itemsTotal(lines)) * 100) - offPaise) / 100);
+  const ruleText = (r: SchemeRule) =>
+    r.rule === 'free'
+      ? t('sales.scheme.ruleFree', { buy: qtyText(r.buy_qty ?? '0'), free: qtyText(r.free_qty ?? '0') })
+      : r.rule === 'per_unit'
+        ? t('sales.scheme.rulePerUnit', { amount: formatInr(r.amount ?? '0') })
+        : t('sales.scheme.rulePercent', { pct: qtyText(r.amount ?? '0'), amount: formatInr(r.min_bill ?? '0') });
+  /** "Scheme PARLE-OCT · Buy 10, get 1 free" under the line a scheme counts or discounts. */
+  const schemeNote = (i: number, itemId: string): string => {
+    if (!preview) return '';
+    const applied = preview.discounts[i];
+    const scheme = (applied && running.find((r) => r.code === applied.scheme)) || running.find((r) => r.rule === 'free' && r.item_id === itemId);
+    return scheme ? t('sales.scheme.onLine', { code: scheme.code, rule: ruleText(scheme) }) : '';
+  };
+  const offerScheme = preview?.offer ? running.find((r) => r.code === preview.offer?.scheme.code) : undefined;
 
   const save = async () => {
     if (!lines.length) return;
@@ -201,7 +230,8 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
                 testID="new-bill-line"
                 title={l.item.name}
                 sub={`${qtyText(l.qty)} × ${formatInr(l.item.sellingPrice)}`}
-                amount={rupees(itemsTotal([l]))}
+                note={schemeNote(i, l.item.id)}
+                amount={rupees(String((Math.round(Number(itemsTotal([l])) * 100) - lineOff(i)) / 100))}
                 first={i === 0}
                 last={i === lines.length - 1}
                 onPress={() => pick(l.item)}
@@ -209,6 +239,28 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
               />
             ))}
           </View>
+        ) : null}
+        {preview?.free.map((f) => (
+          <UbListRow
+            key={`${f.scheme}-${f.item_id}`}
+            testID="new-bill-free"
+            icon="star"
+            title={t('sales.scheme.freeName', { name: lines.find((l) => l.item.id === f.item_id)?.item.name ?? '' })}
+            sub={t('sales.scheme.freeFrom', { qty: qtyText(f.qty), unit: f.unit_code, code: f.scheme })}
+            amount={rupees('0')}
+            first
+            last
+          />
+        ))}
+        {preview?.offer && lines.length ? (
+          <UbText testID="new-bill-offer" variant="caption" tone="muted">
+            {t('sales.scheme.offer', {
+              amount: formatInr(preview.offer.short),
+              name: offerScheme?.item?.name ?? t('sales.scheme.thisBill'),
+              pct: qtyText(preview.offer.scheme.amount ?? '0'),
+              date: offerScheme ? longDay(offerScheme.valid_till, locale.startsWith('hi') ? 'hi' : 'en').split(', ')[1] ?? '' : '',
+            })}
+          </UbText>
         ) : null}
         {lines.length ? (
           <UbText variant="caption" tone="muted" testID="new-bill-note">
@@ -241,7 +293,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
                 />
               ))}
             </View>
-          ) : (
+          ) : !q && found.length ? null : (
             <UbText variant="body" tone="muted" align="center" testID="new-bill-noitems" style={styles.none}>
               {q ? t('app.sales.noItemMatch') : t('app.sales.noItems')}
             </UbText>

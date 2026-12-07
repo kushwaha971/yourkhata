@@ -8,6 +8,7 @@ export interface SchemeRow {
   readonly company: string;
   readonly rule: SchemeRuleKind;
   readonly item: { readonly id: string; readonly name: string; readonly unit: string } | null;
+  readonly item_id: string | null;
   readonly buy_qty?: string | null;
   readonly free_qty?: string | null;
   readonly amount?: string | null;
@@ -40,3 +41,7 @@ export interface NewScheme {
 export const listSchemes = async (q: string, signal?: AbortSignal): Promise<SchemeList> => (await api.get('/sales/schemes', { signal, params: { q } })).data.data;
 export const createScheme = async (body: NewScheme): Promise<SchemeRow> => (await api.post('/sales/schemes', body)).data.data;
 export const setSchemeActive = async (id: string, active: boolean): Promise<SchemeRow> => (await api.patch(`/sales/schemes/${id}`, { active })).data.data;
+
+/** The schemes running on a date, for the new bill's preview (dev's `runningSchemes`). */
+export const runningSchemes = async (on: string, signal?: AbortSignal): Promise<readonly SchemeRow[]> =>
+  (await api.get('/sales/schemes/running', { signal, params: { on } })).data.data;
