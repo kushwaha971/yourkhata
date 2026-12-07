@@ -31,8 +31,11 @@ const me = (await http('GET', '/auth/me', { token })).json.data;
 await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'library' } });
 // Set up as a new library is: 20 seats and a Morning shift at 800.
 const seatsSet = await http('PUT', '/library/seats', { token, body: { count: 20 } });
-const shift = await http('POST', '/library/shifts', { token, key: `sh-${mobile}`, body: { name: 'Morning', monthly_fee: '800', is_full_day: false } });
-check('seed: 20 seats and a Morning shift at ₹800', seatsSet.status === 200 && (shift.status === 201 || shift.status === 200), `${seatsSet.status} ${shift.status} ${JSON.stringify(shift.json?.error ?? '').slice(0, 200)}`);
+// A new library comes with Morning, Evening and Full day at ₹0; set Morning's fee, as an owner does.
+const shifts = (await http('GET', '/library/shifts', { token })).json.data ?? [];
+const morning = shifts.find((x) => x.name === 'Morning') ?? shifts[0];
+const shift = await http('PATCH', `/library/shifts/${morning?.id}`, { token, body: { name: morning?.name, monthly_fee: '800', is_full_day: false } });
+check('seed: 20 seats and a Morning shift at ₹800', seatsSet.status === 200 && shift.status === 200, `${seatsSet.status} ${shift.status} ${JSON.stringify(shift.json?.error ?? '').slice(0, 200)}`);
 
 const signIn = async () => {
   reset();
@@ -127,6 +130,37 @@ for (const { size, density, hi } of SIZES) {
   check(`Home shows the server's collected ${rupeesOf(home.collected)} ${at}`, r.hit?.text === rupeesOf(home.collected), `${home.collected} | ${r.hit?.text}`);
   fits(`Library home ${at}`, width);
   if (SHOTS) shot(`library-home-${size}`);
+
+  // Seats: the student's seat shows them; Fees: the month's collected is the server's; an expense added.
+  tap((await waitId('tab-seats', 8000)).hit);
+  const mySeat = hi ? 4 : 3;
+  tap((await scrollToId(`seat-${mySeat}`)).hit);
+  r = await waitId('seat-open-student', 8000);
+  check(`seat ${mySeat} opens ${who} ${at}`, !!r.hit && texts(dump()).includes(who), texts(dump()).slice(0, 12).join(' | '));
+  fits(`Seats ${at}`, width);
+  if (SHOTS) shot(`library-seats-${size}`);
+  tap((await waitId('seat-open-student', 5000)).hit);
+  tap((await waitId('student-back', 8000)).hit);
+  tap((await waitId('tab-fees', 8000)).hit);
+  const fees = (await http('GET', '/library/fees?fee=over', { token })).json.data;
+  r = await waitId('fees-collected', 10000);
+  check(`Fees shows the server's ${rupeesOf(fees.collected)} collected ${at}`, (r.hit?.text ?? '').includes(rupeesOf(fees.collected)), `${fees.collected} | ${r.hit?.text}`);
+  fits(`Fees ${at}`, width);
+  if (SHOTS) shot(`library-fees-${size}`);
+  tap((await waitId('tab-more', 8000)).hit);
+  tap((await scrollToId('more-expenses')).hit);
+  tap((await waitId('expense-add', 10000)).hit);
+  await typeInto('expense-amount', hi ? '600' : '500');
+  shell('input keyevent 66');
+  await sleep(600);
+  tap((await scrollToId('expense-save')).hit);
+  await sleep(2500);
+  const month = `${new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 7)}-01`;
+  const exps = (await http('GET', `/library/expenses?from=${month}&to=${new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10)}`, { token })).json.data ?? [];
+  check(`an expense of ₹${hi ? 600 : 500} rent saved on the server ${at}`, exps.some((e) => e.head === 'rent' && Number(e.amount) === (hi ? 600 : 500)), JSON.stringify(exps.map((e) => [e.head, e.amount])));
+  fits(`Expenses ${at}`, width);
+  tap((await waitId('screen-library-expenses-back', 5000)).hit);
+  tap((await waitId('tab-home', 5000)).hit);
 
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));

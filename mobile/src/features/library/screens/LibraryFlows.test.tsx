@@ -20,6 +20,17 @@ const server = () =>
     if (call.url?.startsWith('/library/students/st1/payments?preview')) return ok({ months: 1, paid_to: '2027-01-01', credit: '0.00' });
     if (call.url === '/library/students/st1/payments' && call.method === 'POST') return { status: 201, body: { data: { id: 'p9', amount: '800.00', mode: 'cash', paid_on: '2026-12-06', months: 1, from_date: '2026-12-01', to_date: '2027-01-01', status: 'live', reason: '' }, meta: { student: { ...STUDENT, fee: 'paid', due: '0.00', paid_to: '2027-01-01' }, receipt: 'Received 800' } } };
     if (call.url?.startsWith('/library/students/st1/payments')) return ok([]);
+    if (call.url?.startsWith('/library/fees')) return ok({ rows: [STUDENT], counts: COUNTS, collected: '4800.00', to_come: '1600.00', month: '2026-12-01' });
+    if (call.url?.startsWith('/library/messages/text')) return ok({ text: 'Asha ji, your fee of ₹800 is due.', mobile: '9876543210' });
+    if (call.url === '/library/students/st1/move') return ok({ ...STUDENT, seat: 15 });
+    if (call.url?.startsWith('/library/expenses') && call.method === 'GET') return ok([]);
+    if (call.url === '/library/expenses' && call.method === 'POST') return { status: 201, body: { data: { id: 'e1', spent_on: '2026-12-06', head: 'rent', amount: '6000.00', note: '', status: 'live', reason: '' } } };
+    if (call.url?.startsWith('/library/books') && call.method === 'GET') return ok([{ id: 'bk1', title: 'Lucent GK', author: '', copies: 2, note: '', code: '', out: [], left: 2 }]);
+    if (call.url === '/library/books/bk1/give') return ok({});
+    if (call.url === '/library/shifts' && call.method === 'GET') return ok([SHIFT]);
+    if (call.url === '/library/shifts/s1') return ok({});
+    if (call.url === '/library/settings' && call.method === 'GET') return ok({ sign_as: '', name: 'Vidya Library', upi_id: '', due_soon_days: 3, seats: 40, shifts: 1 });
+    if (call.url === '/library/settings' && call.method === 'PATCH') return ok({ sign_as: '', name: 'Vidya Library', upi_id: '', due_soon_days: 5, seats: 40, shifts: 1 });
     if (call.url === '/library/students/st1/hold') return ok({ ...STUDENT, status: 'hold', fee: 'hold' });
     return apiError(404, 'not_found');
   });
@@ -67,5 +78,69 @@ describe('Library', () => {
     await fireEvent.press(await screen.findByTestId('student-hold'));
     await fireEvent.press(await screen.findByTestId('student-status-confirm'));
     await waitFor(() => expect(calls.some((c) => c.url === '/library/students/st1/hold')).toBe(true));
+  });
+});
+
+describe('Library · Seats and Fees', () => {
+  it("shows the seat map and moves a student to a free seat", async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-seats'));
+    await fireEvent.press(await screen.findByTestId('seat-14'));
+    expect(await screen.findByTestId('seat-open-student')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('seat-move'));
+    await fireEvent.press(await screen.findByTestId('move-seat-15'));
+    await fireEvent.press(screen.getByTestId('move-save'));
+    await waitFor(() => expect(calls.find((c) => c.url === '/library/students/st1/move')?.data).toEqual({ seat: 15, shift_id: 's1' }));
+  });
+
+  /** Nothing is sent by the app: Remind shows the server's words and opens WhatsApp one student at a time. */
+  it("Fees shows the month's figures and walks the overdue with the server's words", async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-fees'));
+    expect((await screen.findByTestId('fees-collected')).props.children).toBe('₹4,800 collected');
+    expect(screen.getByTestId('fees-to-come').props.children).toBe('₹1,600 still to come');
+    await fireEvent.press(screen.getByTestId('fees-remind'));
+    expect((await screen.findByTestId('fees-remind-text')).props.children).toBe('Asha ji, your fee of ₹800 is due.');
+  });
+});
+
+describe('Library · More', () => {
+  const more = async (id: string) => {
+    await fireEvent.press(await screen.findByTestId('tab-more'));
+    await fireEvent.press(await screen.findByTestId(`more-${id}`));
+  };
+
+  it('adds the rent as an expense', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await more('expenses');
+    await fireEvent.press(await screen.findByTestId('expense-add'));
+    await fireEvent.changeText(await screen.findByTestId('expense-amount'), '6000');
+    await fireEvent.press(screen.getByTestId('expense-save'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url === '/library/expenses')?.data).toMatchObject({ head: 'rent', amount: '6000' }));
+  });
+
+  it('gives a book to a student', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await more('books');
+    await fireEvent.press(await screen.findByTestId('book-row'));
+    await fireEvent.press(await screen.findByTestId('book-give'));
+    await fireEvent.press(await screen.findByTestId('book-give-st1'));
+    await waitFor(() => expect(calls.find((c) => c.url === '/library/books/bk1/give')?.data).toEqual({ student_id: 'st1' }));
+  });
+
+  /** A shift's fee changes only when it was changed: the others are not rewritten. */
+  it("saves a shift's new fee and the days before Due soon", async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await more('settings');
+    await fireEvent.changeText(await screen.findByTestId('library-fee-s1'), '900');
+    await fireEvent.changeText(screen.getByTestId('library-due-soon'), '5');
+    await fireEvent.press(screen.getByTestId('library-settings-save'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.url === '/library/shifts/s1')?.data).toMatchObject({ monthly_fee: '900' }));
+    expect(calls.find((c) => c.method === 'PATCH' && c.url === '/library/settings')?.data).toMatchObject({ due_soon_days: 5 });
   });
 });

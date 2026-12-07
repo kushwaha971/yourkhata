@@ -1,16 +1,49 @@
+import { View } from 'react-native';
+
+import { UbListRow } from '../../design-system';
+import { useTranslation } from '../../i18n/useTranslation';
 import { MoreScreen } from '../moneybook/screens/MoreScreen';
 import { LibraryTabs } from './components/LibraryTabs';
 import { LibraryNavProvider, useLibraryNav } from './navigation';
+import { AttendanceScreen, BooksScreen, LibraryExpensesScreen, LibraryMessagesScreen, LibrarySettingsScreen, MoneyScreen } from './screens/LibraryMoreScreens';
+import { FeesScreen, SeatsScreen } from './screens/SeatsFeesScreens';
 import { StudentScreen, StudentsScreen } from './screens/StudentsScreen';
 import { LibraryHomeScreen } from './screens/LibraryHomeScreen';
+
+/** Dev's Library menu rows that are not tabs. */
+function LibraryParts(): React.JSX.Element {
+  const { t } = useTranslation();
+  const nav = useLibraryNav();
+  const rows = [
+    { id: 'attendance', title: t('library.nav.attendance'), icon: 'today' as const },
+    { id: 'messages', title: t('library.nav.messages'), icon: 'bell' as const },
+    { id: 'money', title: t('library.nav.money'), icon: 'chart' as const },
+    { id: 'expenses', title: t('library.nav.expenses'), icon: 'cash' as const },
+    { id: 'books', title: t('library.nav.books'), icon: 'book' as const },
+    { id: 'settings', title: t('library.nav.settings'), icon: 'shield' as const },
+  ] as const;
+  return (
+    <View>
+      {rows.map((r, i) => <UbListRow key={r.id} testID={`more-${r.id}`} title={r.title} icon={r.icon} first={i === 0} last={i === rows.length - 1} chevron onPress={() => nav.push({ name: r.id })} />)}
+    </View>
+  );
+}
 
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
   const { tab, stack } = useLibraryNav();
   const top = stack[stack.length - 1];
   if (top?.name === 'student') return <StudentScreen key={top.id} id={top.id} />;
+  if (top?.name === 'attendance') return <AttendanceScreen />;
+  if (top?.name === 'messages') return <LibraryMessagesScreen />;
+  if (top?.name === 'money') return <MoneyScreen />;
+  if (top?.name === 'expenses') return <LibraryExpensesScreen />;
+  if (top?.name === 'books') return <BooksScreen />;
+  if (top?.name === 'settings') return <LibrarySettingsScreen />;
   if (tab === 'students') return <StudentsScreen />;
-  if (tab === 'more') return <MoreScreen footer={<LibraryTabs />} />;
+  if (tab === 'seats') return <SeatsScreen />;
+  if (tab === 'fees') return <FeesScreen />;
+  if (tab === 'more') return <MoreScreen footer={<LibraryTabs />} parts={<LibraryParts />} />;
   return <LibraryHomeScreen />;
 }
 

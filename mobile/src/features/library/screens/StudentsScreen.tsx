@@ -55,7 +55,7 @@ export function StudentsScreen(): React.JSX.Element {
   const body = (() => {
     if (!page && failed) return <UbEmptyState testID="students-error" icon="wifi" tone="give" alert title={t('library.students.error')} description="" action={<UbButton testID="students-retry" fullWidth onPress={reload}>{t('library.common.tryAgain')}</UbButton>} />;
     if (!page) return <UbSkeleton count={5} label={t('library.common.loading')} />;
-    if (!rows.length) return q.trim() || show !== 'all' ? <UbEmptyState testID="students-no-match" icon="search" title={t('library.students.noMatch.title')} description={t('library.students.noMatch.body')} /> : <UbEmptyState testID="students-empty" icon="users" title={t('library.students.empty.title')} description={t('library.students.empty.body')} />;
+    if (!rows.length) return q.trim() || show !== 'all' ? <UbEmptyState testID="students-no-match" icon="search" title={t('library.students.noMatch.title')} description={q.trim() ? t('library.students.noMatch.body', { q: q.trim() }) : ''} /> : <UbEmptyState testID="students-empty" icon="users" title={t('library.students.empty.title')} description={t('library.students.empty.body')} />;
     return <View>{rows.map((s, i) => <StudentListRow key={s.id} s={s} today={today} first={i === 0} last={i === rows.length - 1} onPress={() => nav.push({ name: 'student', id: s.id })} />)}</View>;
   })();
   return (
