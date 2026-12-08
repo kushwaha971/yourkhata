@@ -169,16 +169,23 @@ ready — with the web's calls (`POST /tenants`, then `PATCH /tenants/current`
 to step 4), an unfinished business continued rather than made twice
 (`e2e/setup.mjs`).
 
-Next, in the canvas's order — each built, run on the emulator against its
-artboard, and fixed before the next:
+Built on the phone against `origin/dev` (8 Dec 2026): Home, Sales, bills with
+returns and exchange, estimates, sales orders and challans (new, edit draft, send,
+convert), purchases and purchase orders (new, record, pay, return), items and
+stock, contacts and khata, payments, cashbook, expenses, reports including the
+Schedule H register, settings, team, notifications, Money Book, Library and
+Lending. `e2e/documents.mjs` drives the writing screens end to end.
 
-1. **The Business app**: parties and khata, sales documents, items, stock,
-   purchases, payments, reports. Home is built; Sales, Items and Parties
-   are tabs that say they open on the website until each is built here.
-2. **Settings**, team and access groups, activity log.
-3. **Library** and **Lending** apps.
-4. **Store builds:** app icon, splash, signing, Play internal track and
-   TestFlight; the iOS simulator once Xcode is selected on this Mac.
+Still on the website only, each for a reason:
+
+1. **Print labels** and a printed bill: Android printing needs a native print
+   bridge, which needs its own ADR (ADR-021).
+2. **Imports**: a file wizard; picking a CSV on the phone needs a document
+   picker beyond ADR-065's photo picker.
+3. **Contact tags**, **Item masters** (categories, units) and **Business days**:
+   not built yet, next in line.
+4. **Store builds:** app icon, splash, signing, Play internal track; iOS is
+   left out for now (owner, 8 Dec).
 
 ## Open
 

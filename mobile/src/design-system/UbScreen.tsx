@@ -12,6 +12,7 @@ import { useColours } from '../theme';
 
 import type { IconName } from './UbIcon';
 
+import { UbAvatar } from './UbAvatar';
 import { UbIcon } from './UbIcon';
 import { UbText } from './UbText';
 
@@ -37,6 +38,17 @@ export interface UbRoundIcon {
   readonly onPress: () => void;
   readonly testID?: string;
 }
+export interface UbGreeting {
+  readonly hello: string;
+  readonly person: string;
+  readonly personLabel: string;
+  readonly onPerson: () => void;
+  readonly title: string;
+  readonly titleLabel: string;
+  readonly onTitle: () => void;
+  readonly bell?: { readonly label: string; readonly onPress: () => void; readonly dot: boolean; readonly testID?: string };
+  readonly testID?: string;
+}
 export interface UbScreenProps {
   readonly title?: string;
   readonly titleTestID?: string;
@@ -55,6 +67,13 @@ export interface UbScreenProps {
   readonly endIcons?: readonly UbRoundIcon[];
   /** Round icon buttons above a tab screen's title: `start` on the left, `end` on the right. */
   readonly icons?: { readonly start?: UbRoundIcon; readonly end?: readonly UbRoundIcon[] };
+  /**
+   * A tab's home header in place of `icons` and `title` (owner, 8 Dec): the
+   * person's round avatar (opens their profile), a small greeting with their
+   * name, the open business in bold (tap to switch), and the bell on the right
+   * with a red dot while anything is unread.
+   */
+  readonly greeting?: UbGreeting;
   /** Drawn inside the header, under the title: tiles, search, chips. */
   readonly header?: ReactNode;
   /** Kept for callers; v2 headers have no rule under them, so every header is seamless. */
@@ -75,6 +94,7 @@ function UbScreenBase({
   back,
   action,
   icons,
+  greeting,
   endIcon,
   endIcons,
   header,
@@ -104,7 +124,8 @@ function UbScreenBase({
           { paddingTop: insets.top + 8, backgroundColor: colours.surface },
         ]}
       >
-        {icons ? (
+        {greeting ? <GreetingRow {...greeting} /> : null}
+        {icons && !greeting ? (
           <View style={styles.iconRow}>
             {icons.start ? <RoundButton {...icons.start} /> : <View />}
             <View style={styles.iconEnd}>
@@ -114,7 +135,7 @@ function UbScreenBase({
             </View>
           </View>
         ) : null}
-        {back || title || action ? (
+        {!greeting && (back || title || action) ? (
           <View style={styles.titleRow}>
             {back ? <RoundButton icon={back.close ? 'close' : 'back'} label={back.label} onPress={back.onPress} testID={back.testID} /> : null}
             {title ? (
@@ -123,7 +144,9 @@ function UbScreenBase({
                   testID={titleTestID}
                   variant={form ? 'largeTitle' : back ? 'screenTitle' : 'pageTitle'}
                   accessibilityRole="header"
-                  numberOfLines={centred ? 1 : undefined}
+                  // A centred title that does not fit wraps to a second line rather than losing words
+                  // to "…": "Schedule H register" on a 320 pt phone, a document number (8 Dec).
+                  numberOfLines={centred ? 2 : undefined}
                   align={centred ? 'center' : undefined}
                   style={form && !back ? styles.formTop : undefined}
                 >
@@ -174,6 +197,13 @@ function UbScreenBase({
 
 const styles = StyleSheet.create({
   ends: { flexDirection: 'row', gap: 8 },
+  greet: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+  greetText: { flex: 1, minWidth: 0, gap: 2 },
+  greetTitle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  shrink: { flexShrink: 1 },
+  pressed: { opacity: 0.7 },
+  bell: { borderWidth: 1 },
+  dot: { position: 'absolute', top: 11, right: 12, width: 10, height: 10, borderRadius: 5, borderWidth: 2, backgroundColor: '#E5484D' },
   fill: { flex: 1 },
   header: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
   titleRow: {
@@ -200,6 +230,41 @@ const styles = StyleSheet.create({
 });
 
 export const UbScreen = memo(UbScreenBase);
+
+/** The home header's one row: avatar · greeting over the business · bell. */
+function GreetingRow({ hello, person, personLabel, onPerson, title, titleLabel, onTitle, bell, testID }: Readonly<UbGreeting>) {
+  const colours = useColours();
+  return (
+    <View testID={testID} style={styles.greet}>
+      <Pressable testID="greeting-person" accessibilityRole="button" accessibilityLabel={personLabel} onPress={onPerson} hitSlop={4} style={({ pressed }) => pressed && styles.pressed}>
+        <UbAvatar name={person} size={48} />
+      </Pressable>
+      <Pressable testID="greeting-title" accessibilityRole="button" accessibilityLabel={`${title}, ${titleLabel}`} onPress={onTitle} style={({ pressed }) => [styles.greetText, pressed && styles.pressed]}>
+        <UbText variant="caption" tone="muted" numberOfLines={1}>
+          {hello}
+        </UbText>
+        <View style={styles.greetTitle}>
+          <UbText variant="sectionHead" accessibilityRole="header" numberOfLines={2} style={styles.shrink}>
+            {title}
+          </UbText>
+          <UbIcon name="down" size={18} strokeWidth={2.4} color={colours.ink2} />
+        </View>
+      </Pressable>
+      {bell ? (
+        <Pressable
+          testID={bell.testID}
+          accessibilityRole="button"
+          accessibilityLabel={bell.label}
+          onPress={bell.onPress}
+          style={({ pressed }) => [styles.round, styles.bell, { backgroundColor: colours.surface, borderColor: colours.line }, pressed && { backgroundColor: colours.fill }]}
+        >
+          <UbIcon name="bell" size={22} strokeWidth={2.2} color={colours.ink} />
+          {bell.dot ? <View testID="greeting-bell-dot" style={[styles.dot, { borderColor: colours.surface }]} /> : null}
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
 
 /** A 48 pt round icon button, filled grey on the white header. */
 function RoundButton({ icon, label, onPress, testID }: Readonly<UbRoundIcon>) {

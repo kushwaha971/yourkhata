@@ -26,7 +26,8 @@ import { formatInr, rupees } from '../../../utils/money';
 import { useBusinessNav } from '../../business/navigation';
 import { listParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
-import { newKey, searchItems } from '../api/salesService';
+import { createFlowDraft, FLOW_NS, FLOW_PATH, getFlow, type FlowKind } from '../../flows/api/flowService';
+import { getBill, issueDraftBill, newKey, SALES_PATHS, searchItems, updateDraft } from '../api/salesService';
 import { runningSchemes, type SchemeRow } from '../api/schemeService';
 import { createBill } from '../redux/salesSlice';
 import type { DraftLine, SellItem, BillOrder, BillVehicle } from '../types';
@@ -41,7 +42,15 @@ type Party = { readonly id: string; readonly name: string } | null;
  * dock under a chosen item. Saved the web's way — a draft the SERVER prices,
  * then issued: paid now in cash, or on the party's khata.
  */
-export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehicleIn }: Readonly<{ partyId?: string; partyName?: string; order?: BillOrder; siteId?: string; vehicle?: BillVehicle }>): React.JSX.Element {
+export type DraftKind = Exclude<FlowKind, 'credit_note'>;
+
+/**
+ * The same screen writes an estimate, a sales order or a challan (`docKind`):
+ * the web's editor uses the invoice's lines for all four. Those are saved as a
+ * draft the server prices and open on their own screen; only a bill is issued
+ * and paid here.
+ */
+export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehicleIn, docKind, editId }: Readonly<{ partyId?: string; partyName?: string; order?: BillOrder; siteId?: string; vehicle?: BillVehicle; docKind?: DraftKind; /** A saved draft reopened (dev's /edit): its lines, then saved with its version. */ editId?: string }>): React.JSX.Element {
   const { t, locale } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
@@ -73,6 +82,30 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
   }, [keepsSchemes]);
   // One pair of keys per bill: a retry after a lost answer finds the same bill, never a second.
   const keys = useRef({ draft: newKey(), issue: newKey() });
+  // An edited draft: read once, its version kept for the save. Until it is read nothing can be saved.
+  const [editing, setEditing] = useState<{ version: number | null; number: string; failed?: boolean } | null>(null);
+  const draftPath = editId ? (docKind ? `${FLOW_PATH[docKind]}/${encodeURIComponent(editId)}` : SALES_PATHS.ONE(editId)) : '';
+  useEffect(() => {
+    if (!editId) return;
+    const controller = new AbortController();
+    (docKind ? getFlow(docKind, editId, controller.signal) : getBill(editId, controller.signal))
+      .then((doc) => {
+        setParty(doc.partyId ? { id: doc.partyId, name: doc.partyName } : null);
+        setPaidNow(!doc.partyId);
+        setLines(
+          doc.lines
+            .filter((l) => l.itemId)
+            .map((l) => ({ item: { id: l.itemId, name: l.description, unitCode: l.unitCode, allowDecimal: true, sellingPrice: l.unitPrice, taxCode: '', onHand: null }, qty: Number(l.qty) }))
+        );
+        setEditing({ version: doc.version, number: doc.number });
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setEditing({ version: null, number: '', failed: true });
+        setError(t('app.common.errorBody'));
+      });
+    return () => controller.abort();
+  }, [editId, docKind, t]);
 
   // The shop's items, narrowed as the merchant types (300 ms settle).
   useEffect(() => {
@@ -129,8 +162,44 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
 
   const save = async () => {
     if (!lines.length) return;
+    // An estimate, order or challan is sent to someone: the server will not send one without a customer.
+    if (docKind && !party) return setError(t('app.sales.customerRequired'));
     setSaving(true);
     setError(null);
+    if (editId) {
+      try {
+        if (!editing || editing.failed) return;
+        const saved = await updateDraft(draftPath, { version: editing.version, partyId: party?.id ?? null, lines });
+        setEditing({ ...editing, version: saved.version });
+        if (docKind) {
+          dispatch(snackbarShown({ message: t('app.sales.draftSaved', { amount: rupees(saved.total) }) }));
+          nav.replace({ name: 'flow', kind: docKind, id: editId });
+          return;
+        }
+        const issued = await issueDraftBill(editId, { version: saved.version, total: saved.total, paidNow: !party || paidNow, date: todayIst(), key: keys.current.issue });
+        dispatch(snackbarShown({ message: t('app.sales.saved', { number: issued.number, amount: rupees(issued.grandTotal) }) }));
+        nav.replace({ name: 'bill', id: editId });
+      } catch (thrown) {
+        const p = toApiError(thrown);
+        setError(p.status === 0 ? t('app.sales.offlineSave') : (p.message ?? t('app.common.errorBody')));
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+    if (docKind) {
+      try {
+        const doc = await createFlowDraft(docKind, { partyId: party?.id ?? null, lines: lines.map((l) => ({ itemId: l.item.id, qty: String(l.qty) })), date: todayIst(), draftKey: keys.current.draft });
+        dispatch(snackbarShown({ message: t('app.sales.draftSaved', { amount: rupees(doc.total) }) }));
+        nav.replace({ name: 'flow', kind: docKind, id: doc.id });
+      } catch (thrown) {
+        const p = toApiError(thrown);
+        setError(p.status === 0 ? t('app.sales.offlineSave') : (p.message ?? t('app.common.errorBody')));
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     const result = await dispatch(
       createBill({ partyId: party?.id ?? null, lines, date: todayIst(), paidNow: !party || paidNow, draftKey: keys.current.draft, issueKey: keys.current.issue, order: order ?? null, siteId, vehicle: keepsVehicles ? vehicle : null })
     );
@@ -169,8 +238,8 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
           {error}
         </UbText>
       ) : null}
-      <UbButton testID="new-bill-save" fullWidth busy={saving} disabled={!lines.length} onPress={() => void save()}>
-        {lines.length ? t('app.sales.saveBill', { amount: rupees(total) }) : t('app.sales.addFirst')}
+      <UbButton testID="new-bill-save" fullWidth busy={saving} disabled={!lines.length || (!!editId && (!editing || !!editing.failed))} onPress={() => void save()}>
+        {lines.length ? t(docKind ? 'app.sales.saveDraftAmount' : 'app.sales.saveBill', { amount: rupees(total) }) : t('app.sales.addFirst')}
       </UbButton>
     </View>
   );
@@ -179,7 +248,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
     <UbScreen
       testID="screen-new-bill"
       kind="pushed"
-      title={t('app.sales.newBill')}
+      title={editId ? t('sales.editor.editTitle', { title: editing?.number || t(docKind ? `${FLOW_NS[docKind]}.title` : 'app.sales.bill') }) : t(docKind ? `${FLOW_NS[docKind]}.new` : 'app.sales.newBill')}
       back={{ label: t('app.entry.close'), onPress: nav.pop, close: true, testID: 'new-bill-close' }}
       footer={footer}
     >
@@ -212,7 +281,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
             <UbIcon name="chevron" size={18} color={colours.ink2} />
           </View>
         </Pressable>
-        {party ? (
+        {party && !docKind ? (
           <UbPillTabs<'now' | 'khata'>
             testID="new-bill-pay"
             tabs={[

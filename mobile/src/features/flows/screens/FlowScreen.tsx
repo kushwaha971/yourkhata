@@ -126,20 +126,29 @@ export function FlowScreen({
     variant?: 'outline' | 'text';
   }[] = [];
   if (doc && !done && kind !== 'credit_note') {
-    if (kind === 'estimate') {
-      if (s !== 'accepted')
+    if (kind === 'estimate' && s === 'draft')
+      // The server numbers an estimate when it is sent; only then can it be accepted, rejected or converted.
+      actions.push({
+        key: 'send',
+        label: t('sales.estimate.markSent'),
+        onPress: () => void move('sent'),
+        variant: 'outline',
+      });
+    if (kind === 'estimate' && s !== 'draft') {
+      if (s === 'sent')
         actions.push({
           key: 'accept',
           label: t('sales.estimate.markAccepted'),
           onPress: () => void move('accepted'),
           variant: 'outline',
         });
-      actions.push({
-        key: 'reject',
-        label: t('sales.estimate.markRejected'),
-        onPress: () => setAsk({ move: 'rejected', ns: 'sales.estimate' }),
-        variant: 'text',
-      });
+      if (s === 'sent')
+        actions.push({
+          key: 'reject',
+          label: t('sales.estimate.markRejected'),
+          onPress: () => setAsk({ move: 'rejected', ns: 'sales.estimate' }),
+          variant: 'text',
+        });
     }
     if (kind === 'sales_order') {
       if (s === 'draft')
@@ -171,11 +180,30 @@ export function FlowScreen({
         variant: 'text',
       });
     }
-    actions.unshift({
-      key: 'convert',
-      label: t('sales.estimate.convert.action'),
-      onPress: () => setAsk({ convert: true }),
-    });
+    // A draft is changed on the phone too (dev's "Edit draft"), with its version.
+    if (s === 'draft') {
+      const draftKind = kind;
+      actions.push({
+        key: 'edit',
+        label: t('sales.detail.edit'),
+        onPress: () =>
+          nav.push({ name: 'newBill', docKind: draftKind, editId: doc.id }),
+        variant: 'outline',
+      });
+    }
+    // The server's own rule for each kind (estimate_convert, sales_orders, challans): never offered on a draft.
+    const convertible =
+      kind === 'estimate'
+        ? ['sent', 'accepted', 'expired'].includes(s)
+        : kind === 'sales_order'
+        ? s === 'open'
+        : s === 'issued';
+    if (convertible)
+      actions.unshift({
+        key: 'convert',
+        label: t('sales.estimate.convert.action'),
+        onPress: () => setAsk({ convert: true }),
+      });
   }
 
   const body = (() => {

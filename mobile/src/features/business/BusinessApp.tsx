@@ -65,6 +65,10 @@ import { SalesScreen } from '../sales/screens/SalesScreen';
 import { BusinessTabs } from './components/BusinessTabs';
 import { BusinessNavProvider, useBusinessNav, type BusinessRoute } from './navigation';
 import { HomeScreen } from './screens/HomeScreen';
+import { NewPurchaseScreen } from '../purchases/screens/NewPurchaseScreen';
+import { ScheduleHScreen } from '../reports/screens/ScheduleHScreen';
+import { ExchangeScreen } from '../sales/screens/ExchangeScreen';
+import { NotificationsScreen } from '../notifications/screens/NotificationsScreen';
 import { WebPartScreen } from './screens/WebPartScreen';
 
 /** The web's live menu, on the phone's More: the parts with no tab of their own. */
@@ -179,11 +183,12 @@ function Current(): React.JSX.Element {
   if (top?.name === 'party') return <PartyScreen key={top.id} id={top.id} />;
   if (top?.name === 'partyEntry') return <PartyEntryScreen key={top.id} id={top.id} />;
   if (top?.name === 'bill') return <BillScreen key={top.id} id={top.id} />;
-  if (top?.name === 'newBill') return <NewBillScreen key={top.order?.id ?? top.partyId ?? 'walk-in'} partyId={top.partyId} partyName={top.partyName} order={top.order} siteId={top.siteId} vehicle={top.vehicle} />;
+  if (top?.name === 'newBill') return <NewBillScreen key={`${top.docKind ?? 'bill'}-${top.editId ?? top.order?.id ?? top.partyId ?? 'walk-in'}`} docKind={top.docKind} editId={top.editId} partyId={top.partyId} partyName={top.partyName} order={top.order} siteId={top.siteId} vehicle={top.vehicle} />;
   if (top?.name === 'billPay') return <BillPayScreen key={top.id} id={top.id} />;
   if (top?.name === 'partyForm') return <PartyFormScreen key={top.id ?? 'new'} id={top.id} isSupplier={top.isSupplier} />;
   if (top?.name === 'flows') return <FlowListScreen key={top.kind} kind={top.kind} />;
   if (top?.name === 'flow') return <FlowScreen key={top.id} kind={top.kind} id={top.id} />;
+  if (top?.name === 'newPurchase') return <NewPurchaseScreen key={top.kind} kind={top.kind} />;
   if (top?.name === 'purchases') return <PurchasesScreen key={top.kind} kind={top.kind} />;
   if (top?.name === 'purchase') return <PurchaseScreen key={top.id} kind={top.kind} id={top.id} returnGoods={top.returnGoods} />;
   if (top?.name === 'stockSummary') return <StockSummaryScreen />;
@@ -220,6 +225,9 @@ function Current(): React.JSX.Element {
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'register') return <RegisterScreen key={top.book} book={top.book} />;
   if (top?.name === 'gst') return <GstScreen />;
+  if (top?.name === 'notifications') return <NotificationsScreen />;
+  if (top?.name === 'exchange') return <ExchangeScreen key={top.id} id={top.id} />;
+  if (top?.name === 'scheduleH') return <ScheduleHScreen />;
   if (top?.name === 'profit') return <ProfitScreen />;
   if (top?.name === 'dayBook') return <DayBookScreen />;
   if (top?.name === 'aging') return <AgingScreen key={top.kind ?? 'receivable'} kind={top.kind} />;

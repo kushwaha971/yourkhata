@@ -114,7 +114,7 @@ for (const size of SIZES) {
   tap(byId('tab-home', dump()));
   await waitId('screen-business-home', 8000);
 
-  tap(byId('home-switch', dump()));
+  tap(byId('greeting-title', dump()));
   r = await waitId('screen-hub', 8000);
   check(`Switch opens Your businesses ${at}`, !!r.hit);
   tap(byText('Sharma Kirana Store', dump()));

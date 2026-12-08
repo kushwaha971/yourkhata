@@ -155,4 +155,120 @@ describe('Business · Sales', () => {
     expect(await screen.findByTestId('sales-error')).toBeTruthy();
     expect(screen.getByTestId('sales-retry')).toBeTruthy();
   });
+
+  describe('Return items (credit note)', () => {
+    const NOTE = { id: 'cn1', kind: 'credit_note', number: 'CN/26-27/0001', status: 'issued', grand_total: '395.00', version: 1, lines: [] };
+    const openBill = async () => {
+      await openSales();
+      await fireEvent.press(await screen.findByText('Mehta Builders'));
+      await fireEvent.press(await screen.findByTestId('bill-return'));
+      await fireEvent.changeText(await screen.findByTestId('credit-qty-l1'), '1');
+    };
+
+    /** The web's credit note had no way in on the phone: a return started and ended on the website. */
+    it('keeps the credit on the khata in one request, against the bill line, with the reason and restock', async () => {
+      server((call) => (call.url?.startsWith('/sales/credit-notes') ? { status: 201, body: { data: NOTE } } : null));
+      await openBill();
+      await fireEvent.press(screen.getByTestId('credit-issue'));
+      await waitFor(() => expect(calls.some((c) => c.url === '/sales/credit-notes?issue=true')).toBe(true));
+      const post = calls.find((c) => c.url === '/sales/credit-notes?issue=true');
+      expect(post?.data).toMatchObject({ against_id: '1', reason: 'sales_return', restock: true, settlement: 'hold_advance', lines: [{ against_line_id: 'l1', qty: '1' }] });
+      expect(post?.headers['Idempotency-Key']).toBeTruthy();
+    });
+
+    it('refuses more than the line has left to bring back, before any request', async () => {
+      server();
+      await openBill();
+      await fireEvent.changeText(screen.getByTestId('credit-qty-l1'), '3');
+      expect(await screen.findByText('Up to 2')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('credit-issue'));
+      expect(calls.some((c) => c.url?.startsWith('/sales/credit-notes'))).toBe(false);
+    });
+
+    /** A refund of money the bill never received would be a gift: the bill's own due absorbs it first. */
+    it('hands back only what the bill’s due does not absorb, priced by the server', async () => {
+      server((call) => {
+        if (call.url === '/sales/credit-notes' && call.method === 'POST') return { status: 201, body: { data: { ...NOTE, status: 'draft' } } };
+        if (call.url === '/sales/credit-notes/cn1' && call.method === 'PATCH') return ok({ ...NOTE, status: 'draft', version: 2 });
+        if (call.url === '/sales/credit-notes/cn1/issue') return ok(NOTE);
+        return null;
+      });
+      await openBill();
+      await fireEvent.press(screen.getByText('Refund now'));
+      await fireEvent.press(screen.getByTestId('credit-issue'));
+      await waitFor(() => expect(calls.some((c) => c.url === '/sales/credit-notes/cn1/issue')).toBe(true));
+      // ₹395 back against ₹790 still due: nothing is refunded, the credit is held.
+      expect(calls.find((c) => c.method === 'PATCH')?.data).toMatchObject({ settlement: 'hold_advance', version: 1 });
+      expect(calls.find((c) => c.url === '/sales/credit-notes/cn1/issue')?.data).toEqual({ version: 2 });
+    });
+
+    it('refunds a quick sale’s return in full, the server’s total', async () => {
+      server((call) => {
+        if (call.url === '/sales/invoices/1') return ok({ ...BILL, party: null, status: 'paid', amount_paid: '790.00', amount_due: '0.00' });
+        if (call.url === '/sales/credit-notes' && call.method === 'POST') return { status: 201, body: { data: { ...NOTE, status: 'draft' } } };
+        if (call.url === '/sales/credit-notes/cn1/issue') return ok(NOTE);
+        return null;
+      });
+      await openBill();
+      expect(screen.queryByTestId('credit-settlement')).toBeNull();
+      await fireEvent.press(screen.getByTestId('credit-issue'));
+      await waitFor(() => expect(calls.some((c) => c.url === '/sales/credit-notes/cn1/issue')).toBe(true));
+      expect(calls.find((c) => c.url === '/sales/credit-notes/cn1/issue')?.data).toMatchObject({ version: 1, refund: { mode_breakup: [{ mode: 'cash', amount: '395.00' }] } });
+    });
+  });
+
+  /** A converted estimate lands as a DRAFT bill, and the phone could neither change nor issue it. */
+  it('edits a draft bill keeping the quoted rate, saves it with its version, then issues it on khata', async () => {
+    const DRAFT = { ...BILL, status: 'draft', number: null, version: 4, lines: [{ ...BILL.lines[0], item_id: 'i1', unit_price: '380.00' }] };
+    server((call) => {
+      if (call.url === '/sales/invoices/1' && call.method === 'GET') return ok(DRAFT);
+      if (call.url === '/sales/invoices/1' && call.method === 'PATCH') return ok({ ...DRAFT, version: 5, grand_total: '1140.00' });
+      if (call.url === '/sales/invoices/1/issue') return ok({ ...BILL, number: 'INV/26-27/0011', grand_total: '1140.00' });
+      return null;
+    });
+    await openSales();
+    await fireEvent.press(await screen.findByText('Mehta Builders'));
+    await fireEvent.press(await screen.findByTestId('bill-edit'));
+    expect(await screen.findByText('Ambuja Cement 50 kg')).toBeTruthy();
+    await fireEvent.press(screen.getAllByTestId('new-bill-line')[0]);
+    await fireEvent.press(screen.getByTestId('bill-dock-more'));
+    await fireEvent.press(screen.getByTestId('bill-dock-add'));
+    await fireEvent.press(screen.getByTestId('new-bill-save'));
+    await waitFor(() => expect(calls.some((c) => c.url === '/sales/invoices/1/issue')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH')?.data).toEqual({ version: 4, party_id: 'p1', lines: [{ item_id: 'i1', qty: '3', unit_price: '380.00' }] });
+    const issue = calls.find((c) => c.url === '/sales/invoices/1/issue');
+    expect(issue?.data).toEqual({ version: 5 });
+    expect(issue?.headers['Idempotency-Key']).toBeTruthy();
+    expect(calls.some((c) => c.url === '/sales/invoices' && c.method === 'POST')).toBe(false);
+  });
+
+  /** Dev's Exchange (G6): a clothes shop swapped sizes on the website only. */
+  it('exchanges one back for one out at the server’s figures, keyed once', async () => {
+    server((call) => {
+      if (call.url === '/auth/me') return ok({ ...ME, active_tenant: { features: ['variants'], words: {} } });
+      if (call.url === '/sales/exchanges/preview') return ok({ goes_out: '395.00', comes_back: '395.00', to_pay: '0.00', credit_left: '0.00' });
+      if (call.url === '/sales/exchanges') return { status: 201, body: { data: { credit_note: { id: 'cn1', number: 'CN/26-27/0001' }, invoice: { id: 'd9', number: 'INV/26-27/0009' } } } };
+      return null;
+    });
+    await openSales();
+    await fireEvent.press(await screen.findByText('Mehta Builders'));
+    await fireEvent.press(await screen.findByTestId('bill-exchange'));
+    await fireEvent.press(await screen.findByTestId('exchange-back-more'));
+    await fireEvent.press((await screen.findAllByTestId('exchange-item'))[0]);
+    await fireEvent.press(screen.getByTestId('exchange-dock-add'));
+    expect(await screen.findByText('Nothing to pay')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('exchange-done'));
+    await waitFor(() => expect(calls.some((c) => c.url === '/sales/exchanges')).toBe(true));
+    const made = calls.find((c) => c.url === '/sales/exchanges');
+    expect(made?.data).toEqual({ against_id: '1', returns: [{ against_line_id: 'l1', qty: '1' }], lines: [{ item_id: 'i1', qty: '1' }] });
+    expect(made?.headers['Idempotency-Key']).toBeTruthy();
+  });
+
+  it('does not offer Exchange to a shop that sells no sizes', async () => {
+    server();
+    await openSales();
+    await fireEvent.press(await screen.findByText('Mehta Builders'));
+    expect(await screen.findByTestId('bill-return')).toBeTruthy();
+    expect(screen.queryByTestId('bill-exchange')).toBeNull();
+  });
 });

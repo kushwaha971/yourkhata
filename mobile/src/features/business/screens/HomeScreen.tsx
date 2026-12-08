@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -16,14 +16,15 @@ import {
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { BRAND } from '../../../theme';
-import { longDay, timeOfDay, todayIst } from '../../../utils/dates';
+import { timeOfDay } from '../../../utils/dates';
 import { rupees } from '../../../utils/money';
 import { markReady } from '../../../utils/perf';
 import { selectAuth } from '../../auth/redux/authSlice';
 import { placeChanged } from '../../businesses/redux/businessesSlice';
 import { BusinessTabs } from '../components/BusinessTabs';
+import { unreadCount } from '../../notifications/api/notificationService';
 import { useBusinessNav } from '../navigation';
-import { partyQueryChanged } from '../../parties/redux/partiesSlice';
+import { usePathOpener } from '../usePathOpener';
 import { fetchHome, selectBusiness } from '../redux/businessSlice';
 import { doneCount, needsRows, setupRows, type HomeRow } from '../view-model/homeDisplay';
 
@@ -38,15 +39,24 @@ import { doneCount, needsRows, setupRows, type HomeRow } from '../view-model/hom
  * it) is left out here too, never drawn as ₹0.
  */
 export function HomeScreen(): React.JSX.Element {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const nav = useBusinessNav();
   const { session } = useAppSelector(selectAuth);
   const { home, homeStatus, homeError } = useAppSelector(selectBusiness);
-  const today = useMemo(() => todayIst(), []);
   const name = session?.tenants.find((x) => x.id === session.activeTenantId)?.name ?? t('app.name.shop');
 
   const load = useCallback((refresh = false) => dispatch(fetchHome({ refresh })), [dispatch]);
+  // Good morning / afternoon / evening by the shop's clock (IST).
+  const hour = new Date(Date.now() + 5.5 * 3600e3).getUTCHours();
+  const hello = t(hour < 12 ? 'app.home.greeting.morning' : hour < 17 ? 'app.home.greeting.afternoon' : 'app.home.greeting.evening');
+  // The bell's dot is the server's unread count, read again whenever Home is drawn afresh.
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    unreadCount(c.signal).then(setUnread).catch(() => undefined);
+    return () => c.abort();
+  }, [home]);
   useEffect(() => {
     const request = load();
     return () => request.abort();
@@ -57,22 +67,7 @@ export function HomeScreen(): React.JSX.Element {
 
   // Every Home row and shortcut opens the phone's own screen; only a path the
   // phone has no screen for falls back to the website page.
-  const go = useCallback(
-    (path: string, part: string) => {
-      const [base, search = ''] = path.split('?');
-      if (base === '/sales/invoices/new') return nav.push({ name: 'newBill' });
-      if (base === '/sales/orders') return nav.push({ name: 'flows', kind: 'sales_order' });
-      if (base === '/stock/low') return nav.push({ name: 'lowStock' });
-      if (base === '/items') return nav.setTab('items');
-      if (base === '/parties') {
-        // Remind / Collect now: the customers who owe, the khata a tap away.
-        dispatch(partyQueryChanged({ type: 'customer', balance: search.includes('balance=due') ? 'owes_me' : 'all' }));
-        return nav.setTab('parties');
-      }
-      return nav.push({ name: 'web', path, part });
-    },
-    [dispatch, nav],
-  );
+  const go = usePathOpener();
   const open = (row: HomeRow) => go(row.path, row.title);
 
   // Components v2 (item 9): one balance card — To collect large, Sales today beside it.
@@ -171,10 +166,18 @@ export function HomeScreen(): React.JSX.Element {
   return (
     <UbScreen
       testID="screen-business-home"
-      title={name}
-      sub={longDay(today, locale.startsWith('hi') ? 'hi' : 'en')}
-      // Components v2 (item 1): Your businesses is the round grid button above the title.
-      icons={{ start: { icon: 'apps', label: t('app.hub.title'), onPress: () => dispatch(placeChanged({ screen: 'hub' })), testID: 'home-switch' } }}
+      // Owner, 8 Dec: the greeting header — who is signed in, the business in bold, the bell.
+      greeting={{
+        testID: 'home-greeting',
+        hello: session?.name ? t('app.home.greeting.named', { greeting: hello, name: session.name.split(' ')[0] ?? session.name }) : hello,
+        person: session?.name || name,
+        personLabel: t('app.home.openProfile'),
+        onPerson: () => nav.push({ name: 'myProfile' }),
+        title: name,
+        titleLabel: t('app.home.switchBusiness'),
+        onTitle: () => dispatch(placeChanged({ screen: 'hub' })),
+        bell: { label: unread > 0 ? `${t('notifications.bell.label')}, ${unread}` : t('notifications.bell.label'), onPress: () => nav.push({ name: 'notifications' }), dot: unread > 0, testID: 'home-bell' },
+      }}
       header={
         figures.main || figures.side ? (
           <UbBalanceCard

@@ -23,6 +23,16 @@ const server = (dash: () => ReturnType<typeof ok> | ReturnType<typeof apiError> 
     if (call.url === '/auth/me') return ok(ME);
     if (call.url === '/reports/dashboard') return dash();
     if (call.url === '/memberships/apps') return ok([]);
+    if (call.url === '/notifications/unread-count') return ok({ count: 2, by_category: {} });
+    if (call.url === '/notifications' && call.method === 'GET')
+      return ok(
+        [
+          { id: 'n1', type: 'low_stock', category: 'stock', severity: 'warning', title: '6 items are low on stock', body: 'Reorder before they run out.', count: 6, route: '/stock/low', params: {}, is_read: false, created_at: new Date(Date.now() - 5 * 60000).toISOString() },
+          { id: 'n2', type: 'data_export_ready', category: 'system', severity: 'info', title: 'Your data download is ready', body: '', count: 1, route: '/settings/data', params: {}, is_read: true, created_at: '2026-12-01T09:00:00Z' },
+        ],
+        { next_cursor: null, has_more: false, unread_count: 1 }
+      );
+    if (call.url?.startsWith('/notifications/')) return ok({});
     if (call.url === '/auth/switch-tenant') return ok({ ...ME, active_tenant_id: 't2', access_token: 'a2', refresh_token: 'r2' });
     return apiError(404, 'not_found');
   });
@@ -80,10 +90,39 @@ describe('Business · Home', () => {
     server();
     await renderApp({ signedIn: true });
     await screen.findByText('₹18,420');
-    await fireEvent.press(screen.getByTestId('home-switch'));
+    await fireEvent.press(screen.getByTestId('greeting-title'));
     await fireEvent.press(await screen.findByText('Gupta Store'));
     await screen.findByTestId('screen-business-home');
     expect(await screen.findByText('Gupta Store')).toBeTruthy();
     expect(calls.filter((c) => c.url === '/reports/dashboard').length).toBe(2);
+  });
+
+  /** Owner, 8 Dec: the greeting header — the person, the business in bold, and the bell with its unread dot. */
+  it('greets the person, shows the business in bold, and the bell’s dot from the server’s unread count', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await screen.findByTestId('screen-business-home');
+    expect(screen.getByText('Sharma Kirana')).toBeTruthy();
+    expect(screen.getByText(/^Good (morning|afternoon|evening)/)).toBeTruthy();
+    expect(await screen.findByTestId('greeting-bell-dot')).toBeTruthy();
+    expect(screen.queryByTestId('home-switch')).toBeNull();
+  });
+
+  it('opens Notifications from the bell; a tap marks it read and opens its screen', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('home-bell'));
+    expect(await screen.findByText('6 items are low on stock')).toBeTruthy();
+    expect(screen.getByText('5 min ago')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('notification-row-unread'));
+    expect(calls.some((c) => c.url === '/notifications/n1/read' && c.method === 'POST')).toBe(true);
+    expect(await screen.findByTestId('screen-low-stock')).toBeTruthy();
+  });
+
+  it('opens your profile from the avatar', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('greeting-person'));
+    expect(await screen.findByTestId('screen-my-profile')).toBeTruthy();
   });
 });

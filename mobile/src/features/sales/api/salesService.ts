@@ -66,14 +66,17 @@ export const toBill = (w: Wire): Bill => ({
   roundOff: money(w.round_off),
   amountPaid: money(w.amount_paid),
   hasGstin: !!strOrNull(((w.supplier ?? {}) as Wire).gstin),
+  version: typeof w.version === 'number' ? w.version : null,
   lines: ((w.lines ?? []) as Wire[]).map(
     (l): BillLine => ({
       id: str(l.id),
+      itemId: str(l.item_id),
       description: str(l.description),
       qty: str(l.qty),
       unitCode: str(l.unit_code),
       unitPrice: money(l.unit_price),
       lineTotal: money(l.line_total),
+      returnedQty: str(l.returned_qty) || '0',
     })
   ),
 });
@@ -159,4 +162,35 @@ export const receiveOnBill = async (input: { bill: Bill; amount: string; date: s
 export const shareLink = async (id: string): Promise<string> => {
   const { data } = await api.post(SALES_PATHS.SHARE(id), { channel: 'whatsapp' });
   return str((data.data as Wire).url);
+};
+
+/**
+ * A draft changed (dev's `updateInvoice` / `updateEstimate`): PATCH with the
+ * version it was read at. A line carried over from the draft keeps its own
+ * rate (an estimate's quoted price), sent as `unit_price`.
+ */
+export const updateDraft = async (
+  path: string,
+  input: { version: number | null; partyId: string | null; lines: readonly DraftLine[] }
+): Promise<{ version: number | null; total: string }> => {
+  const { data } = await api.patch(path, {
+    ...(input.version !== null ? { version: input.version } : {}),
+    party_id: input.partyId,
+    lines: input.lines.map((l) => ({ item_id: l.item.id, qty: String(l.qty), unit_price: l.item.sellingPrice })),
+  });
+  const w = data.data as Wire;
+  return { version: typeof w.version === 'number' ? w.version : null, total: money(w.grand_total) };
+};
+
+/** A draft bill issued: paid now for the server's own total, or on the party's khata. */
+export const issueDraftBill = async (id: string, input: { version: number | null; total: string; paidNow: boolean; date: string; key: string }): Promise<Bill> => {
+  const { data } = await api.post(
+    SALES_PATHS.ISSUE(id),
+    {
+      ...(input.version !== null ? { version: input.version } : {}),
+      ...(input.paidNow ? { payment: { payment_date: input.date, mode_breakup: [{ mode: 'cash', amount: input.total }] } } : {}),
+    },
+    { headers: { 'Idempotency-Key': input.key } }
+  );
+  return toBill(data.data as Wire);
 };

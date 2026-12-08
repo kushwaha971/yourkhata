@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { UbBadge, UbButton, UbChips, UbEmptyState, UbListRow, UbScreen, UbSearchInput, UbSkeleton, UbTiles } from '../../../design-system';
+import { UbBadge, UbButton, UbChips, UbEmptyState, UbFab, UbListRow, UbScreen, UbSearchInput, UbSkeleton, UbTiles } from '../../../design-system';
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { BRAND } from '../../../theme';
@@ -129,7 +129,14 @@ export function FlowListScreen({ kind }: Readonly<{ kind: FlowKind }>): React.JS
   })();
 
   return (
-    <UbScreen testID={`screen-flow-${kind}`} kind="pushed" title={t(NAV[kind])} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'flow-back' }}>
+    <UbScreen
+      testID={`screen-flow-${kind}`}
+      kind="pushed"
+      title={t(NAV[kind])}
+      back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'flow-back' }}
+      // A credit note starts from the bill it returns (Return goods on the bill), as on the web.
+      overlay={kind !== 'credit_note' ? <UbFab testID="flow-new" label={t(`${ns}.new`)} onPress={() => nav.push({ name: 'newBill', docKind: kind })} /> : null}
+    >
       <ScrollView
         overScrollMode="never"
         contentContainerStyle={styles.list}
@@ -151,5 +158,5 @@ export function FlowListScreen({ kind }: Readonly<{ kind: FlowKind }>): React.JS
 }
 
 const styles = StyleSheet.create({
-  list: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 12, flexGrow: 1 },
+  list: { padding: 16, paddingTop: 4, paddingBottom: 96, gap: 12, flexGrow: 1 },
 });

@@ -23,7 +23,8 @@ function UbActionSheetBase({
   title,
   closeLabel,
   children,
-}: Readonly<{ open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode }>) {
+  footer,
+}: Readonly<{ open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode; footer?: ReactNode }>) {
   const colours = useColours();
   const insets = useSafeAreaInsets();
   return (
@@ -35,9 +36,11 @@ function UbActionSheetBase({
           <UbText variant="sheetTitle" accessibilityRole="header" style={styles.title}>
             {title}
           </UbText>
-          <ScrollView style={styles.rows} contentContainerStyle={styles.rowsInner} keyboardShouldPersistTaps="handled" overScrollMode="never">
+          <ScrollView style={styles.rows} contentContainerStyle={styles.rowsInner} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" overScrollMode="never">
             {children}
           </ScrollView>
+          {/* A form's action stays in reach over the keyboard rather than scrolling away under it. */}
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>
         {/* A Modal draws over the app's own snackbar: a refusal said while a sheet is open
             was invisible (a scheme's 400, 6 Dec). The same snackbar is drawn inside it too. */}
@@ -80,6 +83,7 @@ export const UbSheetOption = memo(function UbSheetOptionBase({
 const styles = StyleSheet.create({
   rows: { flexGrow: 0 },
   rowsInner: { gap: space[2] },
+  footer: { paddingTop: space[3], gap: space[2] },
   fill: { flex: 1 },
   sheet: { maxHeight: '88%', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 10, paddingHorizontal: space[4], gap: 8 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3 },

@@ -109,7 +109,7 @@ for (const size of SIZES) {
   check(`…and opens that shop's Business Home, under its name ${at}`, !!r.hit && !!byText(other.name, r.nodes), texts(r.nodes).join(' | '));
   if (SHOTS) shot(`hub-opened-${size}`);
 
-  tap(byId('home-switch', dump()));
+  tap(byId('greeting-title', dump()));
   r = await waitId('screen-hub', 10000);
   check(`Home's Switch returns to the hub ${at}`, !!r.hit);
   r = await waitText('Current', 5000);

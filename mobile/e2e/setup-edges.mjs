@@ -150,7 +150,7 @@ check('S4 …still one business on the server', mine.length === 1, mine.map((x) 
 // S5: the longest name the server allows.
 tap(byId('setup-open', dump()));
 await waitId('screen-business-home', 15000);
-tap((await waitId('home-switch', 8000)).hit);
+tap((await waitId('greeting-title', 8000)).hit);
 tap((await waitId('hub-start', 8000)).hit);
 await waitId('screen-setup-kind', 8000);
 const long = 'Shri%sGanesh%sKirana%sand%sGeneral%sStore%s'.repeat(4).slice(0, 190);

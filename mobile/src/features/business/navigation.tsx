@@ -18,7 +18,11 @@ export type BusinessRoute =
   /** One bill (v2 screen 23). */
   | { readonly name: 'bill'; readonly id: string }
   /** A new bill (v2 screen 24), for a party when opened from one. */
-  | { readonly name: 'newBill'; readonly partyId?: string; readonly partyName?: string; readonly order?: BillOrder; readonly siteId?: string; readonly vehicle?: BillVehicle }
+  | { readonly name: 'newBill'; readonly editId?: string; readonly docKind?: import('../sales/screens/NewBillScreen').DraftKind; readonly partyId?: string; readonly partyName?: string; readonly order?: BillOrder; readonly siteId?: string; readonly vehicle?: BillVehicle }
+  /** Notifications, the bell's inbox (web /notifications). */
+  | { readonly name: 'notifications' }
+  /** Exchange against a bill (web /sales/exchange?against=), for a shop that sells sizes. */
+  | { readonly name: 'exchange'; readonly id: string }
   /** Got money against one bill. */
   | { readonly name: 'billPay'; readonly id: string }
   /** Add party, or Edit party when it has an id. */
@@ -70,6 +74,8 @@ export type BusinessRoute =
   | { readonly name: 'profit' }
   /** GST summary (web /reports/gst-summary). */
   | { readonly name: 'gst' }
+  /** Schedule H register (web /reports/schedule-h), for a shop that keeps batches. */
+  | { readonly name: 'scheduleH' }
   /** Sales / Purchase register (web /reports/*-register). */
   | { readonly name: 'register'; readonly book: 'sales' | 'purchase' }
   /** Old dues (web /reports/aging): Money to collect / Money to pay. */
@@ -88,6 +94,8 @@ export type BusinessRoute =
   | { readonly name: 'priceLists' }
   | { readonly name: 'priceList'; readonly id: string }
   /** Purchase bills, orders, debit notes (web /purchases/*). */
+  /** A new purchase bill or order (web /purchases/bills/new, /purchases/orders/new). */
+  | { readonly name: 'newPurchase'; readonly kind: import('../purchases/screens/NewPurchaseScreen').BuyKind }
   | { readonly name: 'purchases'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind }
   | { readonly name: 'purchase'; readonly kind: import('../purchases/api/purchaseService').PurchaseKind; readonly id: string; /** Dev's `?return=1`: open on Return goods (from Expiry). */ readonly returnGoods?: boolean }
   /** Estimates, credit notes, sales orders, challans (web SalesFlowListPageContent). */

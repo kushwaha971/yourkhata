@@ -35,11 +35,15 @@ export interface BillPage {
 
 export interface BillLine {
   readonly id: string;
+  /** The item it sells (`item_id`): a draft reopened for editing picks it up again. */
+  readonly itemId: string;
   readonly description: string;
   readonly qty: string;
   readonly unitCode: string;
   readonly unitPrice: string;
   readonly lineTotal: string;
+  /** What credit notes already brought back (`returned_qty`): a return is capped at qty − this. */
+  readonly returnedQty: string;
 }
 
 export interface Bill extends BillRow {
@@ -49,6 +53,8 @@ export interface Bill extends BillRow {
   readonly roundOff: string;
   readonly amountPaid: string;
   readonly hasGstin: boolean;
+  /** The draft's version: an edit sends it, so a change made elsewhere is refused rather than overwritten. */
+  readonly version: number | null;
   readonly lines: BillLine[];
 }
 

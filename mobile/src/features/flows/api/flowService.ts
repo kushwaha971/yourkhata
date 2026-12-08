@@ -90,3 +90,88 @@ export const convertFlow = async (kind: FlowKind, id: string): Promise<{ id: str
   const w = data.data as Wire;
   return { id: String(w.id), number: String(w.number ?? '') };
 };
+
+/**
+ * A new estimate, sales order or challan, written the web's way (`createEstimate`):
+ * the invoice's draft body on the kind's own route. The SERVER prices it; the
+ * draft key is minted once per document so a retry after a lost answer finds
+ * the same draft, never a second.
+ */
+export const createFlowDraft = async (
+  kind: Exclude<FlowKind, 'credit_note'>,
+  input: { partyId: string | null; lines: readonly { itemId: string; qty: string }[]; date: string; draftKey: string }
+): Promise<{ id: string; number: string; total: string }> => {
+  const { data } = await api.post(FLOW_PATH[kind], {
+    client_draft_key: input.draftKey,
+    party_id: input.partyId,
+    document_date: input.date,
+    lines: input.lines.map((l) => ({ item_id: l.itemId, qty: l.qty })),
+  });
+  const w = (data.data ?? {}) as Wire;
+  return { id: String(w.id), number: String(w.number ?? w.document_number ?? ''), total: String(w.grand_total ?? '0') };
+};
+
+export const CREDIT_NOTE_REASONS = ['sales_return', 'post_sale_discount', 'rate_correction', 'qty_correction', 'deficiency', 'other'] as const;
+export type CreditNoteReason = (typeof CREDIT_NOTE_REASONS)[number];
+
+export interface CreditNoteInput {
+  readonly billId: string;
+  readonly date: string;
+  readonly reason: CreditNoteReason;
+  readonly reasonNote: string;
+  readonly restock: boolean;
+  readonly lines: readonly { againstLineId: string; qty: string }[];
+}
+
+const creditBody = (input: CreditNoteInput, settlement: 'hold_advance' | 'refund') => ({
+  against_id: input.billId,
+  document_date: input.date,
+  reason: input.reason,
+  reason_note: input.reasonNote.trim(),
+  restock: input.restock,
+  settlement,
+  lines: input.lines.map((l) => ({ against_line_id: l.againstLineId, qty: l.qty })),
+});
+
+/** Kept on the credit: written and issued in one request (`?issue=true`), as the web does. */
+export const issueCreditHeld = async (input: CreditNoteInput, key: string): Promise<{ id: string; total: string }> => {
+  const { data } = await api.post(`${FLOW_PATH.credit_note}?issue=true`, creditBody(input, 'hold_advance'), { headers: { 'Idempotency-Key': key } });
+  const w = (data.data ?? {}) as Wire;
+  return { id: String(w.id), total: String(w.grand_total ?? '0') };
+};
+
+/**
+ * Money handed back: the web prices the refund with its own tax engine; the
+ * phone has none, so the SERVER prices a draft first and the refund is what
+ * the bill's own due does not absorb (a refund of money never received would
+ * be a gift). `draft` is reused on a retry so a lost answer never makes two.
+ */
+export const draftCreditNote = async (input: CreditNoteInput): Promise<{ id: string; version: number | null; total: string }> => {
+  const { data } = await api.post(FLOW_PATH.credit_note, creditBody(input, 'refund'));
+  const w = (data.data ?? {}) as Wire;
+  return { id: String(w.id), version: typeof w.version === 'number' ? w.version : null, total: String(w.grand_total ?? '0') };
+};
+export const issueCreditRefund = async (draft: { id: string; version: number | null }, refund: { date: string; amount: string }, key: string): Promise<void> => {
+  const path = `${FLOW_PATH.credit_note}/${encodeURIComponent(draft.id)}`;
+  let version = draft.version;
+  if (!(Number(refund.amount) > 0)) {
+    // The bill's due took it all: nothing to hand back, so the rest is held (the server refuses an empty refund).
+    const { data } = await api.patch(path, { settlement: 'hold_advance', ...(version !== null ? { version } : {}) });
+    const w = (data.data ?? {}) as Wire;
+    version = typeof w.version === 'number' ? w.version : null;
+  }
+  await api.post(
+    `${path}/issue`,
+    {
+      ...(version !== null ? { version } : {}),
+      ...(Number(refund.amount) > 0 ? { refund: { payment_date: refund.date, mode_breakup: [{ mode: 'cash', amount: refund.amount }] } } : {}),
+    },
+    { headers: { 'Idempotency-Key': key } }
+  );
+};
+/** BR-3: first against the bill's own due, the rest refunded. */
+export const refundLeft = (total: string, due: string): string => {
+  const t = Math.round(Number(total) * 100);
+  const d = Math.round(Number(due) * 100);
+  return (Math.max(0, t - Math.min(t, d)) / 100).toFixed(2);
+};

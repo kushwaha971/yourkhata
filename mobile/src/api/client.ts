@@ -58,6 +58,25 @@ const isApiError = (value: unknown): value is ApiError =>
   typeof (value as ApiError).status === 'number' &&
   typeof (value as ApiError).code === 'string';
 
+/** The first sentence in a `{field: [sentence]}` details tree, depth first. */
+export const firstSentence = (details: unknown): string | null => {
+  if (typeof details === 'string') return details.trim() || null;
+  if (Array.isArray(details)) {
+    for (const d of details) {
+      const found = firstSentence(d);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (details && typeof details === 'object') {
+    for (const v of Object.values(details)) {
+      const found = firstSentence(v);
+      if (found) return found;
+    }
+  }
+  return null;
+};
+
 export const toApiError = (thrown: unknown): ApiError => {
   // The response interceptor already rejects with an ApiError; read it again
   // as an Axios error and it has no `response`, so every server answer would
@@ -69,10 +88,14 @@ export const toApiError = (thrown: unknown): ApiError => {
     return { status: 0, code: err.code === 'ECONNABORTED' ? 'timeout' : 'network', message: err.message ?? '' };
   }
   const body = err.response.data?.error;
+  // A 400 says "Please check the highlighted fields." — but a phone screen that sent the
+  // body itself has no field to highlight. Its first field sentence says what is wrong
+  // ("Choose a saved customer or enter a name"), so that is the message (emulator, 8 Dec).
+  const field = body?.code === 'validation_error' ? firstSentence(body.details) : null;
   return {
     status: err.response.status,
     code: body?.code ?? `http_${err.response.status}`,
-    message: body?.message ?? '',
+    message: field ?? body?.message ?? '',
     ...(body?.details ? { details: body.details } : {}),
   };
 };

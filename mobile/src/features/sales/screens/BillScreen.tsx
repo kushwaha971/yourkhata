@@ -15,6 +15,7 @@ import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { shareLink } from '../api/salesService';
 import { fetchBill, selectSales } from '../redux/salesSlice';
 import { billBadge, billWho, qtyText } from '../view-model/billDisplay';
+import { ReturnItemsSheet, returnLeft } from './ReturnItemsSheet';
 
 const WHATSAPP = { bg: '#e7f7ee', ink: '#128c4a' } as const;
 
@@ -32,6 +33,10 @@ export function BillScreen({ id }: Readonly<{ id: string }>): React.JSX.Element 
   const { bill, billStatus, stale } = useAppSelector(selectSales);
   const shown = bill?.id === id ? bill : null;
   const [sharing, setSharing] = useState(false);
+  const [returning, setReturning] = useState(false);
+  const sellsSizes = useAppSelector((st) => st.auth.session?.business?.features?.includes('variants') ?? false);
+  // Each opening starts empty, as the web's drawer does: a quantity typed and abandoned is not carried over.
+  const [returnSeq, setReturnSeq] = useState(0);
   const today = todayIst();
 
   const load = useCallback(() => dispatch(fetchBill({ id })), [dispatch, id]);
@@ -136,7 +141,12 @@ export function BillScreen({ id }: Readonly<{ id: string }>): React.JSX.Element 
 
   const footer = shown ? (
     <View style={[styles.foot, { backgroundColor: colours.surface, borderTopColor: colours.line }]}>
-      {canCollect ? (
+      {shown.status === 'draft' ? (
+        // A draft (a converted estimate or order) is finished on the phone: edited, then issued.
+        <UbButton testID="bill-edit" fullWidth onPress={() => nav.push({ name: 'newBill', editId: shown.id })}>
+          {t('sales.detail.edit')}
+        </UbButton>
+      ) : canCollect ? (
         <>
           <Pressable
             testID="bill-share"
@@ -176,7 +186,36 @@ export function BillScreen({ id }: Readonly<{ id: string }>): React.JSX.Element 
         refreshControl={<RefreshControl refreshing={!!shown && billStatus === 'loading'} onRefresh={() => void load()} tintColor={BRAND.teal} colors={[BRAND.teal]} />}
       >
         {body}
+        {/* Dev's Exchange (G6): a shop that sells sizes swaps goods for the difference. */}
+        {shown && sellsSizes && shown.status !== 'void' && shown.status !== 'draft' && shown.lines.some((l) => Number(returnLeft(l)) > 0) ? (
+          <UbButton testID="bill-exchange" variant="outline" fullWidth onPress={() => nav.push({ name: 'exchange', id: shown.id })}>
+            {t('sales.exchange.action')}
+          </UbButton>
+        ) : null}
+        {/* Dev's credit note starts from the bill it returns: an issued bill with something left to bring back. */}
+        {shown && shown.status !== 'void' && shown.status !== 'draft' && shown.lines.some((l) => Number(returnLeft(l)) > 0) ? (
+          <UbButton testID="bill-return" variant="outline" fullWidth onPress={() => {
+            setReturnSeq((n) => n + 1);
+            setReturning(true);
+          }}>
+            {t('sales.creditNote.returnItems')}
+          </UbButton>
+        ) : null}
       </ScrollView>
+      {shown ? (
+        <ReturnItemsSheet
+          key={`${shown.id}-${returnSeq}`}
+          bill={shown}
+          open={returning}
+          onClose={() => setReturning(false)}
+          onIssued={(credit) => {
+            setReturning(false);
+            dispatch(snackbarShown({ message: `${t('sales.creditNote.title')} · ${rupees(credit.total)}` }));
+            void load();
+            nav.push({ name: 'flow', kind: 'credit_note', id: credit.id });
+          }}
+        />
+      ) : null}
     </UbScreen>
   );
 }

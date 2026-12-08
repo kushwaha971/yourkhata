@@ -184,3 +184,81 @@ export const issueDebitNote = async (
   const w = (data.data?.bill ?? data.data) as Wire;
   return { id: s(w.id), number: sn(w.number), grandTotal: s(w.grand_total) || '0.00' };
 };
+
+/** An item as a purchase line needs it: its last cost (`purchase_price`) and how it is tracked (D P3/P4). */
+export interface BuyItem {
+  readonly id: string;
+  readonly name: string;
+  readonly unitCode: string;
+  readonly cost: string;
+  readonly tracking: 'none' | 'batch' | 'serial';
+}
+export const searchBuyItems = async (q: string, signal?: AbortSignal): Promise<BuyItem[]> => {
+  const { data } = await api.get('/items', { signal, params: { q: q || undefined, status: 'active', page_size: 20 } });
+  return ((data.data ?? []) as Wire[]).map((w) => {
+    const t = s(w.tracking);
+    return {
+      id: s(w.id),
+      name: s(w.name),
+      unitCode: s(((w.unit ?? {}) as Wire).code),
+      cost: s(w.purchase_price) || '',
+      tracking: t === 'batch' || t === 'serial' ? t : 'none',
+    };
+  });
+};
+
+/** One line being written: the item, how many, at what cost, and its batch or IMEI numbers when it keeps them. */
+export interface BuyLine {
+  readonly item: BuyItem;
+  readonly qty: string;
+  readonly cost: string;
+  readonly batchNo: string;
+  readonly expiry: string;
+  readonly serials: readonly string[];
+}
+/** Dev's `toPurchaseWireBody`, for what the phone writes. */
+export const buyBody = (input: { partyId: string; supplierInvoice: string; date: string; lines: readonly BuyLine[] }) => ({
+  party_id: input.partyId,
+  supplier_invoice_number: input.supplierInvoice.trim() || null,
+  document_date: input.date,
+  lines: input.lines.map((l) => ({
+    item_id: l.item.id,
+    qty: l.qty,
+    unit_cost: l.cost.trim() || null,
+    ...(l.item.tracking === 'serial' && l.serials.length ? { serials: l.serials } : {}),
+    ...(l.item.tracking === 'batch' && (l.batchNo.trim() || l.expiry) ? { batches: [{ batch_no: l.batchNo.trim(), expiry: l.expiry || null }] } : {}),
+  })),
+});
+
+/**
+ * A new purchase order: saved as a draft, sent later from its own screen
+ * (dev's `createPurchaseBill` with kind `purchase_order`).
+ */
+export const createPurchaseOrder = async (body: ReturnType<typeof buyBody>): Promise<{ id: string }> => {
+  const { data } = await api.post(PURCHASE_PATH.purchase_order, body);
+  return { id: s((data.data as Wire).id) };
+};
+
+/**
+ * A new purchase bill, recorded: the draft (the SERVER prices it), then
+ * `record` with the payment for the server's own total when paid now. The
+ * draft is passed back in on a retry so a lost answer never makes a second
+ * one, and the record key is minted once per bill (BR-13).
+ */
+export const createPurchaseDraft = async (body: ReturnType<typeof buyBody>): Promise<{ id: string; version: number | null; total: string }> => {
+  const { data } = await api.post(PURCHASE_PATH.purchase_bill, body);
+  const w = data.data as Wire;
+  return { id: s(w.id), version: typeof w.version === 'number' ? w.version : null, total: s(w.grand_total) || '0.00' };
+};
+export const recordPurchase = async (draft: { id: string; version: number | null; total: string }, input: { paidNow: boolean; date: string }, key: string): Promise<{ number: string | null; total: string }> => {
+  const { data } = await api.post(
+    `${PURCHASE_PATH.purchase_bill}/${encodeURIComponent(draft.id)}/record`,
+    {
+      ...(draft.version !== null ? { version: draft.version } : {}),
+      ...(input.paidNow && Number(draft.total) > 0 ? { payment: { payment_date: input.date, mode_breakup: [{ mode: 'cash', amount: draft.total }] } } : {}),
+    },
+    { headers: { 'Idempotency-Key': key } }
+  );
+  const w = data.data as Wire;
+  return { number: sn(w.number), total: s(w.grand_total) || draft.total };
+};
