@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { UbActionSheet, UbButton, UbChips, UbEmptyState, UbField, UbFormBody, UbScreen, UbSearchInput, UbSelectField, UbSheetOption, UbSkeleton, UbText } from '../../../design-system';
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
-import { useAppDispatch } from '../../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+import { SignatureSection } from '../components/SignatureSection';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
@@ -31,6 +32,7 @@ export function BusinessProfileScreen(): React.JSX.Element {
   const { t, locale } = useTranslation();
   const dispatch = useAppDispatch();
   const nav = useBusinessNav();
+  const role = useAppSelector((s) => s.auth.session?.tenants.find((x) => x.id === s.auth.session?.activeTenantId)?.role);
   const [p, setP] = useState<BusinessProfile | null>(null);
   const [failed, setFailed] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Field | 'stateCode', string>>>({});
@@ -166,6 +168,7 @@ export function BusinessProfileScreen(): React.JSX.Element {
               {sec.head === 'settings.profile.section.bank' && p.bankMasked ? field('upiVpa') : null}
             </View>
           ))}
+          <SignatureSection canEdit={role === 'owner' || role === 'admin'} />
         </UbFormBody>
       )}
       <UbActionSheet open={statePick} onClose={() => setStatePick(false)} title={t('settings.profile.field.stateCode')} closeLabel={t('moneybook.common.close')}>

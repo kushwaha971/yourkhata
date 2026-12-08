@@ -9,6 +9,7 @@
  *   - an electronics shop scans an IMEI on Find IMEI and the phone is found at once;
  *   - it scans a barcode on the new bill and the item comes up;
  *   - it puts a logo on its bills, and the server holds it;
+ *   - it adds the signature its bills print, from Profile;
  *   - a jeweller adds a design photo to a custom order, and the server holds it.
  *
  * Both sizes, the small one in Hindi, measured: nothing may run past the screen.
@@ -71,7 +72,7 @@ const signIn = async (who) => {
   tap(byId('login-mobile', dump()));
   type(who.mobile.slice(3));
   await sleep(Math.max(0, 61000 - (Date.now() - who.lastCodeAt)));
-  tap(byId('login-send', dump()));
+  tap((await waitId('login-send', 15000)).hit);
   who.lastCodeAt = Date.now();
   await waitText('Enter the code', 15000);
   const code = await otpFor(who.mobile);
@@ -156,6 +157,26 @@ for (const { size, density, hi } of SIZES) {
   check(`the logo is on the server and on the screen ${at}`, !!after?.logo_url && after.logo_url !== before?.logo_url && !!shown, `${before?.logo_url} → ${after?.logo_url}`);
   fits(`Branding with a logo ${at}`, width);
   if (SHOTS) shot(`media-logo-${size}`);
+
+  // ── The signature on Profile (PLT-07): the same branding endpoint, its own part.
+  await signIn(shop);
+  if (hi) await hindi();
+  await more('more-profile');
+  const sigBefore = (await http('GET', '/tenants/current/branding', { token: shop.token })).json.data;
+  tap((await scrollToId('profile-signature-change')).hit);
+  const sigLib = await waitId('profile-signature-library', 8000);
+  leavePhoto();
+  tap(sigLib.hit);
+  await waitFor((n) => !byId('profile-signature-none', n), { timeout: 15000 }).catch(() => null);
+  const sigAfter = (await http('GET', '/tenants/current/branding', { token: shop.token })).json.data;
+  check(`the signature is on the server ${at}`, !!sigAfter?.signature_url && sigAfter.signature_url !== sigBefore?.signature_url, `${sigBefore?.signature_url} → ${sigAfter?.signature_url}`);
+  check(`…and the phone no longer says there is none ${at}`, !byId('profile-signature-none', dump()));
+  check(`…and the logo was left alone ${at}`, sigAfter?.logo_url === after?.logo_url, `${after?.logo_url} vs ${sigAfter?.logo_url}`);
+  const sigBtn = byId('profile-signature-change', dump());
+  const replaceWord = hi ? 'हस्ताक्षर बदलें' : 'Replace signature';
+  check(`…and the button now says ${replaceWord} ${at}`, (sigBtn?.text || sigBtn?.desc || '').includes(replaceWord), JSON.stringify(sigBtn));
+  fits(`Profile with a signature ${at}`, width);
+  if (SHOTS) shot(`media-signature-${size}`);
 
   // ── Jeweller: the design photo on a custom order, added from Edit.
   await signIn(jeweller);

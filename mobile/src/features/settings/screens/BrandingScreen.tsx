@@ -193,7 +193,7 @@ export function BrandingScreen(): React.JSX.Element {
             <UbText variant="caption" tone="muted" style={styles.grow}>{t('branding.logo.hint')}</UbText>
           </View>
           {canEdit && canPickPhoto() && !locked('logo') ? (
-            <UbButton testID="branding-logo-change" variant="outline" busy={busy} onPress={() => setPicking(true)}>
+            <UbButton testID="branding-logo-change" variant="outline" fullWidth busy={busy} onPress={() => setPicking(true)}>
               {data.logoUrl ? t('branding.logo.replace') : t('branding.logo.upload')}
             </UbButton>
           ) : null}
@@ -204,7 +204,7 @@ export function BrandingScreen(): React.JSX.Element {
           <UbField testID="branding-terms" label={t('branding.bill.terms')} placeholder={t('branding.bill.termsPlaceholder')} value={termsNow}
             onChangeText={setTerms} maxLength={TERMS_MAX} multiline editable={canEdit} hint={t('branding.bill.termsHint')} />
           {canEdit ? (
-            <UbButton testID="branding-terms-save" variant="outline" busy={busy} disabled={termsNow.trim() === savedTerms}
+            <UbButton testID="branding-terms-save" variant="outline" fullWidth busy={busy} disabled={termsNow.trim() === savedTerms}
               onPress={() => void saveSettings({ 'documents.terms': { text: termsNow } })}>
               {t('branding.bill.save')}
             </UbButton>

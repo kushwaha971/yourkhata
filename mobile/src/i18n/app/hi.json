@@ -2259,6 +2259,8 @@
   "settings.profile.signature.replace": "हस्ताक्षर बदलें",
   "settings.profile.signature.saved": "हस्ताक्षर सेव हुआ",
   "settings.profile.signature.upload": "हस्ताक्षर अपलोड करें",
+  "settings.profile.signature.remove": "हस्ताक्षर हटाएँ",
+  "settings.profile.signature.removed": "हस्ताक्षर हटा दिया",
   "settings.profile.subtitle": "आपके हर बिल और स्टेटमेंट के ऊपर जो छपता है।",
   "settings.profile.title": "व्यापार की जानकारी",
   "onboarding.gst.composition": "कंपोज़िशन स्कीम",

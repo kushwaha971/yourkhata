@@ -15,6 +15,8 @@ export interface Branding {
   readonly docHeader: string;
   readonly docFooter: string;
   readonly logoUrl: string | null;
+  /** PLT-07: the signature printed on bills, uploaded from Profile. */
+  readonly signatureUrl: string | null;
   readonly legalFooter: string;
   readonly partnerName: string;
   readonly sources: Readonly<Record<BrandingKey, BrandingSource>>;
@@ -24,6 +26,8 @@ export interface BrandingChanges {
   /** ADR-065: a photo from the phone's picker, sent as the multipart `logo` part. */
   readonly logo?: { uri: string; name: string; type: string };
   readonly removeLogo?: boolean;
+  readonly signature?: { uri: string; name: string; type: string };
+  readonly removeSignature?: boolean;
   readonly primaryHex?: string;
   readonly appName?: string;
   readonly docHeader?: string;
@@ -43,6 +47,7 @@ export const toBranding = (d: Raw): Branding => ({
   docHeader: String(d.doc_header ?? ''),
   docFooter: String(d.doc_footer ?? ''),
   logoUrl: d.logo_url ? absolute(String(d.logo_url)) : null,
+  signatureUrl: d.signature_url ? absolute(String(d.signature_url)) : null,
   legalFooter: String(d.legal_footer ?? ''),
   partnerName: String(d.partner_name ?? ''),
   sources: {
@@ -68,6 +73,8 @@ export const toFormData = (changes: BrandingChanges): FormData => {
   });
   if (changes.logo) body.append('logo', changes.logo as unknown as Blob);
   if (changes.removeLogo) body.append('remove_logo', 'true');
+  if (changes.signature) body.append('signature', changes.signature as unknown as Blob);
+  if (changes.removeSignature) body.append('remove_signature', 'true');
   if (changes.reset?.length) body.append('reset', changes.reset.join(','));
   return body;
 };

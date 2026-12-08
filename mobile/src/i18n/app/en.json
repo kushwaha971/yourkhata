@@ -2259,6 +2259,8 @@
   "settings.profile.signature.replace": "Replace signature",
   "settings.profile.signature.saved": "Signature saved",
   "settings.profile.signature.upload": "Upload signature",
+  "settings.profile.signature.remove": "Remove signature",
+  "settings.profile.signature.removed": "Signature removed",
   "settings.profile.subtitle": "What prints at the top of every bill and statement you share.",
   "settings.profile.title": "Business details",
   "onboarding.gst.composition": "Composition scheme",

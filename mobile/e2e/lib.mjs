@@ -237,8 +237,14 @@ export const otpFor = async (mobile, timeout = 10000) => {
   throw new Error(`no code for ${mobile}`);
 };
 
-export const http = async (method, path, { token, body, key: idem } = {}) => {
-  const res = await fetch(`${API}${path}`, {
+/**
+ * Access tokens live fifteen minutes and a two-size run is longer, so the
+ * token a seed signed in with is kept as the caller's handle and swapped,
+ * behind it, for a refreshed one the first time the server turns it away.
+ */
+const refreshFor = new Map(); // the caller's token → { refresh, access }
+const send = (method, path, token, body, idem) =>
+  fetch(`${API}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -248,7 +254,22 @@ export const http = async (method, path, { token, body, key: idem } = {}) => {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
+export const http = async (method, path, { token, body, key: idem } = {}) => {
+  const held = token ? refreshFor.get(token) : undefined;
+  let res = await send(method, path, held?.access ?? token, body, idem);
+  if (res.status === 401 && held) {
+    const r = await send('POST', '/auth/refresh', undefined, { refresh_token: held.refresh });
+    const data = (await r.json().catch(() => ({}))).data;
+    if (r.status === 200 && data?.access_token) {
+      held.access = data.access_token;
+      if (data.refresh_token) held.refresh = data.refresh_token;
+      res = await send(method, path, held.access, body, idem);
+    }
+  }
   const json = await res.json().catch(() => ({}));
+  // Sign-in and switch-tenant both hand out a pair; every pair is kept, so any token a seed holds can be refreshed.
+  const pair = json?.data;
+  if (pair?.access_token && pair?.refresh_token) refreshFor.set(pair.access_token, { access: pair.access_token, refresh: pair.refresh_token });
   return { status: res.status, json };
 };
 

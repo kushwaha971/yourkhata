@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { NativeModules } from 'react-native';
 
 import { apiError, calls, installFakeApi, ok } from '../../../test/fakeApi';
 import { renderApp, SESSION } from '../../../test/renderApp';
@@ -8,6 +9,8 @@ const ME = { ...SESSION, tenants: [SHOP], active_tenant_id: 't1', active_tenant:
 const DASH = { tiles: { to_collect: { amount: '0.00' } }, recent_activity: [], low_stock_items: [], first_use: { has_party: true, has_item: true, has_document: true } };
 const TENANT = (masked = false) => ({ name: 'Patel Hardware', legal_name: null, business_type: 'hardware', gst_type: 'regular', gstin: '23AAKFM4421B1Z6', pan: masked ? null : 'AAKFM4421B', state_code: '23', address: { line1: 'Main Road', city: 'Bhopal', pincode: '462001' }, phone: '9812345678', email: null, bank_details: {}, bank_details_masked: masked, upi_vpa: 'patel@upi' });
 
+const BRANDING = { primary_hex: '#0E7C86', app_name: 'Patel Hardware', doc_header: '', doc_footer: '', logo_url: null, signature_url: null, sources: {}, locked_keys: [] };
+
 const server = (masked = false) =>
   installFakeApi((call) => {
     if (call.url === '/auth/me') return ok(ME);
@@ -15,6 +18,7 @@ const server = (masked = false) =>
     if (call.url === '/memberships/apps') return ok([]);
     if (call.url === '/tenants/current' && call.method === 'GET') return ok(TENANT(masked));
     if (call.url === '/tenants/current' && call.method === 'PATCH') return ok(TENANT(masked));
+    if (call.url === '/tenants/current/branding') return ok({ ...BRANDING, signature_url: call.method === 'PUT' ? '/media/sig.jpg' : null });
     return apiError(404, 'not_found');
   });
 
@@ -48,5 +52,26 @@ describe('Business · Business details', () => {
     const body = calls.find((c) => c.method === 'PATCH')?.data as Record<string, unknown>;
     expect(body.bank_details).toBeUndefined();
     expect(body.pan).toBeUndefined();
+  });
+
+  /** PLT-07 on the phone: the signature is a file part on the branding endpoint, and the profile's unsaved typing survives it. */
+  it('uploads a signature from the phone without losing an unsaved edit', async () => {
+    NativeModules.YkMedia = { pickPhoto: jest.fn().mockResolvedValue({ uri: 'file:///cache/photos/photo-2.jpg', name: 'photo-2.jpg', type: 'image/jpeg', size: 60_000 }) };
+    try {
+      server();
+      await openProfile();
+      await fireEvent.changeText(await screen.findByTestId('profile-city'), 'Indore');
+      expect(await screen.findByTestId('profile-signature-none')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('profile-signature-change'));
+      await fireEvent.press(await screen.findByTestId('profile-signature-camera'));
+      await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.url === '/tenants/current/branding')).toBe(true));
+      const body = calls.find((c) => c.method === 'PUT' && c.url === '/tenants/current/branding')?.data as FormData;
+      expect(Array.from((body as unknown as { keys(): Iterable<string> }).keys())).toEqual(['signature']);
+      expect(NativeModules.YkMedia.pickPhoto).toHaveBeenCalledWith('camera');
+      expect(await screen.findByTestId('profile-signature')).toBeTruthy();
+      expect(screen.getByTestId('profile-city').props.value).toBe('Indore');
+    } finally {
+      delete NativeModules.YkMedia;
+    }
   });
 });
