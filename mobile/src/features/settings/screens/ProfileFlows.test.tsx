@@ -65,7 +65,7 @@ describe('Business · Business details', () => {
       await fireEvent.press(screen.getByTestId('profile-signature-change'));
       await fireEvent.press(await screen.findByTestId('profile-signature-camera'));
       await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.url === '/tenants/current/branding')).toBe(true));
-      const body = calls.find((c) => c.method === 'PUT' && c.url === '/tenants/current/branding')?.data as FormData;
+      const body = calls.find((c) => c.method === 'PUT' && c.url === '/tenants/current/branding')?.data as unknown as FormData;
       expect(Array.from((body as unknown as { keys(): Iterable<string> }).keys())).toEqual(['signature']);
       expect(NativeModules.YkMedia.pickPhoto).toHaveBeenCalledWith('camera');
       expect(await screen.findByTestId('profile-signature')).toBeTruthy();
