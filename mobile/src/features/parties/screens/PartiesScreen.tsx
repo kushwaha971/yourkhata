@@ -15,6 +15,7 @@ import {
   UbText,
   UbTiles,
 } from '../../../design-system';
+import { useGreeting } from '../../businesses/components/useGreeting';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -22,7 +23,6 @@ import { BRAND } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
 import { rupees } from '../../../utils/money';
 import { markReady } from '../../../utils/perf';
-import { placeChanged } from '../../businesses/redux/businessesSlice';
 import { BusinessTabs } from '../../business/components/BusinessTabs';
 import { useBusinessNav } from '../../business/navigation';
 import { dayLabel } from '../../moneybook/view-model/moneybookDisplay';
@@ -178,11 +178,13 @@ export function PartiesScreen(): React.JSX.Element {
     );
   })();
 
+  // Every tab's top row: the person's avatar (profile) and the bell, as on Home (owner, 8 Dec).
+  const { greeting } = useGreeting({ title: '', onProfile: () => nav.push({ name: 'myProfile' }), onBell: () => nav.push({ name: 'notifications' }) });
   return (
     <UbScreen
       testID="screen-parties"
-      title={t('app.party.title')}
-      icons={{ start: { icon: 'apps', label: t('app.hub.title'), onPress: () => dispatch(placeChanged({ screen: 'hub' })), testID: 'parties-hub' } }}
+      title={t('nav.tab.parties')}
+      account={greeting}
       footer={<BusinessTabs />}
       overlay={rows.length ? <UbFab testID="parties-add" label={t('app.party.add')} aboveTabs onPress={() => nav.push({ name: 'partyForm', isSupplier: query.type === 'supplier' })} /> : null}
     >

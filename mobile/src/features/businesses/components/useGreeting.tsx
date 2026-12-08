@@ -32,7 +32,7 @@ export const useGreeting = ({ title, onProfile, onBell, refresh }: { title: stri
     greeting: {
       testID: 'home-greeting',
       hello: first ? t('app.home.greeting.named', { greeting: hello, name: first }) : hello,
-      person: session?.name?.trim() || title,
+      person: session?.name?.trim() || title || session?.tenants.find((x) => x.id === session.activeTenantId)?.name || '',
       personLabel: t('app.home.openProfile'),
       onPerson: onProfile,
       title,

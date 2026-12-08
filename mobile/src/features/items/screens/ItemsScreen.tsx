@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View, type ListRenderItem } from 'react-native';
 
 import { UbBadge, UbButton, UbChips, UbEmptyState, UbFab, UbListRow, UbScreen, UbSearchInput, UbSkeleton, UbTiles } from '../../../design-system';
+import { useGreeting } from '../../businesses/components/useGreeting';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { BRAND } from '../../../theme';
 import { formatInr, rupees } from '../../../utils/money';
 import { markReady } from '../../../utils/perf';
-import { placeChanged } from '../../businesses/redux/businessesSlice';
 import { BusinessTabs } from '../../business/components/BusinessTabs';
 import { useBusinessNav } from '../../business/navigation';
 import { fetchItems, itemQueryChanged, selectItems } from '../redux/itemsSlice';
@@ -151,11 +151,13 @@ export function ItemsScreen(): React.JSX.Element {
     );
   })();
 
+  // Every tab's top row: the person's avatar (profile) and the bell, as on Home (owner, 8 Dec).
+  const { greeting } = useGreeting({ title: '', onProfile: () => nav.push({ name: 'myProfile' }), onBell: () => nav.push({ name: 'notifications' }) });
   return (
     <UbScreen
       testID="screen-items"
       title={t('items.list.title')}
-      icons={{ start: { icon: 'apps', label: t('app.hub.title'), onPress: () => dispatch(placeChanged({ screen: 'hub' })), testID: 'items-hub' } }}
+      account={greeting}
       footer={<BusinessTabs />}
       overlay={rows.length ? <UbFab testID="items-add" label={t('items.list.add')} aboveTabs onPress={add} /> : null}
     >

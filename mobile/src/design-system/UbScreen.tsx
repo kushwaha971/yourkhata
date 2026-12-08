@@ -75,6 +75,11 @@ export interface UbScreenProps {
    * with a red dot while anything is unread.
    */
   readonly greeting?: UbGreeting;
+  /**
+   * A tab's other screens (Bills, Items, Customers): their own title stays, and
+   * the top row carries the same avatar (profile) and bell as the greeting.
+   */
+  readonly account?: Pick<UbGreeting, 'person' | 'personLabel' | 'onPerson' | 'bell'>;
   /** Drawn inside the header, under the title: tiles, search, chips. */
   readonly header?: ReactNode;
   /** Kept for callers; v2 headers have no rule under them, so every header is seamless. */
@@ -96,6 +101,7 @@ function UbScreenBase({
   action,
   icons,
   greeting,
+  account,
   endIcon,
   endIcons,
   header,
@@ -126,7 +132,19 @@ function UbScreenBase({
         ]}
       >
         {greeting ? <GreetingRow {...greeting} /> : null}
-        {icons && !greeting ? (
+        {account && !greeting ? (
+          <View style={[styles.iconRow, styles.accountRow]}>
+            <Pressable testID="account-person" accessibilityRole="button" accessibilityLabel={account.personLabel} onPress={account.onPerson} hitSlop={4} style={({ pressed }) => pressed && styles.pressed}>
+              <UbAvatar name={account.person} size={48} />
+            </Pressable>
+            {/* One row — avatar, the tab's title, bell — so the list keeps the height (mobile first, 8 Dec). */}
+            <UbText testID={titleTestID} variant="pageTitle" accessibilityRole="header" numberOfLines={1} style={styles.accountTitle}>
+              {title}
+            </UbText>
+            {account.bell ? <BellButton {...account.bell} /> : <View style={styles.balance} />}
+          </View>
+        ) : null}
+        {icons && !greeting && !account ? (
           <View style={styles.iconRow}>
             {icons.start ? <RoundButton {...icons.start} /> : <View />}
             <View style={styles.iconEnd}>
@@ -136,7 +154,7 @@ function UbScreenBase({
             </View>
           </View>
         ) : null}
-        {!greeting && (back || title || action) ? (
+        {!greeting && !(account && !back) && (back || title || action) ? (
           <View style={styles.titleRow}>
             {back ? <RoundButton icon="back" label={back.label} onPress={back.onPress} testID={back.testID} /> : null}
             {title ? (
@@ -198,6 +216,8 @@ function UbScreenBase({
 
 const styles = StyleSheet.create({
   ends: { flexDirection: 'row', gap: 8 },
+  accountRow: { gap: 12 },
+  accountTitle: { flex: 1, minWidth: 0, marginLeft: 4 },
   greet: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   greetText: { flex: 1, minWidth: 0, gap: 2 },
   greetTitle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -251,19 +271,25 @@ function GreetingRow({ hello, person, personLabel, onPerson, title, titleLabel, 
           <UbIcon name="down" size={18} strokeWidth={2.4} color={colours.ink2} />
         </View>
       </Pressable>
-      {bell ? (
-        <Pressable
-          testID={bell.testID}
-          accessibilityRole="button"
-          accessibilityLabel={bell.label}
-          onPress={bell.onPress}
-          style={({ pressed }) => [styles.round, styles.bell, { backgroundColor: colours.surface, borderColor: colours.line }, pressed && { backgroundColor: colours.fill }]}
-        >
-          <UbIcon name="bell" size={22} strokeWidth={2.2} color={colours.ink} />
-          {bell.dot ? <View testID="greeting-bell-dot" style={[styles.dot, { borderColor: colours.surface }]} /> : null}
-        </Pressable>
-      ) : null}
+      {bell ? <BellButton {...bell} /> : null}
     </View>
+  );
+}
+
+/** The bell: white, ringed, with a red dot while anything is unread. */
+function BellButton({ label, onPress, dot, testID }: Readonly<NonNullable<UbGreeting['bell']>>) {
+  const colours = useColours();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.round, styles.bell, { backgroundColor: colours.surface, borderColor: colours.line }, pressed && { backgroundColor: colours.fill }]}
+    >
+      <UbIcon name="bell" size={22} strokeWidth={2.2} color={colours.ink} />
+      {dot ? <View testID="greeting-bell-dot" style={[styles.dot, { borderColor: colours.surface }]} /> : null}
+    </Pressable>
   );
 }
 
