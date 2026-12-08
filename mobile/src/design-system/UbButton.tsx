@@ -76,10 +76,12 @@ function UbButtonBase({
       ]}
     >
       {busy ? <ActivityIndicator size="small" color={variant === 'primary' ? BRAND.onSaffron : colours.ink} /> : icon && <View>{icon}</View>}
-      {/* A full-width button gives its words the whole row. Sized to its own measured
-          width, Devanagari came out narrower than it draws: "नया व्यापार जोड़ें" wrapped
-          its last word onto a second line that the button's height hid (emulator). */}
-      <UbText variant={variant === 'text' ? 'textButton' : 'button'} tone={textTone} numberOfLines={2} align="center" style={fullWidth && !busy && !icon ? styles.fill : undefined}>
+      {/* The words take whatever width the button has. Sized to its own measured width,
+          Devanagari came out narrower than it draws: "नया व्यापार जोड़ें" wrapped its last
+          word onto a second line that the button's height hid (emulator). flexGrow, not
+          flex: 1, so a button sized to its words stays exactly that size, and a button a
+          column stretches (with or without fullWidth) hands the spare width to the text. */}
+      <UbText variant={variant === 'text' ? 'textButton' : 'button'} tone={textTone} numberOfLines={2} align="center" style={!busy && !icon ? styles.fill : undefined}>
         {busy && busyLabel ? busyLabel : children}
       </UbText>
     </Pressable>
@@ -89,7 +91,7 @@ function UbButtonBase({
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[4] },
   full: { alignSelf: 'stretch' },
-  fill: { flex: 1 },
+  fill: { flexGrow: 1 },
   // Motion page: a press darkens one step and shrinks to 98%.
   pressed: { opacity: 0.88, transform: [{ scale: 0.98 }] },
   inactive: { opacity: 0.6 },
