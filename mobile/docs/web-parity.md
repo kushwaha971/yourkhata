@@ -50,14 +50,33 @@ features, actions, filters, figures (read back from the API), roles, words
 (EN/HI), states (empty, loading, error, offline, no match) and layout
 (measured against the design).
 
-### Customers (`/customers`) — first findings
+### Customers (`/customers`) and Suppliers (`/suppliers`)
+
+Website: `PartyListPageContent` with the Shop's parts (`ShopPartyToolbar`,
+`ShopPartyFilterDrawer`, `ShopPartySummary`, `ShopPartyRowActions`), one list
+per page with its type FIXED (DEC-019).
 
 | What | Website | Phone today | Status |
 |---|---|---|---|
-| Who is listed | Customers only (type fixed) | Customers and Suppliers behind a toggle | missing — split |
-| Tiles | The customers' money | "To collect" and "To pay" (suppliers' money too) | missing — customers only |
-| Suppliers | Their own page `/suppliers` | A toggle inside Customers | missing — own screen |
-| Header | Tiles, search, filters together | Floating on the grey canvas | missing — inside the white header |
+| Pages | Customers and Suppliers, two pages, two menu entries | One tab, Customers/Suppliers toggle | missing — split; Suppliers its own screen from More |
+| Title and line | "Customers" + what the page is for (`parties.list.customer.title/subtitle`); suppliers likewise | "Customers" | missing — subtitle |
+| Totals | Customers: To collect; Suppliers: To pay — each tappable to filter (`totals.receivable.action`) | To collect + To pay on one page | missing — one figure per page, tappable |
+| Count line | "Showing 12 of 40 customers" (`shop.loaded`) | none | missing |
+| Search | Name or mobile (`shop.search`) | yes | matches |
+| Balance filter | Any · To collect · Paid you in advance · Settled | owes / I owe / settled | check words |
+| Late filter | Any · Not due yet · 1–30 days · Over 30 days · No due date (`late=`) | none | missing |
+| Tag filter | tags (`tag=`), Manage tags link | none | missing |
+| Status filter | Active · Archived (`status=`) | none | missing |
+| Sort | Recent, name, balance, **Most late first** | recent, name, amount | missing — most late |
+| Filter sheet | Draft until "Show N customers"; Reset | applies at once | missing — draft + count |
+| Row | Name, mobile, To collect / Paid you in advance, days late, last Business activity and its kind, "Also a supplier" | name, last date, amount | missing — late, activity kind, also-supplier |
+| Row actions | Remind (customers), View bills, Settle… (both roles), Pay (suppliers, `payments.payment.write`) | open only | missing |
+| Add | Add customer / Add supplier, type fixed | Add (type from toggle) | fix with split |
+| Empty states | first use, search no-match (with Add "name"), filters no-match (Clear filters), archived | first use, no match | missing — archived, Add-from-search, Clear filters |
+| Error | in-page with retry | yes | matches |
+| Paging | Show more ({count} left) | infinite scroll | matches (behaviour) |
+| Bulk tag / archive | desktop table only (`lg`) | — | not on phone (website shows it only on wide screens) |
+| Layout | tiles, search and filter in the header | floating on the canvas | missing |
 
 ### Bills (`/sales/invoices`) — first findings
 
