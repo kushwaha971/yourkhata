@@ -66,13 +66,13 @@ describe('Business · Home', () => {
     expect(await screen.findByTestId('home-forbidden')).toBeTruthy();
   });
 
-  it('opens a Home row’s part with a way back', async () => {
+  /** Home's rows and shortcuts used to open a "use the website" page for screens the phone already had. */
+  it('opens the phone’s own screen from a Home row and a shortcut, never the website page', async () => {
     server();
     await renderApp({ signedIn: true });
     await fireEvent.press(await screen.findByTestId('home-row-low'));
-    expect(await screen.findByTestId('web-part-back')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('web-part-back'));
-    expect(await screen.findByTestId('screen-business-home')).toBeTruthy();
+    expect(await screen.findByTestId('screen-low-stock')).toBeTruthy();
+    expect(screen.queryByTestId('web-part-back')).toBeNull();
   });
 
   /** One shop's sales under another shop's name is what this screen must never show. */

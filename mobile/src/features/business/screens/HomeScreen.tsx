@@ -23,6 +23,7 @@ import { selectAuth } from '../../auth/redux/authSlice';
 import { placeChanged } from '../../businesses/redux/businessesSlice';
 import { BusinessTabs } from '../components/BusinessTabs';
 import { useBusinessNav } from '../navigation';
+import { partyQueryChanged } from '../../parties/redux/partiesSlice';
 import { fetchHome, selectBusiness } from '../redux/businessSlice';
 import { doneCount, needsRows, setupRows, type HomeRow } from '../view-model/homeDisplay';
 
@@ -54,8 +55,25 @@ export function HomeScreen(): React.JSX.Element {
     if (home) markReady('business-home');
   }, [home]);
 
-  // A bill is written on the phone now; the rest still open on the website.
-  const open = (row: HomeRow) => nav.push(row.path === '/sales/invoices/new' ? { name: 'newBill' } : { name: 'web', path: row.path, part: row.title });
+  // Every Home row and shortcut opens the phone's own screen; only a path the
+  // phone has no screen for falls back to the website page.
+  const go = useCallback(
+    (path: string, part: string) => {
+      const [base, search = ''] = path.split('?');
+      if (base === '/sales/invoices/new') return nav.push({ name: 'newBill' });
+      if (base === '/sales/orders') return nav.push({ name: 'flows', kind: 'sales_order' });
+      if (base === '/stock/low') return nav.push({ name: 'lowStock' });
+      if (base === '/items') return nav.setTab('items');
+      if (base === '/parties') {
+        // Remind / Collect now: the customers who owe, the khata a tap away.
+        dispatch(partyQueryChanged({ type: 'customer', balance: search.includes('balance=due') ? 'owes_me' : 'all' }));
+        return nav.setTab('parties');
+      }
+      return nav.push({ name: 'web', path, part });
+    },
+    [dispatch, nav],
+  );
+  const open = (row: HomeRow) => go(row.path, row.title);
 
   // Components v2 (item 9): one balance card — To collect large, Sales today beside it.
   const figures = useMemo<{ main?: UbBalanceFigure; side?: UbBalanceFigure }>(() => {
@@ -66,7 +84,7 @@ export function HomeScreen(): React.JSX.Element {
       side: todaySales ? { label: t('app.home.salesToday'), value: rupees(todaySales.amount), sub: t('app.home.bills', { count: todaySales.count }) } : undefined,
     };
   }, [home, t]);
-  const web = (path: string, part: string) => () => nav.push({ name: 'web', path, part });
+  const web = (path: string, part: string) => () => go(path, part);
 
   const body = (() => {
     if (!home && homeStatus === 'failed') {
@@ -113,8 +131,8 @@ export function HomeScreen(): React.JSX.Element {
           testID="home-quick"
           actions={[
             { key: 'bill', icon: 'bill', label: t('app.home.newBill'), onPress: () => nav.push({ name: 'newBill' }) },
-            { key: 'got', icon: 'cash', label: t('app.home.gotMoney'), onPress: web('/payments', t('app.home.gotMoney')) },
-            { key: 'item', icon: 'box', label: t('app.home.addItem'), onPress: web('/items', t('app.home.addItem')) },
+            { key: 'got', icon: 'cash', label: t('app.home.gotMoney'), onPress: web('/parties?balance=due', t('app.home.gotMoney')) },
+            { key: 'item', icon: 'box', label: t('app.home.addItem'), onPress: () => nav.push({ name: 'itemForm' }) },
             { key: 'remind', icon: 'bell', label: t('app.home.remind'), onPress: web('/parties?balance=due', t('app.home.remind')) },
           ]}
         />

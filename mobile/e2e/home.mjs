@@ -3,13 +3,13 @@
  * Business · Home, on a real emulator against the real local API. A starred
  * shop opens on its Home (the owner's landing rule); the figures on screen are
  * the server's `/reports/dashboard`, read here independently and compared; the
- * first day's checklist counts what the server says is done; the tabs the
- * phone does not have say so by name; Switch opens the hub. Measured at both
+ * first day's checklist counts what the server says is done; every row,
+ * shortcut and tab opens the phone's own screen; Switch opens the hub. Measured at both
  * sizes and in Hindi: nothing may run past the screen.
  *
  *   node e2e/home.mjs [--shots]
  */
-import {
+import { markLog, requestsSince, scrollToId,
   apiSignIn, back, byId, byText, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch,
   otpFor, overflow, reset, rupees, screenSize, shell, shot, sleep, tap, texts, type, waitId, waitText,
 } from './lib.mjs';
@@ -82,19 +82,34 @@ for (const size of SIZES) {
   fits(`Home ${at}`, W);
   if (SHOTS) shot(`home-${size}`);
 
+  // Home's rows and shortcuts open the phone's own screens; none falls back to the website page.
   tap(byId('home-row-items', dump()));
-  r = await waitId('web-part-back', 8000);
-  check(`a checklist row opens its part, honestly ${at}`, !!byText('Add your items opens on the website for now', r.nodes), texts(r.nodes).join(' | '));
-  fits(`web part ${at}`, W);
+  r = await waitId('screen-items', 8000);
+  check(`the checklist's items row opens the Items tab ${at}`, !!r.hit && !byId('web-part-back', r.nodes));
+  tap((await waitId('tab-home', 8000)).hit);
+  await waitId('screen-business-home', 8000);
+  tap((await waitId('quick-item', 8000)).hit);
+  r = await waitId('screen-item-form', 8000);
+  check(`Add item opens the item form ${at}`, !!r.hit);
+  fits(`item form from Home ${at}`, W);
   back();
   r = await waitId('screen-business-home', 8000);
   check(`Android back returns to Home ${at}`, !!r.hit);
-
-  for (const [tab, word] of [['sales', 'Sales'], ['items', 'Items']]) {
-    // Wait for the tab itself: after Back, Home is still redrawing and a tap at once can miss.
+  for (const k of ['got', 'remind']) {
+    markLog();
+    tap((await waitId(`quick-${k}`, 8000)).hit);
+    r = await waitId('screen-parties', 8000);
+    await sleep(1500);
+    const asked = requestsSince().filter((q) => q.path.startsWith('/api/v1/parties?'));
+    check(`…and the list asked the server for those who owe ${at}`, asked.some((q) => /balance=(owes_me|receivable|due)/.test(q.path)), asked.map((q) => q.path).join(' | '));
+    check(`${k === 'got' ? 'Got money' : 'Remind'} opens the customers who owe ${at}`, !!r.hit && !byId('web-part-back', r.nodes));
+    tap((await waitId('tab-home', 8000)).hit);
+    await waitId('screen-business-home', 8000);
+  }
+  for (const [tab, id] of [['sales', 'screen-sales'], ['items', 'screen-items']]) {
     tap((await waitId(`tab-${tab}`, 8000)).hit);
-    r = await waitText(`${word} opens on the website for now`, 8000);
-    check(`the ${word} tab says it opens on the website ${at}`, !!r.hit);
+    r = await waitId(id, 8000);
+    check(`the ${tab} tab opens its own screen ${at}`, !!r.hit);
   }
   tap(byId('tab-home', dump()));
   await waitId('screen-business-home', 8000);
@@ -107,11 +122,9 @@ for (const size of SIZES) {
   check(`…and the shop opens back on Home ${at}`, !!r.hit);
 
   // Hindi, measured.
-  tap(byId('tab-more', dump()));
-  await waitId('more-language', 8000);
-  tap(byId('more-language', dump()));
-  await waitId('lang-hi', 5000);
-  tap(byId('lang-hi', dump()));
+  tap((await waitId('tab-more', 10000)).hit);
+  tap((await scrollToId('more-language')).hit);
+  tap((await waitId('lang-hi', 5000)).hit);
   r = await waitText('लेने हैं', 10000);
   if (!r.hit) {
     tap(byId('tab-home', dump()));

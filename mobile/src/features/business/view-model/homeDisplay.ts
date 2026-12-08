@@ -41,7 +41,7 @@ export const needsRows = (home: HomeData, t: TranslateFn): HomeRow[] => {
       icon: 'box',
       badge: t('app.home.order'),
       badgeTone: 'warn',
-      path: '/items',
+      path: '/stock/low',
     });
   if (overdue && overdue.count > 0)
     rows.push({
