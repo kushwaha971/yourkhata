@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Image, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import {
   UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbField, UbPillTabs, UbScreen, UbSearchInput, UbSelectField, UbSheetOption,
@@ -7,6 +7,7 @@ import {
 } from '../../../design-system';
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
+import { asFormFile, canPickPhoto, pickPhoto, type PickedPhoto } from '../../../native/media';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { BRAND, useColours } from '../../../theme';
@@ -23,6 +24,8 @@ import {
   ADVANCE_MODES, addKarigar, correctLot, createCustomOrder, finishLotTags, issueGold, listCustomOrders, listKarigars, moveCustomOrder,
   PURITIES, PURITY_SHORT, receiveGold, removeLot, updateCustomOrder, updateKarigar,
   type CustomOrder, type CustomOrderList, type CustomOrderStatus, type CustomOrderValues, type Karigar, type KarigarList, type KarigarLot,
+  fileImage,
+  uploadOrderPhoto,
 } from '../api/jewelService';
 
 const GRAMS = /^\d{0,6}(\.\d{0,3})?$/;
@@ -78,6 +81,7 @@ export function CustomOrdersScreen(): React.JSX.Element {
   const [kForm, setKForm] = useState({ name: '', limit: '', weight: '', purity: 'gold_22k', orderId: '', karigarId: '', received: '', more: false, given: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const key = useRef(newKey());
   const [tagging, setTagging] = useState<KarigarLot | null>(null);
   const reload = useCallback(() => setNonce((n) => n + 1), []);
@@ -149,6 +153,7 @@ export function CustomOrdersScreen(): React.JSX.Element {
   };
   const openOrder = (o: CustomOrder | null) => {
     setEditing(o);
+    setPhoto(null);
     setErrors({});
     setForm(o ? { ...BLANK, partyId: o.party.id, partyName: o.party.name, what: o.what, approxWeightG: o.approxWeightG ? grams(o.approxWeightG) : '', purity: o.purity, deliverOn: o.deliverOn, karigarId: o.karigarId ?? '' } : BLANK);
     setSheet({ kind: 'order', order: o });
@@ -161,8 +166,19 @@ export function CustomOrdersScreen(): React.JSX.Element {
     setErrors(next);
     if (Object.keys(next).length) return;
     const fields = { party_id: 'partyId', what: 'what', approx_weight_g: 'approxWeightG', purity: 'purity', deliver_on: 'deliverOn', advance: 'advance', karigar_id: 'karigarId' };
-    const ok = await run(() => (editing ? updateCustomOrder(editing.id, form) : createCustomOrder({ ...form, advance: form.advance || '0' }, key.current)), fields);
+    let saved: string | null = null;
+    const ok = await run(async () => {
+      saved = (editing ? await updateCustomOrder(editing.id, form) : await createCustomOrder({ ...form, advance: form.advance || '0' }, key.current)).id;
+    }, fields);
     if (!ok) return;
+    // Dev's rule: the order is saved first; a photo that fails is said, and can be added on Edit.
+    if (photo && saved) {
+      const id: string = saved;
+      await uploadOrderPhoto(id, asFormFile(photo)).catch((thrown) => {
+        const code = toApiError(thrown).code;
+        say(t(code === 'file_too_large' || code === 'unsupported_file_type' || code === 'image_too_large' ? 'sales.customOrder.photoRejected' : 'sales.customOrder.photoFailed'));
+      });
+    }
     key.current = newKey();
     setSheet(null);
     reload();
@@ -320,6 +336,20 @@ export function CustomOrdersScreen(): React.JSX.Element {
               <UbChips<string> testID="custom-order-karigar" chips={[{ value: '', label: t('sales.customOrder.noKarigar') }, ...karigars.rows.map((k) => ({ value: k.id, label: k.name }))]} selected={form.karigarId} onSelect={(k) => set('karigarId', k)} />
             </>
           ) : null}
+          {canPickPhoto() ? (
+            <>
+              <UbText variant="fieldLabel" tone="ink2">{t(photo || editing?.photoId ? 'sales.customOrder.photoChange' : 'sales.customOrder.photoAdd')}</UbText>
+              <View style={styles.photoRow}>
+                {photo ? (
+                  <Image testID="custom-order-photo-picked" source={{ uri: photo.uri }} style={[styles.photo, { borderColor: colours.line }]} accessibilityLabel={t('sales.customOrder.photoView')} />
+                ) : editing?.photoId ? (
+                  <Image testID="custom-order-photo-view" source={fileImage(editing.photoId)} style={[styles.photo, { borderColor: colours.line }]} accessibilityLabel={t('sales.customOrder.photoView')} />
+                ) : null}
+                <UbButton testID="custom-order-photo-camera" variant="outline" style={styles.grow} onPress={() => void pickPhoto('camera').then((p) => p && setPhoto(p), () => say(t('app.photo.unreadable')))}>{t('app.photo.camera')}</UbButton>
+                <UbButton testID="custom-order-photo-library" variant="outline" style={styles.grow} onPress={() => void pickPhoto('library').then((p) => p && setPhoto(p), () => say(t('app.photo.unreadable')))}>{t('app.photo.library')}</UbButton>
+              </View>
+            </>
+          ) : null}
           <UbButton testID="custom-order-save" fullWidth busy={busy} onPress={() => void saveOrder()}>{t('sales.customOrder.save')}</UbButton>
         </View>
       );
@@ -459,6 +489,8 @@ export function CustomOrdersScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  photo: { width: 56, height: 56, borderRadius: 8, borderWidth: 1 },
   list: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 12, flexGrow: 1 },
   card: { borderRadius: 24, padding: 16, gap: 8 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },

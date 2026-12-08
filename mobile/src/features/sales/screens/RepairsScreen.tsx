@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TextInputRef } from '../../../design-system/UbField';
-import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbField, UbListRow, UbPillTabs, UbScreen, UbSearchInput, UbSelectField, UbSheetOption, UbSkeleton, UbText,
 } from '../../../design-system';
 import { toApiError } from '../../../api/client';
+import { UbIcon } from '../../../design-system/UbIcon';
+import { useScanButton } from '../../../hooks/useScanButton';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -134,6 +136,10 @@ export function RepairsScreen(): React.JSX.Element {
       setBusy(false);
     }
   };
+  const scanImei = useScanButton((c) => {
+    const digits = c.replace(/\D/g, '').slice(0, 15);
+    if (digits) set('imei', digits);
+  }, 'repair-imei-scan');
   const set = <K extends keyof RepairValues>(k: K, x: RepairValues[K]) => { setV((o) => ({ ...o, [k]: x })); setErrors((e) => ({ ...e, [k]: undefined })); };
   const badge = (j: RepairJob) => (j.status === 'open' && j.daysLate > 0 ? <UbBadge tone="give" label={t('sales.repair.late', { count: j.daysLate })} /> : <UbBadge tone={TONE[j.status]} label={t(`sales.repair.stage.${j.status}`)} />);
   const rows = list?.rows ?? [];
@@ -194,7 +200,12 @@ export function RepairsScreen(): React.JSX.Element {
             onChangeText={(x) => /^\d{0,10}$/.test(x) && set('walkInMobile', x)} error={errors.walkInMobile} {...next(refs.phone)} />
         )}
         <UbField ref={refs.phone} {...next(refs.imei)} testID="repair-phone" label={t('sales.repair.phone')} placeholder={t('sales.repair.phonePlaceholder')} value={v.phoneModel} onChangeText={(x) => set('phoneModel', x)} maxLength={80} error={errors.phoneModel} />
-        <UbField ref={refs.imei} {...next(refs.fault)} testID="repair-imei" label={t('sales.repair.imei')} value={v.imei} keyboardType="number-pad" maxLength={15} onChangeText={(x) => /^\d{0,15}$/.test(x) && set('imei', x)} error={errors.imei} />
+        <UbField ref={refs.imei} {...next(refs.fault)} testID="repair-imei" label={t('sales.repair.imei')} value={v.imei} keyboardType="number-pad" maxLength={15} onChangeText={(x) => /^\d{0,15}$/.test(x) && set('imei', x)} error={errors.imei}
+          trailing={scanImei ? (
+            <Pressable testID={scanImei.testID} accessibilityRole="button" accessibilityLabel={scanImei.label} hitSlop={10} onPress={scanImei.onPress} style={styles.scan}>
+              <UbIcon name="scan" size={24} color={colours.tealInk} />
+            </Pressable>
+          ) : undefined} />
         <UbField ref={refs.fault} {...next(refs.estimate)} testID="repair-fault" label={t('sales.repair.fault')} placeholder={t('sales.repair.faultPlaceholder')} value={v.fault} onChangeText={(x) => set('fault', x)} maxLength={200} error={errors.fault} />
         <UbText variant="fieldLabel" tone="ink2">{t('sales.repair.cameWith')}</UbText>
         <View style={styles.wrap}>
@@ -244,6 +255,7 @@ export function RepairsScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  scan: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 12, flexGrow: 1 },
   pad: { padding: 16, gap: 12 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -19,6 +19,7 @@ function UbSearchInputBase({
   placeholder,
   clearLabel,
   filter,
+  scan,
   testID,
 }: Readonly<{
   value: string;
@@ -26,6 +27,8 @@ function UbSearchInputBase({
   placeholder: string;
   clearLabel: string;
   filter?: { label: string; count: number; onPress: () => void; testID?: string };
+  /** ADR-065: a camera scan button inside the pill; the screen fills `value` from it. */
+  scan?: { label: string; onPress: () => void; testID?: string };
   testID?: string;
 }>) {
   const colours = useColours();
@@ -50,6 +53,11 @@ function UbSearchInputBase({
       {value ? (
         <Pressable accessibilityRole="button" accessibilityLabel={clearLabel} hitSlop={12} onPress={() => onChange('')}>
           <UbIcon name="close" size={18} color={colours.muted} />
+        </Pressable>
+      ) : null}
+      {scan ? (
+        <Pressable testID={scan.testID} accessibilityRole="button" accessibilityLabel={scan.label} hitSlop={10} onPress={scan.onPress} style={styles.filter}>
+          <UbIcon name="scan" size={24} color={colours.tealInk} />
         </Pressable>
       ) : null}
       {filter ? (

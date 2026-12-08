@@ -4801,5 +4801,20 @@
   "items.form.tag.stone": "Stone",
   "items.form.tag.title": "Tag details",
   "items.form.tag.tola": "{tola} tola",
-  "items.form.tag.wastage": "Wastage"
+  "items.form.tag.wastage": "Wastage",
+  "items.scan.camera": "Scan with camera",
+  "items.scan.camera.barcode": "Barcode",
+  "items.scan.camera.blockedBody": "Allow the camera for YourKhata in your phone's settings. Or type the code below.",
+  "items.scan.camera.blockedTitle": "Camera is blocked",
+  "items.scan.camera.find": "Find",
+  "items.scan.camera.hint": "Point at the barcode.",
+  "items.scan.camera.keepsWorking": "The list keeps working without the camera.",
+  "items.scan.camera.title": "Scan to find an item",
+  "items.scan.camera.torch": "Torch",
+  "app.photo.camera": "Take a photo",
+  "app.photo.library": "Choose from photos",
+  "app.photo.unreadable": "That photo could not be opened. Try another.",
+  "branding.logo.remove": "Remove logo",
+  "branding.logo.saved": "Logo saved",
+  "branding.logo.removed": "Logo removed"
 }

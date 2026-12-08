@@ -21,6 +21,9 @@ export interface Branding {
   readonly lockedKeys: readonly BrandingKey[];
 }
 export interface BrandingChanges {
+  /** ADR-065: a photo from the phone's picker, sent as the multipart `logo` part. */
+  readonly logo?: { uri: string; name: string; type: string };
+  readonly removeLogo?: boolean;
   readonly primaryHex?: string;
   readonly appName?: string;
   readonly docHeader?: string;
@@ -63,6 +66,8 @@ export const toFormData = (changes: BrandingChanges): FormData => {
     const v = changes[k];
     if (v !== undefined) body.append(FIELD[k], v);
   });
+  if (changes.logo) body.append('logo', changes.logo as unknown as Blob);
+  if (changes.removeLogo) body.append('remove_logo', 'true');
   if (changes.reset?.length) body.append('reset', changes.reset.join(','));
   return body;
 };

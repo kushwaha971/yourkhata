@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { UbBadge, UbButton, UbEmptyState, UbScreen, UbSearchInput, UbText } from '../../../design-system';
+import { useScanButton } from '../../../hooks/useScanButton';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useColours } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
@@ -20,7 +21,7 @@ const monthsLeft = (until: string): number => {
  * IMEI or serial number and see the phone, whether it is in stock, sold or
  * returned, who bought it on which bill, the warranty left and where it was
  * bought from; Open bill and Call customer follow. Scanning the sticker with
- * the camera needs a camera package, which is an ADR-021 decision.
+ * the camera goes through the phone's own scanner (ADR-065) and looks it up at once.
  */
 export function FindImeiScreen(): React.JSX.Element {
   const { t } = useTranslation();
@@ -31,9 +32,13 @@ export function FindImeiScreen(): React.JSX.Element {
   const [found, setFound] = useState<SerialFound | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const scan = useScanButton((c) => {
+    setCode(c);
+    void look(c);
+  }, 'imei-scan');
 
-  const look = async () => {
-    const text = code.replace(/\s+/g, '');
+  const look = async (from: string = code) => {
+    const text = from.replace(/\s+/g, '');
     if (!text) return;
     setBusy(true);
     try {
@@ -63,7 +68,7 @@ export function FindImeiScreen(): React.JSX.Element {
       ) : undefined}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
         <UbText variant="body" tone="ink2">{t('items.imei.subtitle')}</UbText>
-        <UbSearchInput testID="imei-input" value={code} onChange={setCode} placeholder={t('items.imei.placeholder')} clearLabel={t('moneybook.common.close')} />
+        <UbSearchInput testID="imei-input" value={code} onChange={setCode} placeholder={t('items.imei.placeholder')} clearLabel={t('moneybook.common.close')} scan={scan} />
         <UbButton testID="imei-find" variant="outline" busy={busy} disabled={!code.trim()} onPress={() => void look()}>{t('items.imei.title')}</UbButton>
         {busy ? <UbText variant="caption" tone="muted">{t('items.imei.looking')}</UbText> : null}
         {missing && !busy ? <UbEmptyState testID="imei-none" icon="search" title={t('items.imei.none.title', { code: missing })} description={t('items.imei.none.body')} /> : null}

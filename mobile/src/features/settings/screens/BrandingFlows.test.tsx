@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { NativeModules } from 'react-native';
 
 import { apiError, calls, installFakeApi, ok } from '../../../test/fakeApi';
 import { renderApp, SESSION } from '../../../test/renderApp';
@@ -89,5 +90,26 @@ describe('Business · Branding', () => {
     await fireEvent.press(await screen.findByTestId('tab-more'));
     await screen.findByTestId('more-team');
     expect(screen.queryByTestId('more-branding')).toBeNull();
+  });
+
+  /** ADR-065: the logo saves on its own, as a file part, and a half-typed app name is not thrown away by it. */
+  it('uploads a logo from the phone without losing an unsaved edit', async () => {
+    NativeModules.YkMedia = { pickPhoto: jest.fn().mockResolvedValue({ uri: 'file:///cache/photos/photo-1.jpg', name: 'photo-1.jpg', type: 'image/jpeg', size: 90_000 }) };
+    try {
+      server();
+      await renderApp({ signedIn: true });
+      await open();
+      await fireEvent.press(screen.getByTestId('branding-more'));
+      await fireEvent.changeText(await screen.findByTestId('branding-app-name'), 'Patel Tools');
+      await fireEvent.press(screen.getByTestId('branding-logo-change'));
+      await fireEvent.press(await screen.findByTestId('branding-logo-library'));
+      await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.url === '/tenants/current/branding')).toBe(true));
+      // Jest's FormData is Node's, which stringifies the RN file object; the field set is what matters here.
+      expect(Object.keys(parts(calls.find((c) => c.method === 'PUT' && c.url === '/tenants/current/branding')?.data))).toEqual(['logo']);
+      expect(NativeModules.YkMedia.pickPhoto).toHaveBeenCalledWith('library');
+      expect(screen.getByTestId('branding-app-name').props.value).toBe('Patel Tools');
+    } finally {
+      delete NativeModules.YkMedia;
+    }
   });
 });

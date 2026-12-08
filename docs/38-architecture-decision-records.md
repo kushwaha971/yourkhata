@@ -1422,7 +1422,7 @@ Any ADR change that contradicts canon §0.4 must amend canon §0.4 in the same c
 
 ## ADR-065 — The phone app scans and picks photos through Android's own screens, with two small native modules and no npm package (amends ADR-021)
 
-**Date:** 8 December 2026. **Status:** Proposed. Waiting for the owner's approval. Nothing is built until then.
+**Date:** 8 December 2026. **Status:** Accepted. The owner approved it the same day ("Approve, build it").
 
 **Context.** The React Native app in `mobile/` now has every Shop feature the website has, except three that need the phone's camera or photo library. First, scanning a barcode or an IMEI on the new bill, Find IMEI and Repairs: today these codes are typed by hand. Second, the shop logo and signature (`PUT /tenants/current/branding`, multipart). Third, the photo on a jeweller's custom order (`POST /sales/custom-orders/{id}/photo`). React Native has no camera or file picker of its own. ADR-021 says any new third-party dependency needs a decision first. The usual npm answers are big: `react-native-vision-camera` plus a barcode plug-in, or `react-native-image-picker`.
 
@@ -1444,5 +1444,7 @@ On a phone without Play services, the scan button is hidden and the code is type
 - Neutral: the server endpoints are unchanged. They already accept the multipart bodies the website sends.
 
 **Reversal cost and trigger.** Each module is about one file and its call sites are about five screens, so replacing them with vision-camera later is a day's work. The trigger is that an iOS build is scheduled, or that the owner wants a live in-app preview (for example, scanning many items in a row without leaving the screen).
+
+**As built.** `YkMediaModule.kt` and `YkMediaPackage.kt` hold both calls as one module (`canScan`, `scan`, `pickPhoto`). `src/native/media.ts` wraps them, and `useScanButton` puts the scan button on Find IMEI, the new bill's item search and the repair IMEI field. Branding uploads and removes the logo on its own, without the Save button, and the custom order form takes a design photo. Debug builds only: the module returns an answer the harness leaves in the app's files directory, because `e2e/media.mjs` cannot drive Play services' screens. A release build never reads that file. The signature, also on the website's Profile, waits for that screen on the phone.
 
 **Related.** ADR-021 (dependencies), ADR-025 and ADR-064 (the website's camera scanning), ADR-013 (local `MEDIA_ROOT`), ADR-053 (no identity-document images: neither module may be wired to a KYC field).

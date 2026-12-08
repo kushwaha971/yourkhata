@@ -5,6 +5,8 @@ import { UbBadge, UbButton, UbEmptyState, UbField, UbScreen, UbSkeleton, UbText,
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+import { PhotoSourceSheet } from '../../../components/PhotoSourceSheet';
+import { asFormFile, canPickPhoto } from '../../../native/media';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useColours } from '../../../theme';
 import { markReady } from '../../../utils/perf';
@@ -33,8 +35,8 @@ const KEY: Readonly<Record<keyof Form, BrandingKey>> = { primaryHex: 'primary_he
  * the UPI QR, from the business settings), and — closed, under More — the
  * colour, app name, bill header and footer. Each shows where its value comes
  * from, with Reset when the business set its own. The owner and admin change
- * it; the accountant reads it. A logo is chosen on the web: the phone has no
- * photo picker without a new package (ADR-021).
+ * it; the accountant reads it. The logo comes from the phone's own camera or
+ * photo picker (ADR-065) and saves on its own.
  */
 export function BrandingScreen(): React.JSX.Element {
   const { t } = useTranslation();
@@ -51,6 +53,7 @@ export function BrandingScreen(): React.JSX.Element {
   const [more, setMore] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const load = useCallback((signal?: AbortSignal) => {
     setFailed(false);
@@ -88,6 +91,21 @@ export function BrandingScreen(): React.JSX.Element {
       say(t(done));
     } catch (thrown) {
       fail(thrown, 'branding.saveError');
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** The logo saves on its own, so a half-typed footer is not thrown away by it. */
+  const saveLogo = async (changes: BrandingChanges, done: string) => {
+    setBusy(true);
+    try {
+      setData(await saveBranding(changes));
+      say(t(done));
+    } catch (thrown) {
+      const e = toApiError(thrown);
+      if (e.code === 'file_too_large' || e.code === 'image_too_large') say(t('branding.logo.tooLarge'));
+      else if (e.code === 'unsupported_file_type') say(t('branding.logo.wrongType'));
+      else fail(thrown, 'branding.saveError');
     } finally {
       setBusy(false);
     }
@@ -174,6 +192,11 @@ export function BrandingScreen(): React.JSX.Element {
             )}
             <UbText variant="caption" tone="muted" style={styles.grow}>{t('branding.logo.hint')}</UbText>
           </View>
+          {canEdit && canPickPhoto() && !locked('logo') ? (
+            <UbButton testID="branding-logo-change" variant="outline" busy={busy} onPress={() => setPicking(true)}>
+              {data.logoUrl ? t('branding.logo.replace') : t('branding.logo.upload')}
+            </UbButton>
+          ) : null}
         </View>
 
         <View style={[styles.card, card]}>
@@ -248,6 +271,10 @@ export function BrandingScreen(): React.JSX.Element {
         <UbText variant="body" tone="ink2">{t('branding.subtitle')}</UbText>
         {body}
       </ScrollView>
+      <PhotoSourceSheet testID="branding-logo" open={picking} title={t('branding.logo.label')} onClose={() => setPicking(false)}
+        onPicked={(p) => void saveLogo({ logo: asFormFile(p) }, 'branding.logo.saved')}
+        onFailed={() => say(t('app.photo.unreadable'))}
+        remove={data?.logoUrl ? { label: t('branding.logo.remove'), onPress: () => void saveLogo({ removeLogo: true }, 'branding.logo.removed') } : undefined} />
     </UbScreen>
   );
 }

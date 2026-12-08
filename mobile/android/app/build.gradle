@@ -110,6 +110,8 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    // ADR-065: Google's code scanner. Play services draws the camera; no camera permission.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

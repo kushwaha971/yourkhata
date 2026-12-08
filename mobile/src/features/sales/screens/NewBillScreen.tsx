@@ -16,6 +16,7 @@ import {
   UbText,
 } from '../../../design-system';
 import { toApiError } from '../../../api/client';
+import { useScanButton } from '../../../hooks/useScanButton';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -55,6 +56,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
     (order?.lines ?? []).map((l) => ({ item: { id: l.item_id, name: l.name, unitCode: '', allowDecimal: true, sellingPrice: l.rate, taxCode: '', onHand: null }, qty: Number(l.qty) }))
   );
   const [q, setQ] = useState('');
+  const scan = useScanButton(setQ, 'new-bill-scan');
   const [found, setFound] = useState<SellItem[] | null>(null);
   const [picked, setPicked] = useState<{ item: SellItem; qty: number } | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -221,7 +223,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
             onChange={(v) => setPaidNow(v === 'now')}
           />
         ) : null}
-        <UbSearchInput testID="new-bill-search" value={q} onChange={setQ} placeholder={t('app.sales.searchItem')} clearLabel={t('moneybook.common.close')} />
+        <UbSearchInput testID="new-bill-search" value={q} onChange={setQ} scan={scan} placeholder={t('app.sales.searchItem')} clearLabel={t('moneybook.common.close')} />
         {lines.length ? (
           <View>
             {lines.map((l, i) => (

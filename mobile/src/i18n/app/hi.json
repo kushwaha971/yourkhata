@@ -4801,5 +4801,20 @@
   "items.form.tag.stone": "पत्थर",
   "items.form.tag.title": "टैग की जानकारी",
   "items.form.tag.tola": "{tola} तोला",
-  "items.form.tag.wastage": "वेस्टेज"
+  "items.form.tag.wastage": "वेस्टेज",
+  "items.scan.camera": "कैमरा से स्कैन करें",
+  "items.scan.camera.barcode": "बारकोड",
+  "items.scan.camera.blockedBody": "फ़ोन की सेटिंग में YourKhata के लिए कैमरा चालू करें। या नीचे कोड लिखें।",
+  "items.scan.camera.blockedTitle": "कैमरा बंद है",
+  "items.scan.camera.find": "खोजें",
+  "items.scan.camera.hint": "बारकोड पर कैमरा रखें।",
+  "items.scan.camera.keepsWorking": "कैमरे के बिना भी सूची चलती रहती है।",
+  "items.scan.camera.title": "सामान खोजने के लिए स्कैन करें",
+  "items.scan.camera.torch": "टॉर्च",
+  "app.photo.camera": "फ़ोटो खींचें",
+  "app.photo.library": "फ़ोटो में से चुनें",
+  "app.photo.unreadable": "वह फ़ोटो खुल नहीं सकी। दूसरी आज़माएँ।",
+  "branding.logo.remove": "लोगो हटाएँ",
+  "branding.logo.saved": "लोगो सेव हो गया",
+  "branding.logo.removed": "लोगो हटा दिया"
 }

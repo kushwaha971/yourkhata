@@ -1,4 +1,6 @@
 import { api } from '../../../api/client';
+import { tokenStore } from '../../../api/tokenStore';
+import { API_BASE_URL } from '../../../config/env';
 
 /**
  * Dev's `customOrderService.ts` and `karigarService.ts`: a jeweller's made-
@@ -24,6 +26,8 @@ export interface CustomOrder {
   readonly status: CustomOrderStatus;
   readonly withKarigar: { readonly name: string; readonly issued_g: string | null } | null;
   readonly karigarId: string | null;
+  /** The design photo's file id, or null. */
+  readonly photoId: string | null;
 }
 type Wire = Record<string, unknown>;
 const toOrder = (w: Wire): CustomOrder => ({
@@ -31,6 +35,7 @@ const toOrder = (w: Wire): CustomOrder => ({
   approxWeightG: (w.approx_weight_g as string | null) ?? null, purity: String(w.purity), deliverOn: String(w.deliver_on),
   advance: String(w.advance ?? '0'), fixedRate: (w.fixed_rate as string | null) ?? null, status: w.status as CustomOrderStatus,
   withKarigar: (w.with_karigar as CustomOrder['withKarigar']) ?? null, karigarId: (w.karigar_id as string | null) ?? null,
+  photoId: (w.photo_id as string | null) ?? null,
 });
 export interface CustomOrderList {
   readonly rows: readonly CustomOrder[];
@@ -149,4 +154,17 @@ export const makeLotTag = async (lotId: string, body: { item_id: string; labour_
     // Dev's toTagBody: blanks as empty; the server works net out from gross − stone.
     tag: { tag_no: v.tagNo.trim(), purity: v.purity, gross_g: v.grossG.trim(), stone_g: v.stoneG.trim(), net_g: v.netG.trim(), making_type: v.makingType, making_value: v.makingValue.trim(), wastage_pct: v.wastagePct.trim(), huid: v.huid.trim() },
   });
+};
+
+/** POST /sales/custom-orders/{id}/photo, multipart `photo` (dev's `uploadOrderPhoto`; ADR-065 picks it). */
+export const uploadOrderPhoto = async (id: string, photo: { uri: string; name: string; type: string }): Promise<void> => {
+  const body = new FormData();
+  body.append('photo', photo as unknown as Blob);
+  await api.post(`/sales/custom-orders/${id}/photo`, body, { headers: { 'Content-Type': 'multipart/form-data' } });
+};
+
+/** An <Image> source for a stored file; `/files/{id}` wants the same bearer token as every request. */
+export const fileImage = (id: string): { uri: string; headers: Record<string, string> } => {
+  const access = tokenStore.current()?.access;
+  return { uri: `${API_BASE_URL}/files/${id}`, headers: access ? { Authorization: `Bearer ${access}` } : {} };
 };
