@@ -15,6 +15,7 @@ import {
   type UbChip,
 } from '../../../design-system';
 import { useDebounce } from '../../../hooks/useDebounce';
+import { useGreeting } from '../../businesses/components/useGreeting';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -217,10 +218,13 @@ export function PeopleScreen(): React.JSX.Element {
     return undefined;
   })();
 
+  // The personal book keeps no server notifications, so no bell: a bell that never rings is a dead button.
+  const { greeting, sheet } = useGreeting({ title: t('app.mb.title'), onProfile: () => nav.push({ name: 'profile' }) });
+
   return (
     <UbScreen
       testID="screen-moneybook"
-      title={t('app.mb.title')}
+      greeting={greeting}
       seamless={!!header}
       footer={<MoneyBookTabs />}
       overlay={emptyBook || firstLoad ? null : <UbFab testID="moneybook-add" label={t('app.mb.addPerson')} aboveTabs onPress={() => addPerson()} />}
@@ -280,6 +284,7 @@ export function PeopleScreen(): React.JSX.Element {
           />
         ))}
       </UbActionSheet>
+      {sheet}
     </UbScreen>
   );
 }

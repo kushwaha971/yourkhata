@@ -14,7 +14,10 @@ export type MoneyBookTab = 'people' | 'reminders' | 'report' | 'oldDues' | 'more
 export type MoneyBookRoute =
   | { readonly name: 'person'; readonly id: string }
   | { readonly name: 'entry'; readonly personId: string; readonly kind: EntryKind }
-  | { readonly name: 'addPerson'; readonly name0?: string };
+  | { readonly name: 'addPerson'; readonly name0?: string }
+  /** The greeting header's avatar and bell (owner, 8 Dec). */
+  | { readonly name: 'profile' }
+  | { readonly name: 'notifications' };
 
 interface Nav {
   readonly tab: MoneyBookTab;

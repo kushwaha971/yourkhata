@@ -12,7 +12,10 @@ export type LendingRoute =
   | { readonly name: 'newLoan'; readonly borrowerId?: string }
   | { readonly name: 'routes' }
   | { readonly name: 'messages' }
-  | { readonly name: 'settings' };
+  | { readonly name: 'settings' }
+  /** The greeting header's avatar and bell (owner, 8 Dec). */
+  | { readonly name: 'profile' }
+  | { readonly name: 'notifications' };
 
 interface Nav {
   readonly tab: LendingTab;

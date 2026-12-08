@@ -365,9 +365,16 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
               ))}
             </View>
           ) : !q && found.length ? null : (
-            <UbText variant="body" tone="muted" align="center" testID="new-bill-noitems" style={styles.none}>
-              {q ? t('app.sales.noItemMatch') : t('app.sales.noItems')}
-            </UbText>
+            <View style={styles.none}>
+              <UbText variant="body" tone="muted" align="center" testID="new-bill-noitems">
+                {q ? t('app.sales.noItemMatch') : t('app.sales.noItems')}
+              </UbText>
+              {q ? null : (
+                <UbButton testID="new-bill-add-item" variant="outline" fullWidth onPress={() => nav.push({ name: 'itemForm' })}>
+                  {t('app.home.addItem')}
+                </UbButton>
+              )}
+            </View>
           )
         ) : null}
       </ScrollView>
@@ -431,7 +438,7 @@ const styles = StyleSheet.create({
   party: { height: 56, borderRadius: 28, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: 8 },
   chev: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   picked: { borderRadius: 24, borderWidth: 2, padding: 16, gap: 4 },
-  none: { paddingVertical: 24 },
+  none: { paddingVertical: 24, gap: 16 },
   foot: { paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, gap: 8 },
   sheetSearch: { marginBottom: 8 },
   sheetList: { gap: 8 },

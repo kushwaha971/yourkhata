@@ -324,7 +324,7 @@
   "app.sales.itemsNote": "Items' price × quantity. GST, if any, is added when you save.",
   "app.sales.inStock": "{qty} in stock",
   "app.sales.noItemMatch": "No item with that name.",
-  "app.sales.noItems": "No items yet. Add items on the website first.",
+  "app.sales.noItems": "No items yet. Add your first item to start billing.",
   "app.party.lineBill": "Bill {number}",
   "app.party.linePaidBy": "Payment · {mode}",
   "app.party.mode.cash": "Cash",
@@ -4891,5 +4891,6 @@
   "app.home.switchBusiness": "Switch business",
   "app.home.openProfile": "Your profile",
   "sales.estimate.markSent": "Mark sent",
-  "app.sales.customerRequired": "Choose a saved customer"
+  "app.sales.customerRequired": "Choose a saved customer",
+  "app.home.openNow": "open now"
 }

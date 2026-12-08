@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -20,9 +20,8 @@ import { timeOfDay } from '../../../utils/dates';
 import { rupees } from '../../../utils/money';
 import { markReady } from '../../../utils/perf';
 import { selectAuth } from '../../auth/redux/authSlice';
-import { placeChanged } from '../../businesses/redux/businessesSlice';
+import { useGreeting } from '../../businesses/components/useGreeting';
 import { BusinessTabs } from '../components/BusinessTabs';
-import { unreadCount } from '../../notifications/api/notificationService';
 import { useBusinessNav } from '../navigation';
 import { usePathOpener } from '../usePathOpener';
 import { fetchHome, selectBusiness } from '../redux/businessSlice';
@@ -47,16 +46,8 @@ export function HomeScreen(): React.JSX.Element {
   const name = session?.tenants.find((x) => x.id === session.activeTenantId)?.name ?? t('app.name.shop');
 
   const load = useCallback((refresh = false) => dispatch(fetchHome({ refresh })), [dispatch]);
-  // Good morning / afternoon / evening by the shop's clock (IST).
-  const hour = new Date(Date.now() + 5.5 * 3600e3).getUTCHours();
-  const hello = t(hour < 12 ? 'app.home.greeting.morning' : hour < 17 ? 'app.home.greeting.afternoon' : 'app.home.greeting.evening');
-  // The bell's dot is the server's unread count, read again whenever Home is drawn afresh.
-  const [unread, setUnread] = useState(0);
-  useEffect(() => {
-    const c = new AbortController();
-    unreadCount(c.signal).then(setUnread).catch(() => undefined);
-    return () => c.abort();
-  }, [home]);
+  const { greeting, sheet } = useGreeting({ title: name, onProfile: () => nav.push({ name: 'myProfile' }), onBell: () => nav.push({ name: 'notifications' }), refresh: home });
+
   useEffect(() => {
     const request = load();
     return () => request.abort();
@@ -167,17 +158,7 @@ export function HomeScreen(): React.JSX.Element {
     <UbScreen
       testID="screen-business-home"
       // Owner, 8 Dec: the greeting header — who is signed in, the business in bold, the bell.
-      greeting={{
-        testID: 'home-greeting',
-        hello: session?.name ? t('app.home.greeting.named', { greeting: hello, name: session.name.split(' ')[0] ?? session.name }) : hello,
-        person: session?.name || name,
-        personLabel: t('app.home.openProfile'),
-        onPerson: () => nav.push({ name: 'myProfile' }),
-        title: name,
-        titleLabel: t('app.home.switchBusiness'),
-        onTitle: () => dispatch(placeChanged({ screen: 'hub' })),
-        bell: { label: unread > 0 ? `${t('notifications.bell.label')}, ${unread}` : t('notifications.bell.label'), onPress: () => nav.push({ name: 'notifications' }), dot: unread > 0, testID: 'home-bell' },
-      }}
+      greeting={greeting}
       header={
         figures.main || figures.side ? (
           <UbBalanceCard
@@ -198,6 +179,7 @@ export function HomeScreen(): React.JSX.Element {
       >
         {body}
       </ScrollView>
+      {sheet}
     </UbScreen>
   );
 }

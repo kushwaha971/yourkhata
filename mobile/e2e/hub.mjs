@@ -110,6 +110,7 @@ for (const size of SIZES) {
   if (SHOTS) shot(`hub-opened-${size}`);
 
   tap(byId('greeting-title', dump()));
+  tap((await waitId('switch-all', 8000)).hit); // ▾ opens the switcher sheet; its last row is the full page
   r = await waitId('screen-hub', 10000);
   check(`Home's Switch returns to the hub ${at}`, !!r.hit);
   r = await waitText('Current', 5000);

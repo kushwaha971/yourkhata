@@ -23,7 +23,8 @@ import { UbText } from './UbText';
  *
  * - A tab's own screen: an optional row of 48 pt round icon buttons
  *   (`icons`: e.g. Your businesses on the left), then the 26 pt title.
- * - A pushed screen: a round back (or close) button, the title CENTRED, and
+ * - A pushed screen: a round back button (← on every screen, owner 8 Dec — a
+ *   writing screen keeps `close` only for its spoken label), the title CENTRED, and
  *   the screen's one action on the right (an equal space when there is none,
  *   so the title stays in the middle).
  * - `kind="form"`: white all the way down, a round back button, and the
@@ -137,7 +138,7 @@ function UbScreenBase({
         ) : null}
         {!greeting && (back || title || action) ? (
           <View style={styles.titleRow}>
-            {back ? <RoundButton icon={back.close ? 'close' : 'back'} label={back.label} onPress={back.onPress} testID={back.testID} /> : null}
+            {back ? <RoundButton icon="back" label={back.label} onPress={back.onPress} testID={back.testID} /> : null}
             {title ? (
               <View style={[styles.titleText, centred && styles.centred]}>
                 <UbText

@@ -20,7 +20,6 @@ import {
 } from '../../auth/api/authService';
 import { refreshSession } from '../../auth/redux/authThunks';
 import { formatMobile } from '../../auth/view-model/authDisplay';
-import { useBusinessNav } from '../../business/navigation';
 
 const TEN = /^\d{0,10}$/;
 
@@ -30,11 +29,10 @@ const TEN = /^\d{0,10}$/;
  * number, then the code — after which that number signs in and every
  * business and its data stay as they were.
  */
-export function MyProfileScreen(): React.JSX.Element {
+export function MyProfileScreen({ onBack }: Readonly<{ onBack: () => void }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
-  const nav = useBusinessNav();
   const session = useAppSelector(s => s.auth.session);
   const [name, setName] = useState(session?.name ?? '');
   const [nameError, setNameError] = useState<string | null>(null);
@@ -109,7 +107,7 @@ export function MyProfileScreen(): React.JSX.Element {
       title={t('settings.me.title')}
       back={{
         label: t('app.common.back'),
-        onPress: nav.pop,
+        onPress: onBack,
         testID: 'me-back',
       }}
     >

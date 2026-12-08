@@ -115,6 +115,7 @@ for (const size of SIZES) {
   await waitId('screen-business-home', 8000);
 
   tap(byId('greeting-title', dump()));
+  tap((await waitId('switch-all', 8000)).hit); // ▾ opens the switcher sheet; its last row is the full page
   r = await waitId('screen-hub', 8000);
   check(`Switch opens Your businesses ${at}`, !!r.hit);
   tap(byText('Sharma Kirana Store', dump()));

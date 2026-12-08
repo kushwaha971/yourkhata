@@ -70,6 +70,7 @@ import { ScheduleHScreen } from '../reports/screens/ScheduleHScreen';
 import { ExchangeScreen } from '../sales/screens/ExchangeScreen';
 import { NotificationsScreen } from '../notifications/screens/NotificationsScreen';
 import { WebPartScreen } from './screens/WebPartScreen';
+import { usePathOpener } from './usePathOpener';
 
 /** The web's live menu, on the phone's More: the parts with no tab of their own. */
 function BusinessParts(): React.JSX.Element {
@@ -179,6 +180,7 @@ const partStyles = StyleSheet.create({ sections: { gap: 4 } });
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
   const { tab, stack, pop } = useBusinessNav();
+  const openPath = usePathOpener();
   const top = stack[stack.length - 1];
   if (top?.name === 'party') return <PartyScreen key={top.id} id={top.id} />;
   if (top?.name === 'partyEntry') return <PartyEntryScreen key={top.id} id={top.id} />;
@@ -200,7 +202,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'payments') return <PaymentsScreen />;
   if (top?.name === 'payment') return <PaymentScreen key={top.id} id={top.id} />;
   if (top?.name === 'data') return <DataScreen />;
-  if (top?.name === 'myProfile') return <MyProfileScreen />;
+  if (top?.name === 'myProfile') return <MyProfileScreen onBack={pop} />;
   if (top?.name === 'businessProfile') return <BusinessProfileScreen />;
   if (top?.name === 'shopFeatures') return <ShopFeaturesScreen />;
   if (top?.name === 'devices') return <DevicesScreen />;
@@ -225,7 +227,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'reports') return <ReportsScreen />;
   if (top?.name === 'register') return <RegisterScreen key={top.book} book={top.book} />;
   if (top?.name === 'gst') return <GstScreen />;
-  if (top?.name === 'notifications') return <NotificationsScreen />;
+  if (top?.name === 'notifications') return <NotificationsScreen onBack={pop} onOpen={openPath} />;
   if (top?.name === 'exchange') return <ExchangeScreen key={top.id} id={top.id} />;
   if (top?.name === 'scheduleH') return <ScheduleHScreen />;
   if (top?.name === 'profit') return <ProfitScreen />;

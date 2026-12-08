@@ -6,8 +6,6 @@ import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { BRAND } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
-import { useBusinessNav } from '../../business/navigation';
-import { usePathOpener } from '../../business/usePathOpener';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { listNotifications, markAllRead, markRead, type NotificationRow } from '../api/notificationService';
 
@@ -27,10 +25,9 @@ const when = (iso: string, t: (k: string, v?: Record<string, string | number>) =
  * marks it read and opens the screen it is about (the server's route, the
  * phone's own screen where it has one). The words are the server's.
  */
-export function NotificationsScreen(): React.JSX.Element {
+/** `onOpen` opens a notification's screen in the app showing it; without one, a tap only marks it read. */
+export function NotificationsScreen({ onBack, onOpen }: Readonly<{ onBack: () => void; onOpen?: (path: string, title: string) => void }>): React.JSX.Element {
   const { t } = useTranslation();
-  const nav = useBusinessNav();
-  const open = usePathOpener();
   const today = todayIst();
   const [rows, setRows] = useState<NotificationRow[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -61,7 +58,7 @@ export function NotificationsScreen(): React.JSX.Element {
       setRows((r) => (r ?? []).map((x) => (x.id === row.id ? { ...x, isRead: true } : x)));
       void markRead(row.id).catch(() => undefined);
     }
-    if (row.route !== '/notifications') open(row.route, row.title);
+    if (onOpen && row.route !== '/notifications') onOpen(row.route, row.title);
   };
   const unread = (rows ?? []).some((r) => !r.isRead);
 
@@ -96,7 +93,7 @@ export function NotificationsScreen(): React.JSX.Element {
               title={row.title}
               sub={when(row.createdAt, t, today)}
               note={row.body || undefined}
-              chevron={row.route !== '/notifications'}
+              chevron={!!onOpen && row.route !== '/notifications'}
               first={i === 0}
               last={i === rows.length - 1}
               onPress={() => tap(row)}
@@ -118,7 +115,7 @@ export function NotificationsScreen(): React.JSX.Element {
       testID="screen-notifications"
       kind="pushed"
       title={t('notifications.title')}
-      back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'notifications-back' }}
+      back={{ label: t('app.common.back'), onPress: onBack, testID: 'notifications-back' }}
       action={
         unread
           ? {

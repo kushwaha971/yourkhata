@@ -151,6 +151,7 @@ check('S4 …still one business on the server', mine.length === 1, mine.map((x) 
 tap(byId('setup-open', dump()));
 await waitId('screen-business-home', 15000);
 tap((await waitId('greeting-title', 8000)).hit);
+tap((await waitId('switch-all', 8000)).hit); // ▾ opens the switcher sheet; its last row is the full page
 tap((await waitId('hub-start', 8000)).hit);
 await waitId('screen-setup-kind', 8000);
 const long = 'Shri%sGanesh%sKirana%sand%sGeneral%sStore%s'.repeat(4).slice(0, 190);

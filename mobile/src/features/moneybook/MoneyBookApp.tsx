@@ -1,3 +1,5 @@
+import { NotificationsScreen } from '../notifications/screens/NotificationsScreen';
+import { MyProfileScreen } from '../settings/screens/MyProfileScreen';
 import { useMoneyBookNav, MoneyBookNavProvider } from './navigation';
 import { AddPersonScreen } from './screens/AddPersonScreen';
 import { EntryScreen } from './screens/EntryScreen';
@@ -10,8 +12,10 @@ import { ReportScreen } from './screens/ReportScreen';
 
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
-  const { tab, stack } = useMoneyBookNav();
+  const { tab, stack, pop } = useMoneyBookNav();
   const top = stack[stack.length - 1];
+  if (top?.name === 'profile') return <MyProfileScreen onBack={pop} />;
+  if (top?.name === 'notifications') return <NotificationsScreen onBack={pop} />;
   if (top?.name === 'person') return <PersonScreen key={top.id} id={top.id} />;
   if (top?.name === 'entry') return <EntryScreen personId={top.personId} kind={top.kind} />;
   if (top?.name === 'addPerson') return <AddPersonScreen initialName={top.name0} />;

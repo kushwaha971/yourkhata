@@ -125,4 +125,16 @@ describe('Business · Home', () => {
     await fireEvent.press(await screen.findByTestId('greeting-person'));
     expect(await screen.findByTestId('screen-my-profile')).toBeTruthy();
   });
+
+  /** A ▾ promises a pick in place: it opened a whole page instead (owner, 8 Dec). */
+  it('opens the businesses in a sheet from ▾, the open one ticked, and the full page from its last row', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('greeting-title'));
+    expect(await screen.findByTestId('switch-current')).toBeTruthy();
+    expect(screen.getByTestId('switch-business')).toBeTruthy();
+    expect(screen.getByTestId('screen-business-home')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('switch-all'));
+    expect(await screen.findByTestId('screen-hub')).toBeTruthy();
+  });
 });

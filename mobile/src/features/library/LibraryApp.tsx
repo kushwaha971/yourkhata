@@ -1,3 +1,5 @@
+import { NotificationsScreen } from '../notifications/screens/NotificationsScreen';
+import { MyProfileScreen } from '../settings/screens/MyProfileScreen';
 import { View } from 'react-native';
 
 import { UbListRow } from '../../design-system';
@@ -31,8 +33,10 @@ function LibraryParts(): React.JSX.Element {
 
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
-  const { tab, stack } = useLibraryNav();
+  const { tab, stack, pop } = useLibraryNav();
   const top = stack[stack.length - 1];
+  if (top?.name === 'profile') return <MyProfileScreen onBack={pop} />;
+  if (top?.name === 'notifications') return <NotificationsScreen onBack={pop} />;
   if (top?.name === 'student') return <StudentScreen key={top.id} id={top.id} />;
   if (top?.name === 'attendance') return <AttendanceScreen />;
   if (top?.name === 'messages') return <LibraryMessagesScreen />;

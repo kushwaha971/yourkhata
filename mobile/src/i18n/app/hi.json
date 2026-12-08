@@ -324,7 +324,7 @@
   "app.sales.itemsNote": "सामान का दाम × मात्रा। GST हो तो सेव करते समय जुड़ेगा।",
   "app.sales.inStock": "{qty} स्टॉक में",
   "app.sales.noItemMatch": "इस नाम का सामान नहीं।",
-  "app.sales.noItems": "अभी कोई सामान नहीं। पहले वेबसाइट पर सामान जोड़ें।",
+  "app.sales.noItems": "अभी कोई सामान नहीं। बिल बनाने के लिए पहला सामान जोड़ें।",
   "app.party.lineBill": "बिल {number}",
   "app.party.linePaidBy": "भुगतान · {mode}",
   "app.party.mode.cash": "नक़द",
@@ -4891,5 +4891,6 @@
   "app.home.switchBusiness": "व्यापार बदलें",
   "app.home.openProfile": "आपकी प्रोफ़ाइल",
   "sales.estimate.markSent": "भेजा गया मानें",
-  "app.sales.customerRequired": "कोई सेव किया ग्राहक चुनें"
+  "app.sales.customerRequired": "कोई सेव किया ग्राहक चुनें",
+  "app.home.openNow": "अभी खुला"
 }

@@ -3,6 +3,7 @@ import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-nat
 
 import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbField, UbListRow, UbPillTabs, UbScreen, UbSkeleton, UbText, UbToggleRow } from '../../../design-system';
 import { toApiError } from '../../../api/client';
+import { useGreeting } from '../../businesses/components/useGreeting';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -10,7 +11,6 @@ import { BRAND, useColours } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
 import { markReady } from '../../../utils/perf';
 import { uuid4 } from '../../../utils/uuid';
-import { placeChanged } from '../../businesses/redux/businessesSlice';
 import { collect, getToday, notPaid, previewCollect, recordMessage } from '../api/lendingService';
 import { LendingTabs } from '../components/LendingTabs';
 import { useLendingNav } from '../navigation';
@@ -36,7 +36,6 @@ const dayMonth = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStrin
  */
 export function TodayScreen(): React.JSX.Element {
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
   const colours = useColours();
   const nav = useLendingNav();
   const today = todayIst();
@@ -110,15 +109,18 @@ export function TodayScreen(): React.JSX.Element {
     );
   })();
 
+  const greetNav = useLendingNav();
+  const businessName = useAppSelector((st) => st.auth.session?.tenants.find((x) => x.id === st.auth.session?.activeTenantId)?.name) ?? t('app.hub.title');
+  const { greeting, sheet } = useGreeting({ title: businessName, onProfile: () => greetNav.push({ name: 'profile' }), onBell: () => greetNav.push({ name: 'notifications' }) });
   return (
-    <UbScreen testID="screen-lending-today" title={t('lending.today.title')}
-      icons={{ start: { icon: 'apps', label: t('app.hub.title'), onPress: () => dispatch(placeChanged({ screen: 'hub' })), testID: 'lending-hub' } }}
+    <UbScreen testID="screen-lending-today" greeting={greeting}
       footer={<LendingTabs />}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         <UbText variant="body" tone="ink2">{t('lending.today.subtitle', { day: dayWords, name: round?.name ?? lender })}</UbText>
         {body}
       </ScrollView>
+      {sheet}
       {collecting ? <CollectSheet loan={collecting} lender={lender} onClose={() => setCollecting(null)} onSaved={reload} /> : null}
       {notPaying ? <NotPaidSheet loan={notPaying} onClose={() => setNotPaying(null)} onSaved={reload} /> : null}
     </UbScreen>

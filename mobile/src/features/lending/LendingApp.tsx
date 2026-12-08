@@ -1,3 +1,5 @@
+import { NotificationsScreen } from '../notifications/screens/NotificationsScreen';
+import { MyProfileScreen } from '../settings/screens/MyProfileScreen';
 import { View } from 'react-native';
 
 import { UbListRow } from '../../design-system';
@@ -30,8 +32,10 @@ function LendingParts(): React.JSX.Element {
 
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
-  const { tab, stack } = useLendingNav();
+  const { tab, stack, pop } = useLendingNav();
   const top = stack[stack.length - 1];
+  if (top?.name === 'profile') return <MyProfileScreen onBack={pop} />;
+  if (top?.name === 'notifications') return <NotificationsScreen onBack={pop} />;
   if (top?.name === 'loan') return <LoanScreen key={top.id} id={top.id} />;
   if (top?.name === 'borrower') return <BorrowerScreen key={top.id} id={top.id} />;
   if (top?.name === 'newLoan') return <NewLoanScreen borrowerId={top.borrowerId} />;

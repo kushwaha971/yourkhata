@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { UbBadge, UbButton, UbEmptyState, UbListRow, UbScreen, UbSkeleton, UbText } from '../../../design-system';
+import { useGreeting } from '../../businesses/components/useGreeting';
+import { useAppSelector } from '../../../store/hooks';
 import { useTranslation } from '../../../i18n/useTranslation';
-import { useAppDispatch } from '../../../store/hooks';
+
 import { BRAND, useColours } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
 import { markReady } from '../../../utils/perf';
-import { placeChanged } from '../../businesses/redux/businessesSlice';
 import { getHome } from '../api/libraryService';
 import { LibraryTabs } from '../components/LibraryTabs';
 import { useLibraryNav } from '../navigation';
@@ -31,7 +32,6 @@ export function StudentListRow({ s, today, first, last, onPress }: Readonly<{ s:
  */
 export function LibraryHomeScreen(): React.JSX.Element {
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
   const colours = useColours();
   const nav = useLibraryNav();
   const today = todayIst();
@@ -93,15 +93,18 @@ export function LibraryHomeScreen(): React.JSX.Element {
     );
   })();
 
+  const greetNav = useLibraryNav();
+  const businessName = useAppSelector((st) => st.auth.session?.tenants.find((x) => x.id === st.auth.session?.activeTenantId)?.name) ?? t('app.hub.title');
+  const { greeting, sheet } = useGreeting({ title: businessName, onProfile: () => greetNav.push({ name: 'profile' }), onBell: () => greetNav.push({ name: 'notifications' }) });
   return (
-    <UbScreen testID="screen-library-home" title={t('library.home.title')}
-      icons={{ start: { icon: 'apps', label: t('app.hub.title'), onPress: () => dispatch(placeChanged({ screen: 'hub' })), testID: 'library-hub' } }}
+    <UbScreen testID="screen-library-home" greeting={greeting}
       footer={<LibraryTabs />}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         {home ? <UbText variant="body" tone="ink2">{t('library.home.subtitle', { day: t(`library.weekday.${WEEKDAYS[date.getDay()]}`), date: `${date.getDate()} ${MONTHS[date.getMonth()]}`, name: home.name })}</UbText> : null}
         {body}
       </ScrollView>
+      {sheet}
     </UbScreen>
   );
 }
