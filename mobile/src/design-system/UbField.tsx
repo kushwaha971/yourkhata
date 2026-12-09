@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useFont } from '../i18n/useFont';
 import { radius, space, TYPE, useColours } from '../theme';
+import { fieldEdge } from './fieldEdge';
 
 import { UbText } from './UbText';
 
@@ -32,8 +33,7 @@ const UbFieldBase = forwardRef<TextInputRef, UbFieldProps>(function UbField(
   const colours = useColours();
   const [focused, setFocused] = useState(false);
   const { font } = useFont();
-  // Components v2 (item 18): a soft grey pill at rest; a teal ring while typing, a red one when refused.
-  const edge = error ? { borderWidth: 2, borderColor: colours.give, backgroundColor: colours.surface } : focused ? { borderWidth: 2, borderColor: colours.tealInk, backgroundColor: colours.surface } : { borderWidth: 2, borderColor: 'transparent', backgroundColor: colours.fill };
+  const edge = fieldEdge(colours, { error: !!error, focused, disabled: !editable });
   return (
     <View style={styles.wrap}>
       {labelHidden ? null : (

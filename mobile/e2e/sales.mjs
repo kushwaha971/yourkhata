@@ -64,6 +64,7 @@ const signIn = async () => {
   tap(byId('login-send', dump()));
   lastCodeAt = Date.now();
   await waitText('Enter the code', 15000);
+  if (SHOTS) shot(`login-code-${shell('wm size').trim().split(' ').pop()}`);
   const code = await otpFor(mobile);
   tap(byId('login-code', dump()));
   type(code);

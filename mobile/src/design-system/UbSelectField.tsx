@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, useColours } from '../theme';
+import { fieldEdge } from './fieldEdge';
 
 import { UbIcon } from './UbIcon';
 import { UbText } from './UbText';
@@ -21,7 +22,7 @@ function UbSelectFieldBase({
   testID,
 }: Readonly<{ label: string; value?: string; placeholder?: string; error?: string; hint?: string; onPress: () => void; testID?: string }>) {
   const colours = useColours();
-  const edge = error ? { borderColor: colours.give, backgroundColor: colours.surface } : { borderColor: 'transparent', backgroundColor: colours.fill };
+  const edge = fieldEdge(colours, { error: !!error });
   return (
     <View style={styles.wrap}>
       <UbText variant="fieldLabel" tone="ink2" style={styles.inset}>

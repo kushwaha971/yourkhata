@@ -110,7 +110,9 @@ page has no tab row on dev, so the phone has none either.
    strip component stays in the design system, unused.
 2. Grey fields at rest (components v2 item 18) vs the owner's 8 Dec note that
    they look disabled → white with an outline, teal while typing, red on a
-   mistake; only a disabled field is grey.
+   mistake; only a disabled field is grey. **Built (9 Dec)** as the owner's
+   note, in one rule (`design-system/fieldEdge.ts`) used by every text field,
+   picker, search box, the code tiles and the bill/purchase party pickers.
 3. Chips row (Parties design) vs one search with a filter button (components
    v2 item 3, approved). Customers and Suppliers now follow the WEBSITE, which
    has both: search + Filters, then the quick chips.

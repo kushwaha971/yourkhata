@@ -8,6 +8,7 @@ import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useColours } from '../../../theme';
+import { fieldEdge } from '../../../design-system/fieldEdge';
 import { todayIst } from '../../../utils/dates';
 import { formatInr } from '../../../utils/money';
 import { useBusinessNav } from '../../business/navigation';
@@ -165,7 +166,7 @@ export function NewPurchaseScreen({ kind }: Readonly<{ kind: BuyKind }>): React.
           accessibilityRole="button"
           accessibilityLabel={`${t('purchases.editor.supplier')}: ${supplier?.name ?? t('purchases.editor.supplierPlaceholder')}`}
           onPress={() => setSheet(true)}
-          style={({ pressed }) => [styles.party, { backgroundColor: pressed ? colours.line : colours.fill }]}
+          style={({ pressed }) => [styles.party, fieldEdge(colours, { focused: pressed })]}
         >
           {supplier ? <UbAvatar name={supplier.name} size={36} /> : <UbIcon name="truck" size={22} color={colours.muted} />}
           <UbText variant={supplier ? 'inputValue' : 'input'} tone={supplier ? 'ink' : 'muted'} numberOfLines={1} style={styles.flex}>

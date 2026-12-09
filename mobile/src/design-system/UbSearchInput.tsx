@@ -1,8 +1,9 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useFont } from '../i18n/useFont';
 import { BRAND, radius, TYPE, useColours } from '../theme';
+import { fieldEdge } from './fieldEdge';
 
 import { UbIcon } from './UbIcon';
 import { UbText } from './UbText';
@@ -33,13 +34,16 @@ function UbSearchInputBase({
 }>) {
   const colours = useColours();
   const { font } = useFont();
+  const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.box, { backgroundColor: colours.fill }]}>
+    <View style={[styles.box, fieldEdge(colours, { focused })]}>
       <UbIcon name="search" size={22} color={colours.muted} />
       <TextInput
         testID={testID}
         value={value}
         onChangeText={onChange}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         accessibilityLabel={placeholder}
         numberOfLines={1}
@@ -72,7 +76,7 @@ function UbSearchInputBase({
           >
             <UbIcon name="filter" size={22} color={colours.ink} />
             {filter.count ? (
-              <View style={[styles.count, { backgroundColor: BRAND.teal, borderColor: colours.fill }]}>
+              <View style={[styles.count, { backgroundColor: BRAND.teal, borderColor: colours.surface }]}>
                 <UbText variant="badge" tone="white" tabular style={styles.countText}>
                   {String(filter.count)}
                 </UbText>

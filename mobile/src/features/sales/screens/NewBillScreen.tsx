@@ -21,6 +21,7 @@ import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useColours } from '../../../theme';
+import { fieldEdge } from '../../../design-system/fieldEdge';
 import { longDay, todayIst } from '../../../utils/dates';
 import { formatInr, rupees } from '../../../utils/money';
 import { useBusinessNav } from '../../business/navigation';
@@ -271,7 +272,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
           accessibilityRole="button"
           accessibilityLabel={`${t('app.sales.billFor')}: ${party?.name ?? t('app.sales.walkIn')}`}
           onPress={() => setSheet(true)}
-          style={({ pressed }) => [styles.party, { backgroundColor: pressed ? colours.line : colours.fill }]}
+          style={({ pressed }) => [styles.party, fieldEdge(colours, { focused: pressed })]}
         >
           {party ? <UbAvatar name={party.name} size={36} /> : <UbIcon name="users" size={22} color={colours.muted} />}
           <UbText variant="inputValue" numberOfLines={1} style={styles.flex}>

@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { radius, useColours } from '../theme';
+import { fieldEdge } from './fieldEdge';
 
 import { UbText } from './UbText';
 
@@ -51,9 +52,8 @@ function UbOtpInputBase({ length, value, onChange, onComplete, label, invalid, d
             style={[
               styles.cell,
               {
-                // Components v2 (item 20): grey tiles; the one being typed is teal-ringed, filled ones white.
-                backgroundColor: invalid ? colours.giveBg : current || value[i] ? colours.surface : colours.fill,
-                borderColor: invalid ? colours.give : current ? colours.tealInk : value[i] ? colours.line : 'transparent',
+                // White outlined tiles (owner, 8 Dec: grey reads as disabled); the one being typed is teal-ringed, a refused code red.
+                ...fieldEdge(colours, { error: invalid, focused: current, disabled }),
               },
             ]}
           >
