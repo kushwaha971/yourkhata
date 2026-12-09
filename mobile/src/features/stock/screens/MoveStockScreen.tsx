@@ -15,6 +15,7 @@ import {
   UbText,
 } from '../../../design-system';
 import { toApiError } from '../../../api/client';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -61,6 +62,8 @@ export function MoveStockScreen(): React.JSX.Element {
   const [found, setFound] = useState<SellItem[]>([]);
   const [busy, setBusy] = useState(false);
   const key = useRef(newKey());
+  // Dev's transfer page: without `inventory.stock.adjust` it says so and asks the server nothing.
+  const canMove = usePermissions().can('inventory.stock.adjust');
 
   const load = useCallback((signal?: AbortSignal) => {
     listPlaces(signal).then(
@@ -76,10 +79,11 @@ export function MoveStockScreen(): React.JSX.Element {
     );
   }, []);
   useEffect(() => {
+    if (!canMove) return;
     const c = new AbortController();
     load(c.signal);
     return () => c.abort();
-  }, [load]);
+  }, [load, canMove]);
   useEffect(() => {
     if (places) markReady('move-stock');
   }, [places]);
@@ -154,6 +158,16 @@ export function MoveStockScreen(): React.JSX.Element {
   };
 
   const body = (() => {
+    if (!canMove)
+      return (
+        <UbEmptyState
+          testID="move-no-access"
+          icon="shield"
+          tone="muted"
+          title={t('items.noAccess.title')}
+          description={t('stock.transfer.noAccess')}
+        />
+      );
     if (!places && failed)
       return (
         <UbEmptyState

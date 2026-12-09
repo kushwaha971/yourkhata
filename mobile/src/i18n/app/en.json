@@ -4887,5 +4887,6 @@
   "app.sales.dateBad": "Enter a date like 05/12/2026.",
   "app.sales.dateFuture": "This date has not come yet.",
   "app.sales.rangeOrder": "From must be on or before To.",
-  "app.sales.rangeBoth": "Enter both dates."
+  "app.sales.rangeBoth": "Enter both dates.",
+  "items.noAccess.title": "Items are not available"
 }

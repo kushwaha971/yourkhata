@@ -4887,5 +4887,6 @@
   "app.sales.dateBad": "तारीख ऐसे लिखें: 05/12/2026",
   "app.sales.dateFuture": "यह तारीख अभी आई नहीं है।",
   "app.sales.rangeOrder": "\"से\" की तारीख \"तक\" से पहले या उसी दिन हो।",
-  "app.sales.rangeBoth": "दोनों तारीखें लिखें।"
+  "app.sales.rangeBoth": "दोनों तारीखें लिखें।",
+  "items.noAccess.title": "आइटम उपलब्ध नहीं हैं"
 }

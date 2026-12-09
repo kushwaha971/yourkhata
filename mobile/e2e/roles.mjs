@@ -11,7 +11,7 @@
  */
 import {
   apiSignIn, byId, byText, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor,
-  reset, shell, shot, sleep, tap, type, waitFor, waitId, waitText,
+  reset, scrollToId, shell, shot, sleep, tap, type, waitFor, waitId, waitText,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -108,6 +108,15 @@ if (expect.readItems) {
   check(`Archive is shown exactly when the server allows it (${expect.addItem})`, !!byId('item-archive', r.nodes) === expect.addItem);
   if (SHOTS) shot('roles-staff-item');
 }
+// More: each part is listed exactly when the server lets the member read it (dev's nav `permission`).
+{ const back = byId('item-back', dump()); if (back) tap(back); }
+tap((await waitId('tab-more', 10000)).hit);
+const purch = await scrollToId('more-purchases', may.has('purchases.bill.read') ? 30000 : 8000).catch(() => null);
+check(`More lists Purchases exactly when the server allows it (${may.has('purchases.bill.read')})`, !!purch?.hit === may.has('purchases.bill.read'));
+const count = await scrollToId('more-stock-count', 30000).catch(() => null);
+r = { nodes: dump() };
+check(`More lists Move stock exactly when the server allows changing stock (${may.has('inventory.stock.adjust')})`, !!count?.hit && !!byId('more-move-stock', r.nodes) === may.has('inventory.stock.adjust'), r.nodes.map((n) => n.id).filter(Boolean).join(' ').slice(0, 300));
+if (SHOTS) shot('roles-staff-more');
 const errors = jsErrors();
 check('no crash or JS error', errors.length === 0, errors.slice(0, 2).join(' | '));
 finish('mobile roles');

@@ -71,6 +71,21 @@ import { ExchangeScreen } from '../sales/screens/ExchangeScreen';
 import { NotificationsScreen } from '../notifications/screens/NotificationsScreen';
 import { WebPartScreen } from './screens/WebPartScreen';
 import { usePathOpener } from './usePathOpener';
+import { usePermissions } from '../../hooks/usePermissions';
+
+/** Each More row's permission, as dev's Shop nav (`shop/app.ts`) gives it; account rows follow their own rules. */
+const MORE_PERMISSION: Readonly<Record<string, string>> = {
+  'custom-orders': 'sales.invoice.read', sites: 'sales.invoice.read', 'phone-orders': 'sales.invoice.read',
+  'open-orders': 'sales.invoice.read', schemes: 'sales.invoice.read', vehicles: 'sales.invoice.read',
+  repairs: 'sales.invoice.read', 'old-gold': 'sales.invoice.read', estimates: 'sales.estimate.read',
+  'sales-orders': 'sales.estimate.read', challans: 'sales.invoice.read', 'credit-notes': 'sales.invoice.read',
+  suppliers: 'parties.party.read', purchases: 'purchases.bill.read', 'purchase-orders': 'purchases.bill.read',
+  'debit-notes': 'purchases.bill.read', expenses: 'expenses.expense.read', cashbook: 'expenses.expense.read',
+  reports: 'reports.basic.read', rates: 'inventory.item.read', expiry: 'inventory.stock.read',
+  'short-book': 'inventory.item.read', 'find-imei': 'inventory.stock.read', 'stock-summary': 'inventory.stock.read',
+  'low-stock': 'inventory.stock.read', 'price-lists': 'inventory.item.read', 'move-stock': 'inventory.stock.adjust',
+  'stock-count': 'inventory.stock.read', 'print-labels': 'inventory.item.read', payments: 'payments.payment.read',
+};
 
 /** The web's live menu, on the phone's More: the parts with no tab of their own. */
 function BusinessParts(): React.JSX.Element {
@@ -84,6 +99,7 @@ function BusinessParts(): React.JSX.Element {
   // Dev's settings access: staff do not open the business pages.
   const canViewSettings = myRole !== 'staff';
   const owner = useAppSelector((s) => s.auth.session?.tenants.find((x) => x.id === s.auth.session?.activeTenantId)?.role === 'owner');
+  const { can } = usePermissions();
   type Row = { id: string; title: string; icon: IconName; go: BusinessRoute; show?: boolean };
   // Dev's Shop sections, in its order, so a row sits where the website puts it.
   const sections: { head: string; rows: Row[] }[] = [
@@ -161,7 +177,9 @@ function BusinessParts(): React.JSX.Element {
   return (
     <View style={partStyles.sections}>
       {sections.map((sec) => {
-        const rows = sec.rows.filter((r) => r.show !== false);
+        // Dev's nav hides a part the role may not read (each entry's `permission`), Move stock included.
+        const rows = sec.rows.filter((r) => r.show !== false && (!MORE_PERMISSION[r.id] || can(MORE_PERMISSION[r.id])));
+        if (!rows.length) return null;
         return (
           <UbSection key={sec.head} head={t(sec.head)}>
             <View>

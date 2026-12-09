@@ -93,4 +93,20 @@ describe('Business · roles', () => {
     expect(screen.queryByTestId('quick-item')).toBeNull();
     expect(screen.queryByTestId('quick-remind')).toBeNull();
   });
+
+  it('More lists only the parts the role may read, as the website’s menu does — no Move stock without stock.adjust', async () => {
+    server(['parties.party.read', 'sales.invoice.read', 'inventory.stock.read']);
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-more'));
+    expect(await screen.findByTestId('more-stock-summary')).toBeTruthy();
+    expect(screen.getByTestId('more-suppliers')).toBeTruthy();
+    for (const id of ['move-stock', 'purchases', 'expenses', 'reports', 'payments', 'price-lists']) expect(screen.queryByTestId(`more-${id}`)).toBeNull();
+  });
+
+  it('a role that may move stock sees Move stock', async () => {
+    server(['inventory.stock.read', 'inventory.stock.adjust']);
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-more'));
+    expect(await screen.findByTestId('more-move-stock')).toBeTruthy();
+  });
 });
