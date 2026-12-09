@@ -1,8 +1,6 @@
 import type { TranslateFn } from '../../../i18n/useTranslation';
 import type { Tone } from '../../../theme';
-import { daysBetweenIso } from '../../../utils/dates';
-import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
-import type { BillRow, DraftLine } from '../types';
+import type { BillPreset, BillRow, DraftLine } from '../types';
 
 /**
  * How a bill reads on the phone, in the web's words (`invoiceDisplay.ts`):
@@ -19,25 +17,50 @@ export const billBadge = (bill: Pick<BillRow, 'status' | 'amountDue' | 'isOverdu
   return { key: 'app.sales.status.due', tone: 'warn' };
 };
 
-/** Who the bill is for: the party, the walk-in's own name, or "Walk-in". */
+/** Who the bill is for: the party, the walk-in's own name, or "Quick sale" (the website's word). */
 export const billWho = (bill: Pick<BillRow, 'partyName' | 'walkInName'>, t: TranslateFn): string =>
-  bill.partyName || bill.walkInName || t('app.sales.walkIn');
+  bill.partyName || bill.walkInName || t('sales.walkIn.label');
 
 /** Cash when it was paid on the spot, Credit when it went on a khata. */
 export const billHow = (bill: Pick<BillRow, 'partyId' | 'amountDue' | 'grandTotal'>, t: TranslateFn): string =>
   t(bill.partyId && Number(bill.amountDue) > 0 ? 'app.sales.credit' : 'app.sales.cash');
 
-const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+const shift = (iso: string, days: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const pad = (n: number) => String(n).padStart(2, '0');
 
-/** The strip's days: the four before today, then Today (v2 screen 22). */
-export const stripDays = (today: string, t: TranslateFn, count = 5) =>
-  Array.from({ length: count }, (_, i) => {
-    const iso = new Date(Date.parse(`${today}T00:00:00Z`) - (count - 1 - i) * 86_400_000).toISOString().slice(0, 10);
-    const weekday = new Date(`${iso}T00:00:00Z`).getUTCDay();
-    const isToday = daysBetweenIso(iso, today) === 0;
-    const top = isToday ? t('moneybook.day.today') : t(`app.sales.wd.${WEEKDAY_KEYS[weekday]}`);
-    return { value: iso, top, date: String(Number(iso.slice(8))), label: isToday ? t('moneybook.day.today') : shortDate(iso, today) };
-  });
+/** The website's presets (`resolveInvoicePreset`): weeks from Monday, the year from April, This FY ends today. */
+export const BILL_PRESETS: readonly BillPreset[] = ['today', 'yesterday', 'thisWeek', 'thisMonth', 'thisFy', 'lastFy'];
+export const DEFAULT_BILL_PRESET: BillPreset = 'thisMonth';
+export const billRange = (preset: BillPreset, today: string): { dateFrom: string; dateTo: string } => {
+  const [y, m] = today.split('-').map(Number) as [number, number];
+  const fy = m >= 4 ? y : y - 1;
+  switch (preset) {
+    case 'today':
+      return { dateFrom: today, dateTo: today };
+    case 'yesterday':
+      return { dateFrom: shift(today, -1), dateTo: shift(today, -1) };
+    case 'thisWeek':
+      return { dateFrom: shift(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7)), dateTo: today };
+    case 'thisFy':
+      return { dateFrom: `${fy}-04-01`, dateTo: today };
+    case 'lastFy':
+      return { dateFrom: `${fy - 1}-04-01`, dateTo: `${fy}-03-31` };
+    case 'thisMonth':
+    default:
+      return { dateFrom: `${y}-${pad(m)}-01`, dateTo: today };
+  }
+};
+
+/** Bills under a heading per day — Today, Yesterday, then the date — in the order the server sent them. */
+export const billDays = <T extends { documentDate: string }>(rows: readonly T[]): { day: string; rows: T[] }[] => {
+  const out: { day: string; rows: T[] }[] = [];
+  for (const r of rows) {
+    const last = out[out.length - 1];
+    if (last && last.day === r.documentDate) last.rows.push(r);
+    else out.push({ day: r.documentDate, rows: [r] });
+  }
+  return out;
+};
 
 /**
  * The items' price × qty while a bill is being written. It is labelled as

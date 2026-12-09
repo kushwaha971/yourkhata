@@ -3,16 +3,17 @@ import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/tool
 import { toApiError, type ApiError } from '../../../api/client';
 import type { RootState } from '../../../store';
 import { todayIst } from '../../../utils/dates';
+import { billRange, DEFAULT_BILL_PRESET } from '../view-model/billDisplay';
 import { signOut, switchBusiness } from '../../auth/redux/authThunks';
 import { getBill, listBills, receiveOnBill, saveBill } from '../api/salesService';
-import type { Bill, BillPage, BillRow, DraftLine, BillOrder, BillVehicle } from '../types';
+import type { Bill, BillPage, BillQuery, BillRow, DraftLine, BillOrder, BillVehicle } from '../types';
 
 /**
- * The Business app's bills: one day's list with the server's totals for that
- * day, and one open bill. A switch to another business empties all of it.
+ * The Business app's bills: the list for a period and a search, with the
+ * server's totals for exactly that, and one open bill. A switch to another business empties all of it.
  */
 export interface SalesState {
-  readonly day: string;
+  readonly query: BillQuery;
   readonly rows: BillRow[];
   readonly page: BillPage | null;
   readonly listStatus: 'idle' | 'loading' | 'loaded' | 'failed';
@@ -22,7 +23,7 @@ export interface SalesState {
 }
 
 const initialState: SalesState = {
-  day: todayIst(),
+  query: { preset: DEFAULT_BILL_PRESET, q: '' },
   rows: [],
   page: null,
   listStatus: 'idle',
@@ -35,7 +36,8 @@ export const fetchBills = createAsyncThunk<BillPage, { page: number }, { state: 
   'sales/list',
   async ({ page }, { getState, signal, rejectWithValue }) => {
     try {
-      return await listBills({ date: getState().sales.day, page }, signal);
+      const { preset, q } = getState().sales.query;
+      return await listBills({ ...billRange(preset, todayIst()), q, page }, signal);
     } catch (thrown) {
       return rejectWithValue(toApiError(thrown));
     }
@@ -78,8 +80,8 @@ const salesSlice = createSlice({
   name: 'sales',
   initialState,
   reducers: {
-    salesDayChanged: (state, action: PayloadAction<string>) => {
-      state.day = action.payload;
+    salesQueryChanged: (state, action: PayloadAction<Partial<BillQuery>>) => {
+      state.query = { ...state.query, ...action.payload };
     },
   },
   extraReducers: (builder) => {
@@ -108,21 +110,20 @@ const salesSlice = createSlice({
       .addCase(fetchBill.rejected, (state, action) => {
         if (!action.meta.aborted) state.billStatus = 'failed';
       })
-      // A new bill is today's: show today's list with it on return.
+      // A new bill is read again on return, in whatever period is chosen.
       .addCase(createBill.fulfilled, (state, action) => {
         state.bill = action.payload;
         state.billStatus = 'loaded';
-        state.day = action.payload.documentDate || state.day;
         state.stale = true;
       })
       .addCase(payBill.fulfilled, (state) => {
         state.stale = true;
       })
-      .addCase(switchBusiness.fulfilled, () => ({ ...initialState, day: todayIst() }))
-      .addCase(signOut.fulfilled, () => ({ ...initialState, day: todayIst() }));
+      .addCase(switchBusiness.fulfilled, () => initialState)
+      .addCase(signOut.fulfilled, () => initialState);
   },
 });
 
-export const { salesDayChanged } = salesSlice.actions;
+export const { salesQueryChanged } = salesSlice.actions;
 export default salesSlice.reducer;
 export const selectSales = (state: RootState): SalesState => state.sales;

@@ -31,6 +31,16 @@ export interface BillPage {
   readonly page: number;
   readonly totalPages: number;
   readonly totals: BillTotals | null;
+  /** The server's: whether this shop has any bill at all, whatever the filters. */
+  readonly hasAny: boolean | null;
+  readonly total: number;
+}
+
+/** The website's bill periods (`INVOICE_PRESETS`, less Custom); This month by default. */
+export type BillPreset = 'today' | 'yesterday' | 'thisWeek' | 'thisMonth' | 'thisFy' | 'lastFy';
+export interface BillQuery {
+  readonly preset: BillPreset;
+  readonly q: string;
 }
 
 export interface BillLine {

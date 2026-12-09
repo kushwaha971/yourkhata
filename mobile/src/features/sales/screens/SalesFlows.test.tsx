@@ -45,26 +45,49 @@ const openSales = async () => {
 };
 
 describe('Business · Sales', () => {
-  /** The Sales tab said "opens on the website"; the phone now lists the day's bills with the server's totals. */
-  it('lists today’s bills with the server’s day total, and each bill’s state', async () => {
+  /** The website's Bills: This month by default, the server's count / billed / due, a heading per day. */
+  it('lists this month’s bills with the server’s totals, under a heading per day', async () => {
     server();
     await openSales();
-    expect(await screen.findByText('₹12,400')).toBeTruthy(); // meta.totals, not 790 + 840
-    expect(within(screen.getByTestId('sales-totals')).getByText('2')).toBeTruthy();
+    const totals = await screen.findByTestId('sales-totals');
+    expect(totals).toHaveTextContent('This month · Bills 2 · Billed ₹12,400 · Due ₹790'); // meta.totals, not 790 + 840
+    expect(screen.getAllByTestId('sales-day')[0]).toHaveTextContent('Today');
     expect(screen.getByText('Mehta Builders')).toBeTruthy();
-    expect(screen.getByText('Walk-in')).toBeTruthy();
-    expect(screen.getByText('Due')).toBeTruthy();
-    expect(screen.getByText('Paid')).toBeTruthy();
-    expect(calls.find((c) => c.url === '/sales/invoices')?.params).toMatchObject({ book: 'shop', date_from: today, date_to: today });
+    expect(screen.getByText('Quick sale')).toBeTruthy();
+    expect(screen.queryByTestId('sales-day-' + today)).toBeNull(); // no day strip
+    const first = calls.find((c) => c.url === '/sales/invoices')?.params;
+    expect(first).toMatchObject({ book: 'shop', date_from: `${today.slice(0, 8)}01`, date_to: today });
+    expect(first?.ordering).toBeUndefined();
   });
 
-  it('asks the server for the day chosen in the strip', async () => {
+  /** Bills had no search at all; the website finds one by number, name or mobile. */
+  it('searches by number, name or mobile, and the period comes from Filters only on Apply', async () => {
     server();
     await openSales();
-    await screen.findByText('₹12,400');
+    await screen.findByTestId('sales-totals');
+    fireEvent.changeText(screen.getByTestId('sales-search'), 'INV/26-27/0002');
+    await waitFor(() => expect(calls.some((c) => c.url === '/sales/invoices' && c.params?.q === 'INV/26-27/0002')).toBe(true));
+    const before = calls.length;
+    await fireEvent.press(screen.getByTestId('sales-filter'));
+    await fireEvent.press(await screen.findByText('Yesterday'));
+    expect(calls.slice(before).some((c) => c.url === '/sales/invoices')).toBe(false); // a draft until Apply
+    await fireEvent.press(screen.getByTestId('sales-filter-apply'));
     const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-    await fireEvent.press(screen.getByTestId(`sales-day-${yesterday}`));
-    await waitFor(() => expect(calls.some((c) => c.url === '/sales/invoices' && c.params?.date_from === yesterday)).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.url === '/sales/invoices' && c.params?.date_from === yesterday && c.params?.date_to === yesterday && c.params?.q === 'INV/26-27/0002')).toBe(true));
+  });
+
+  it('a search that finds nothing says so and clears; a shop with no bill at all sees one button', async () => {
+    let empty = false;
+    let any = true;
+    server((call) => (call.url === '/sales/invoices' && call.method === 'GET' && empty ? ok([], { ...LIST_META, total: 0, totals: { count: 0, grand_total: '0.00', amount_due: '0.00' }, has_any: any }) : null));
+    await openSales();
+    await screen.findByTestId('sales-totals');
+    empty = true;
+    fireEvent.changeText(screen.getByTestId('sales-search'), 'zzz');
+    expect(await screen.findByTestId('sales-nomatch')).toBeTruthy();
+    empty = false;
+    await fireEvent.press(screen.getByTestId('sales-clear'));
+    expect(await screen.findByTestId('sales-totals')).toBeTruthy();
   });
 
   it('opens a bill with its lines and the server’s total, and Got money starts at what is left', async () => {
@@ -101,7 +124,7 @@ describe('Business · Sales', () => {
   it('saves a walk-in bill as a draft, then issues it paid with the server’s own total', async () => {
     server();
     await openSales();
-    await screen.findByText('₹12,400');
+    await screen.findByTestId('sales-totals');
     await fireEvent.press(screen.getByTestId('sales-new'));
     await screen.findByTestId('screen-new-bill');
     await fireEvent.press(await screen.findByText('Ambuja Cement 50 kg'));
@@ -129,7 +152,7 @@ describe('Business · Sales', () => {
       return null;
     });
     await openSales();
-    await screen.findByText('₹12,400');
+    await screen.findByTestId('sales-totals');
     await fireEvent.press(screen.getByTestId('sales-new'));
     await fireEvent.press(await screen.findByTestId('new-bill-party'));
     const sheet = await screen.findByTestId('action-sheet');

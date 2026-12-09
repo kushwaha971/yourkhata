@@ -2,8 +2,9 @@
 /**
  * Business · Sales on a real emulator against the real local API. A hardware
  * shop with a credit bill and a cash bill today and one yesterday opens Sales:
- * the day's total and count on screen are the server's `meta.totals`, read
- * independently and compared; the day strip is asserted on the NETWORK; a new
+ * this month's billed / due / count on screen are the server's `meta.totals`,
+ * read independently and compared; the search and the Filters period are
+ * asserted on the NETWORK and against the server's own list; a new
  * walk-in bill is written on the phone and the SERVER's copy is read back
  * (paid in full, the right quantity, its own total); Got money on the credit
  * bill makes the server call it paid and moves the party's balance by exactly
@@ -46,6 +47,8 @@ await issue({ document_date: today, lines: [{ item_id: rods.id, qty: '2' }], pay
 const past = await issue({ document_date: yesterday, lines: [{ item_id: rods.id, qty: '5' }], payment: { mode_breakup: [{ mode: 'cash', amount: '600.00' }] } }, 's3');
 const me = (await http('GET', '/auth/me', { token })).json.data;
 await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'shop' } });
+const monthStart = `${today.slice(0, 8)}01`;
+const rangeList = async (from, to, q = '') => (await http('GET', `/sales/invoices?book=shop&date_from=${from}&date_to=${to}${q ? `&q=${encodeURIComponent(q)}` : ''}`, { token })).json;
 const dayList = async (d) => (await http('GET', `/sales/invoices?book=shop&date_from=${d}&date_to=${d}`, { token })).json;
 check('seed: a credit bill and a cash bill today, one yesterday', credit.status === 201 && past.status === 201 && (await dayList(today)).meta?.totals?.count === 2, JSON.stringify(past.json).slice(0, 200));
 
@@ -76,11 +79,13 @@ const scrollTo = async (text, width) => {
   }
   return waitText(text, 2000);
 };
+/** A text node that CONTAINS this — the totals line reads "Billed ₹12,400 · ". */
+const waitHas = (text, timeout) => waitFor((n) => n.find((x) => x.text?.includes(text)), { timeout });
 const fits = (label, W) => {
   const over = overflow(dump(), W);
   check(`${label}: nothing runs past the ${W}px screen`, over.length === 0, over.map((n) => n.text || n.id).join(', '));
 };
-const W = { en: { walkIn: 'Walk-in', due: 'Due', part: 'Part paid', paid: 'Paid' }, hi: { walkIn: 'नक़द ग्राहक', due: 'बाकी', part: 'कुछ चुका', paid: 'चुका' } };
+const W = { en: { walkIn: 'Quick sale', due: 'Due', part: 'Part paid', paid: 'Paid' }, hi: { walkIn: 'तुरंत बिक्री', due: 'बाकी', part: 'कुछ चुका', paid: 'चुका' } };
 
 for (const { size, density, hi } of SIZES) {
   shell(`wm size ${size}`);
@@ -99,25 +104,50 @@ for (const { size, density, hi } of SIZES) {
   }
   markLog();
   tap((await waitId('tab-sales', 10000)).hit);
-  let totals = (await dayList(today)).meta.totals;
-  let r = await waitText(rupees(totals.grand_total), 15000);
-  check(`Sales opens on the phone with the server's day total ${at}`, !!r.hit && !!byId('screen-sales', r.nodes), texts(r.nodes).join(' | ').slice(0, 300));
-  check(`…and its bill count ${at}`, texts(r.nodes).includes(String(totals.count)), texts(r.nodes).join(' | ').slice(0, 300));
-  check(`the walk-in bill is listed, Paid ${at}`, !!byText(w.walkIn, r.nodes) && texts(r.nodes).includes(w.paid), texts(r.nodes).join(' | ').slice(0, 300));
+  let totals = (await rangeList(monthStart, today)).meta.totals;
+  let r = await waitHas(rupees(totals.grand_total), 15000);
+  const line = () => texts(dump()).join(' ');
+  check(`Bills opens on this month, billed = the server's ${at}`, !!r.hit && !!byId('screen-sales', r.nodes), line().slice(0, 300));
+  check(`…its count and due are the server's too ${at}`, line().includes(` ${totals.count} `) && line().includes(rupees(totals.amount_due)), `${totals.count} ${totals.amount_due} | ${line().slice(0, 200)}`);
+  check(`…under a Today heading, no day strip ${at}`, byId('sales-day', dump())?.text === (hi ? 'आज' : 'Today') && !byId(`sales-day-${yesterday}`, dump()), line().slice(0, 200));
+  check(`the quick-sale bill is listed, Paid ${at}`, !!byText(w.walkIn, r.nodes) && texts(r.nodes).includes(w.paid), texts(r.nodes).join(' | ').slice(0, 300));
   const m = await scrollTo('Mehta Builders', width);
   // Due on the first run; Part paid on the second, after the first run's ₹1,000.
   check(`…and Mehta's credit bill, still owing ${at}`, !!m.hit && (texts(m.nodes).includes(w.due) || texts(m.nodes).includes(w.part)), texts(m.nodes ?? []).join(' | ').slice(0, 300));
-  check(`the list asked for today's Shop bills ${at}`, requestsSince().some((q) => q.path.includes('/sales/invoices?') && q.path.includes(`date_from=${today}`) && q.path.includes('book=shop')));
-  fits(`Sales ${at}`, width);
+  check(`the list asked for this month's Shop bills ${at}`, requestsSince().some((q) => q.path.includes('/sales/invoices?') && q.path.includes(`date_from=${monthStart}`) && q.path.includes(`date_to=${today}`) && q.path.includes('book=shop')));
+  fits(`Bills ${at}`, width);
   if (SHOTS) shot(`sales-${size}`);
 
-  // Yesterday, on the network.
+  // Search by name: the network carries q, the screen shows exactly the server's matches.
   markLog();
-  tap(byId(`sales-day-${yesterday}`, dump()));
+  tap(byId('sales-search', dump()));
+  type('Mehta');
+  const found = await rangeList(monthStart, today, 'Mehta');
+  r = await waitHas(rupees(found.meta.totals.grand_total), 10000);
+  check(`search asks the server with q and shows its total ${at}`, !!r.hit && requestsSince().some((q) => q.path.includes('q=Mehta')), line().slice(0, 200));
+  check(`…and only Mehta's bills ${at}`, !byText(w.walkIn, dump()) && found.data.every((b) => b.party?.name === 'Mehta Builders'), line().slice(0, 200));
+  if (SHOTS) shot(`sales-search-${size}`);
+  tap(byId('sales-search', dump()));
+  shell('input keyevent KEYCODE_MOVE_END');
+  for (let i = 0; i < 5; i += 1) shell('input keyevent KEYCODE_DEL');
+  shell('input keyevent KEYCODE_BACK');
+  await waitHas(rupees(totals.grand_total), 10000);
+
+  // Filters → Yesterday: nothing is asked until Apply; then yesterday's own total.
+  tap((await waitId('sales-filter', 5000)).hit);
+  tap((await waitId('sales-period-yesterday', 5000)).hit);
+  markLog();
+  await sleep(800);
+  check(`a period chip is a draft until Apply ${at}`, !requestsSince().some((q) => q.path.includes('/sales/invoices?')));
+  if (SHOTS) shot(`sales-filter-${size}`);
+  tap(byId('sales-filter-apply', dump()));
   const yTotal = (await dayList(yesterday)).meta.totals.grand_total;
-  r = await waitText(rupees(yTotal), 10000);
-  check(`the strip asks the server for yesterday and shows its total ${at}`, !!r.hit && requestsSince().some((q) => q.path.includes(`date_from=${yesterday}`)), texts(r.nodes ?? dump()).join(' | ').slice(0, 200));
-  tap(byId(`sales-day-${today}`, dump()));
+  r = await waitHas(rupees(yTotal), 10000);
+  check(`Yesterday asks the server for yesterday and shows its total ${at}`, !!r.hit && requestsSince().some((q) => q.path.includes(`date_from=${yesterday}`) && q.path.includes(`date_to=${yesterday}`)), line().slice(0, 200));
+  check(`…and the Filters button counts one ${at}`, line().includes('1'));
+  tap((await waitId('sales-filter', 5000)).hit);
+  tap((await waitId('sales-filter-reset', 5000)).hit);
+  tap(byId('sales-filter-apply', dump()));
   await waitText('Mehta Builders', 10000);
 
   // A new walk-in bill: Ambuja × 2, paid now.

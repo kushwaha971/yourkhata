@@ -40,11 +40,18 @@ export const toRow = (w: Wire): BillRow => {
   };
 };
 
-/** One day's bills, newest first — the Shop's own (`book=shop`), as the web lists them. */
-export const listBills = async (query: { date: string; page: number }, signal?: AbortSignal): Promise<BillPage> => {
+/**
+ * The Shop's bills (`book=shop`) for a period and a search, as the website's
+ * `invoiceListQuery` asks: no ordering of its own (the server's, newest
+ * first), the totals and `has_any` from `meta`.
+ */
+export const listBills = async (
+  query: { dateFrom: string; dateTo: string; q: string; page: number },
+  signal?: AbortSignal
+): Promise<BillPage> => {
   const { data } = await api.get(SALES_PATHS.LIST, {
     signal,
-    params: { book: 'shop', date_from: query.date, date_to: query.date, ordering: '-number', page: query.page },
+    params: { book: 'shop', date_from: query.dateFrom, date_to: query.dateTo, q: query.q.trim() || undefined, page: query.page > 1 ? query.page : undefined },
   });
   const meta = (data.meta ?? {}) as Wire;
   const totals = meta.totals as Wire | undefined;
@@ -52,6 +59,8 @@ export const listBills = async (query: { date: string; page: number }, signal?: 
     rows: ((data.data ?? []) as Wire[]).map(toRow).filter((r) => r.status !== 'draft'),
     page: Number(meta.page) || query.page,
     totalPages: Number(meta.total_pages) || 1,
+    total: Number(meta.total) || 0,
+    hasAny: typeof meta.has_any === 'boolean' ? meta.has_any : null,
     totals: totals ? { count: Number(totals.count) || 0, grandTotal: money(totals.grand_total), amountDue: money(totals.amount_due) } : null,
   };
 };

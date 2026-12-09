@@ -79,17 +79,35 @@ per page with its type FIXED (DEC-019).
 | Bulk tag / archive | desktop table only (`lg`) | — | not on phone (website shows it only on wide screens) |
 | Layout | search, chips in the header; count line over the rows | search and chips in the white header; count line over the rows | fixed |
 
-### Bills (`/sales/invoices`) — first findings
+### Bills (`/sales/invoices`)
 
-| What | Website / design | Phone today | Status |
+Website: `InvoicesListPageContent` on a phone — search with a Filters sheet,
+`InvoiceListStats` (count, billed, due over the filtered set), the card list
+with Show more. Its status tabs are counted by the server but NOT drawn: the
+page has no tab row on dev, so the phone has none either.
+
+| What | Website | Phone (9 Dec) | Status |
 |---|---|---|---|
-| Finding a bill | Search by number or party | No search | missing |
-| Status | All / Unpaid / Paid / Cancelled | None | missing |
-| History | Every day, grouped Today, Yesterday… | Last 5 days only (day strip) | **conflict**: day strip is shared-components item 14; the Sales design and the website have the full list |
+| Title | "Bills" (`sales.list.title`) | same key, the website's catalogue (synced `sales`) | fixed |
+| Search | Number, name or mobile, 300 ms (`INVOICE_SEARCH_DEBOUNCE_MS`) | same; `q` on the network | fixed |
+| Period | Filters sheet: Today, Yesterday, This week, This month (default), This FY, Last FY | same, a draft until Apply; Reset = This month; the button counts 1 when not This month | fixed |
+| Between dates | in the same sheet | not built — the phone has no date picker yet | **missing** |
+| From another app (origin) | in the sheet when other apps issue bills | not built | **missing** — no such app on the phone's businesses yet |
+| History | every bill in the period, newest first (server's order) | same, under a heading per day (Today, Yesterday, 7 Dec) — the Sales design's grouping | fixed — the 5-day strip is gone |
+| Totals | count · billed · due, the server's `meta.totals` | "This month · Bills 3 · Billed ₹4,790 · Due ₹3,950", same figures | fixed |
+| Row | number, date · who · total, status | who, number · Cash/Credit, total, status (Paid / Due / Part paid / Overdue / Cancelled) | matches in content; layout is the v2 row |
+| Quick sale | "Quick sale" (`sales.walkIn.label`) | same, everywhere ("Walk-in" removed) | fixed |
+| Drafts | listed, open in the editor | not listed | **missing** — the phone's bill list hides drafts |
+| Empty | no bill ever: one sentence, one button; filtered: "No bills match" + Clear filters | same; an empty period without a search offers New bill | fixed |
+| Error | in-page, Retry | same words | fixed |
+| Export | Export button (`reports.export`) | not on phone | not on phone |
+| Roles | no read → "Bills are not available"; New hidden without `sales.invoice.write` | not gated | **missing** — same permission-list gap as Customers |
 
 ## 4 · Design conflicts for the owner
 
 1. Day strip on Bills (components v2 item 14) vs the Sales design's full list.
+   Built as the website (owner, 8 Dec): the full list, grouped by day; the
+   strip component stays in the design system, unused.
 2. Grey fields at rest (components v2 item 18) vs the owner's 8 Dec note that
    they look disabled → white with an outline, teal while typing, red on a
    mistake; only a disabled field is grey.
