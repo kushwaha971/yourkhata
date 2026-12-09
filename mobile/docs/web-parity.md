@@ -92,12 +92,12 @@ page has no tab row on dev, so the phone has none either.
 | Search | Number, name or mobile, 300 ms (`INVOICE_SEARCH_DEBOUNCE_MS`) | same; `q` on the network | fixed |
 | Period | Filters sheet: Today, Yesterday, This week, This month (default), This FY, Last FY | same, a draft until Apply; Reset = This month; the button counts 1 when not This month | fixed |
 | Between dates | in the same sheet: From and To, no later than today (`dateRange`, the preset `custom`) | same sheet: From and To typed as dd/mm/yyyy (no date-picker package, ADR-021); a wrong, future or reversed date is refused before any request; typing a date lets go of the period chip and a chip clears the dates; the summary reads "01/12/2026 – 05/12/2026 · Bills …" | fixed (9 Dec) — e2e/sales.mjs checks the request and the server's total at both sizes. Conflict for the owner: the website draws a calendar; the phone types the date |
-| From another app (origin) | in the sheet when other apps issue bills | not built | **missing** — no such app on the phone's businesses yet |
+| From another app (origin) | in the sheet only for an app registered in `ORIGIN_LINKS` and switched on — that map is empty on dev, so the website never draws it | not drawn | same — nothing to show on either side; build it the day dev registers its first origin app |
 | History | every bill in the period, newest first (server's order) | same, under a heading per day (Today, Yesterday, 7 Dec) — the Sales design's grouping | fixed — the 5-day strip is gone |
 | Totals | count · billed · due, the server's `meta.totals` | "This month · Bills 3 · Billed ₹4,790 · Due ₹3,950", same figures | fixed |
 | Row | number, date · who · total, status | who, number · Cash/Credit, total, status (Paid / Due / Part paid / Overdue / Cancelled) | matches in content; layout is the v2 row |
 | Quick sale | "Quick sale" (`sales.walkIn.label`) | same, everywhere ("Walk-in" removed) | fixed |
-| Drafts | listed, open in the editor | not listed | **missing** — the phone's bill list hides drafts |
+| Drafts | not on Bills: the server's default list (`tab=all`) leaves drafts and cancelled bills out (SAL-08 BR-1), and dev draws no tab row to reach `tab=draft` | same — the server leaves them out; if a draft row ever arrives it shows a grey Draft badge with no number line and opens in the editor, as the website's `openRow` does | same (9 Dec) — e2e/sales.mjs saves a draft and checks it is absent at both sizes. The earlier "missing" was wrong: the phone's own filter only hid what the server never sends |
 | Empty | no bill ever: one sentence, one button; filtered: "No bills match" + Clear filters | same; an empty period without a search offers New bill | fixed |
 | Error | in-page, Retry | same words | fixed |
 | Export | Export button (`reports.export`) | not on phone | not on phone |

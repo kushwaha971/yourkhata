@@ -45,6 +45,9 @@ const issue = (body, k) => http('POST', '/sales/invoices?issue=true', { token, k
 const credit = await issue({ party_id: mehta.id, document_date: today, lines: [{ item_id: cement.id, qty: '10' }] }, 's1');
 await issue({ document_date: today, lines: [{ item_id: rods.id, qty: '2' }], payment: { mode_breakup: [{ mode: 'cash', amount: '240.00' }] } }, 's2');
 const past = await issue({ document_date: yesterday, lines: [{ item_id: rods.id, qty: '5' }], payment: { mode_breakup: [{ mode: 'cash', amount: '600.00' }] } }, 's3');
+// A saved, unissued bill: the website lists it as Draft and opens it in the editor.
+const sharma = (await http('POST', '/parties', { token, key: `p2-${mobile}`, body: { name: 'Sharma Paints', is_customer: true } })).json.data;
+const draft = await http('POST', '/sales/invoices', { token, key: `d1-${mobile}`, body: { party_id: sharma.id, document_date: today, lines: [{ item_id: cement.id, qty: '3' }] } });
 const me = (await http('GET', '/auth/me', { token })).json.data;
 await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'shop' } });
 const monthStart = `${today.slice(0, 8)}01`;
@@ -178,6 +181,10 @@ for (const { size, density, hi } of SIZES) {
   tap((await waitId('sales-filter-reset', 5000)).hit);
   tap(byId('sales-filter-apply', dump()));
   await waitText('Mehta Builders', 10000);
+
+  // The saved draft: the server's Bills list (tab all) leaves drafts out (SAL-08 BR-1), and so does the website.
+  const listed = (await rangeList(monthStart, today)).data.some((x) => x.id === draft.json.data?.id);
+  check(`a saved draft is not on Bills, as on the website ${at}`, draft.status === 201 && !listed && !byText('Sharma Paints', dump()), texts(dump()).join(' | ').slice(0, 200));
 
   // A new walk-in bill: Ambuja × 2, paid now.
   tap((await waitId('sales-new', 8000)).hit);

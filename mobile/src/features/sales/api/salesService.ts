@@ -56,7 +56,7 @@ export const listBills = async (
   const meta = (data.meta ?? {}) as Wire;
   const totals = meta.totals as Wire | undefined;
   return {
-    rows: ((data.data ?? []) as Wire[]).map(toRow).filter((r) => r.status !== 'draft'),
+    rows: ((data.data ?? []) as Wire[]).map(toRow),
     page: Number(meta.page) || query.page,
     totalPages: Number(meta.total_pages) || 1,
     total: Number(meta.total) || 0,

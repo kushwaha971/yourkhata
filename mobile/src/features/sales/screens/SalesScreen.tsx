@@ -91,7 +91,8 @@ export function SalesScreen(): React.JSX.Element {
     ({ item, index, section }) => {
       const badge = billBadge(item);
       const who = billWho(item, t);
-      const sub = `${item.number} · ${billHow(item, t)}`;
+      // A draft has no number and no Cash/Credit yet; its badge already says Draft.
+      const sub = item.status === 'draft' ? undefined : `${item.number} · ${billHow(item, t)}`;
       return (
         <UbListRow
           testID="bill-row"
@@ -103,8 +104,9 @@ export function SalesScreen(): React.JSX.Element {
           amountBadge={<UbBadge label={t(badge.key)} tone={badge.tone} />}
           first={index === 0}
           last={index === section.data.length - 1}
-          onPress={() => nav.push({ name: 'bill', id: item.id })}
-          accessibilityLabel={`${who}, ${rupees(item.grandTotal)}, ${t(badge.key)}, ${sub}`}
+          // The website opens a draft in the editor (`/edit`), an issued bill on its own page.
+          onPress={() => nav.push(item.status === 'draft' ? { name: 'newBill', editId: item.id } : { name: 'bill', id: item.id })}
+          accessibilityLabel={[who, rupees(item.grandTotal), t(badge.key), sub].filter(Boolean).join(', ')}
         />
       );
     },

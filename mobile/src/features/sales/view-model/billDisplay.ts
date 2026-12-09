@@ -11,6 +11,8 @@ export type BillBadge = { readonly key: string; readonly tone: Tone; readonly da
 
 export const billBadge = (bill: Pick<BillRow, 'status' | 'amountDue' | 'isOverdue' | 'dueOn'>): BillBadge => {
   if (bill.status === 'void') return { key: 'app.sales.status.void', tone: 'muted' };
+  // A saved draft is not a bill yet: nothing is owed on it (the website's "Draft").
+  if (bill.status === 'draft') return { key: 'sales.status.draft', tone: 'muted' };
   if (!(Number(bill.amountDue) > 0)) return { key: 'app.sales.status.paid', tone: 'get' };
   if (bill.isOverdue) return { key: 'app.sales.status.overdue', tone: 'give' };
   if (bill.status === 'partially_paid') return { key: 'app.sales.status.part', tone: 'warn' };

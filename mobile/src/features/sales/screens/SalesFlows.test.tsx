@@ -293,6 +293,26 @@ describe('Business · Sales', () => {
     expect(calls.some((c) => c.url === '/sales/invoices' && c.method === 'POST')).toBe(false);
   });
 
+  /** The phone dropped drafts from Bills; the website lists them and opens one in the editor (`/edit`). */
+  it('lists a saved draft as Draft, with no number, and opens it straight in the editor', async () => {
+    const DRAFT = { ...BILL, id: 'd5', status: 'draft', number: null, version: 2, lines: [{ ...BILL.lines[0], item_id: 'i1' }] };
+    server((call) => {
+      if (call.url === '/sales/invoices' && call.method === 'GET') return ok([row('5', { id: 'd5', status: 'draft', number: null, party: { id: 'p2', name: 'Sharma Paints' } }), row('1')], LIST_META);
+      if (call.url === '/sales/invoices/d5') return ok(DRAFT);
+      return null;
+    });
+    await openSales();
+    const draft = (await screen.findAllByTestId('bill-row'))[0];
+    expect(draft).toHaveTextContent('Sharma Paints', { exact: false });
+    expect(draft).toHaveTextContent('Draft', { exact: false });
+    expect(draft).not.toHaveTextContent('null', { exact: false });
+    expect(screen.getAllByText('Draft')).toHaveLength(1); // the badge, not a second line saying it again
+    await fireEvent.press(screen.getByText('Sharma Paints'));
+    expect(await screen.findByText('Ambuja Cement 50 kg')).toBeTruthy();
+    expect(screen.getByTestId('new-bill-save')).toBeTruthy();
+    expect(screen.queryByTestId('bill-edit')).toBeNull(); // not the bill page
+  });
+
   /** Dev's Exchange (G6): a clothes shop swapped sizes on the website only. */
   it('exchanges one back for one out at the server’s figures, keyed once', async () => {
     server((call) => {
