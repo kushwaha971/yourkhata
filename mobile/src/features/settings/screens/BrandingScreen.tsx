@@ -10,6 +10,7 @@ import { asFormFile, canPickPhoto } from '../../../native/media';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useColours } from '../../../theme';
 import { markReady } from '../../../utils/perf';
+import { refreshSession } from '../../auth/redux/authThunks';
 import { useBusinessNav } from '../../business/navigation';
 import {
   APP_NAME_MAX,
@@ -89,6 +90,8 @@ export function BrandingScreen(): React.JSX.Element {
       setData(b);
       setForm(toForm(b));
       say(t(done));
+      // A new colour is painted from the session, as the website re-reads /auth/me.
+      if (changes.primaryHex !== undefined || changes.reset?.includes('primary_hex')) void dispatch(refreshSession());
     } catch (thrown) {
       fail(thrown, 'branding.saveError');
     } finally {

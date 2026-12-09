@@ -47,6 +47,11 @@ export interface Session {
    */
   readonly permissions?: string[] | null;
   readonly modules?: string[] | null;
+  /**
+   * WLB-01: the active business's own colour, when it chose one (the server's
+   * `active_tenant.branding`, source not 'default'); null keeps the product's teal.
+   */
+  readonly brandHex?: string | null;
   readonly business: { readonly words: Readonly<Record<string, Readonly<Record<string, string>>>>; readonly features: string[]; readonly messages?: Readonly<Record<string, Readonly<Record<string, string>>>> } | null;
 }
 

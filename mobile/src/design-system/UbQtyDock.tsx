@@ -28,7 +28,7 @@ function UbQtyDockBase({
   testID?: string;
 }>) {
   return (
-    <View testID={testID} style={styles.dock}>
+    <View testID={testID} style={[styles.dock, { backgroundColor: BRAND.teal }]}>
       <View style={styles.step}>
         <Pressable testID={testID && `${testID}-less`} accessibilityRole="button" accessibilityLabel={lessLabel} hitSlop={4} onPress={onLess} style={styles.tap}>
           <UbText variant="sectionHead" tone="white">
@@ -61,7 +61,7 @@ function UbQtyDockBase({
 }
 
 const styles = StyleSheet.create({
-  dock: { backgroundColor: BRAND.teal, borderRadius: 32, padding: 8, flexDirection: 'row', gap: 10, alignItems: 'center' },
+  dock: { borderRadius: 32, padding: 8, flexDirection: 'row', gap: 10, alignItems: 'center' },
   step: { height: 52, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)', borderRadius: 26, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   tap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   qty: { minWidth: 34 },

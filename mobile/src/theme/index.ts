@@ -69,9 +69,28 @@ export const DARK: Palette = {
 };
 
 /** The same in both themes, as on the canvas. */
+const TEAL = '#0e7c86';
+const TEAL_SUB = '#c7e7ea';
+
+/** WLB-01: a business's own colour, set by the root before it draws; null is the product's teal. */
+let brandHex: string | null = null;
+const mix = (hex: string, to: string, t: number): string => {
+  const a = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const b = [1, 3, 5].map((i) => parseInt(to.slice(i, i + 2), 16));
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
+};
+export const setBrandHex = (hex: string | null): void => {
+  brandHex = hex && /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex.toLowerCase() : null;
+};
+export const getBrandHex = (): string | null => brandHex;
+
 export const BRAND = {
-  teal: '#0e7c86',
-  tealHeaderSub: '#c7e7ea',
+  get teal(): string {
+    return brandHex ?? TEAL;
+  },
+  get tealHeaderSub(): string {
+    return brandHex ? mix(brandHex, '#ffffff', 0.75) : TEAL_SUB;
+  },
   saffron: '#f59e1b',
   onSaffron: '#1b1e24',
   white: '#ffffff',
@@ -181,4 +200,18 @@ export type TypeVariant = keyof typeof TYPE;
 /** Minimum touch target; the money buttons are 54. */
 export const TOUCH_TARGET = 44;
 
-export const useColours = (): Palette => (useColorScheme() === 'dark' ? DARK : LIGHT);
+const branded = (p: Palette, dark: boolean, hex: string): Palette => ({
+  ...p,
+  tealInk: dark ? mix(hex, '#ffffff', 0.45) : mix(hex, '#000000', 0.3),
+  tealBg: dark ? mix(hex, '#000000', 0.72) : mix(hex, '#ffffff', 0.9),
+});
+const cache = new Map<string, Palette>();
+/** The theme's set; with a business colour, its teal ink and tint follow that colour (the website's ramp, BR-1). */
+export const useColours = (): Palette => {
+  const dark = useColorScheme() === 'dark';
+  if (!brandHex) return dark ? DARK : LIGHT;
+  const key = `${dark}:${brandHex}`;
+  let p = cache.get(key);
+  if (!p) cache.set(key, (p = branded(dark ? DARK : LIGHT, dark, brandHex)));
+  return p;
+};

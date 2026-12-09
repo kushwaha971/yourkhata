@@ -25,7 +25,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import { themeChanged } from '../store/appSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { applyTheme, loadTheme } from '../theme/themeStore';
-import { BRAND, space, useColours } from '../theme';
+import { BRAND, getBrandHex, setBrandHex, space, useColours } from '../theme';
 
 /**
  * Which screen is on, decided from the session — the web's route guard
@@ -63,6 +63,13 @@ export function RootNavigator(): React.JSX.Element {
     return () => sub.remove();
   }, [dispatch, status, otp]);
 
+  // WLB-01: the business's colour is set before anything below draws, and the
+  // tree is keyed on it so every screen repaints on a switch (the website's WhiteLabelSync).
+  // The hub and the person's own Money Book are nobody's business, so they keep the product teal.
+  const inBusiness = ['business', 'lending', 'library'].includes(destination?.screen ?? '');
+  const brand = session && inBusiness ? (session.brandHex ?? null) : null;
+  if (getBrandHex() !== brand) setBrandHex(brand);
+
   if (status === 'booting') return <Splash />;
   if (status === 'bootFailed')
     return <BootFailed onRetry={() => dispatch(bootstrapSession())} />;
@@ -70,11 +77,11 @@ export function RootNavigator(): React.JSX.Element {
   if (destination?.screen === 'hub') return <BusinessesScreen key={locale} />;
   if (destination?.screen === 'setup') return <SetupScreen key={locale} />;
   if (destination?.screen === 'business')
-    return <BusinessApp key={`${locale}:${session.activeTenantId}`} />;
+    return <BusinessApp key={`${locale}:${session.activeTenantId}:${brand ?? ''}`} />;
   if (destination?.screen === 'lending')
-    return <LendingApp key={`${locale}:${session.activeTenantId}`} />;
+    return <LendingApp key={`${locale}:${session.activeTenantId}:${brand ?? ''}`} />;
   if (destination?.screen === 'library')
-    return <LibraryApp key={`${locale}:${session.activeTenantId}`} />;
+    return <LibraryApp key={`${locale}:${session.activeTenantId}:${brand ?? ''}`} />;
   if (destination?.screen === 'web')
     return (
       <WebOnly

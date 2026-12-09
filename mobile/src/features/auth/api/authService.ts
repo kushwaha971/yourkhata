@@ -66,8 +66,18 @@ export const toSession = (data: Wire): Session => {
     })(),
     landing: toLanding(data.landing),
     permissions: Array.isArray(data.permissions) ? (data.permissions as string[]) : null,
+    brandHex: brandHex((data.active_tenant as Wire | null | undefined)?.branding),
     modules: Array.isArray((data.active_tenant as Wire | null | undefined)?.enabled_modules) ? ((data.active_tenant as Wire).enabled_modules as string[]) : null,
   };
+};
+
+/** The website's `toSessionBranding` rule: an older server without `sources` keeps the default. */
+const brandHex = (raw: unknown): string | null => {
+  const b = (raw ?? null) as Wire | null;
+  const sources = (b?.sources ?? null) as Wire | null;
+  const hex = typeof b?.primary_hex === 'string' ? b.primary_hex : '';
+  if (!sources || !/^#[0-9A-Fa-f]{6}$/.test(hex)) return null;
+  return sources.primary_hex === 'tenant' || sources.primary_hex === 'partner' ? hex : null;
 };
 
 export interface OtpRequestResult {

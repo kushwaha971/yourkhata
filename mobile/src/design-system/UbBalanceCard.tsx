@@ -30,14 +30,14 @@ function UbBalanceCardBase({
       <View style={styles.top}>
         {main ? (
           <View style={styles.main} accessible accessibilityLabel={`${main.label}: ${main.value}${main.sub ? `, ${main.sub}` : ''}`}>
-            <UbText variant="caption" style={styles.soft}>
+            <UbText variant="caption" style={{ color: BRAND.tealHeaderSub }}>
               {main.label}
             </UbText>
             <UbText variant="heroFigure" tone="white" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {main.value}
             </UbText>
             {main.sub ? (
-              <UbText variant="caption" style={styles.soft}>
+              <UbText variant="caption" style={{ color: BRAND.tealHeaderSub }}>
                 {main.sub}
               </UbText>
             ) : null}
@@ -45,14 +45,14 @@ function UbBalanceCardBase({
         ) : null}
         {side ? (
           <View style={styles.side} accessible accessibilityLabel={`${side.label}: ${side.value}${side.sub ? `, ${side.sub}` : ''}`}>
-            <UbText variant="caption" align="right" style={styles.soft}>
+            <UbText variant="caption" align="right" style={{ color: BRAND.tealHeaderSub }}>
               {side.label}
             </UbText>
             <UbText variant="tileFigureSm" tone="white" tabular align="right" numberOfLines={1}>
               {side.value}
             </UbText>
             {side.sub ? (
-              <UbText variant="caption" align="right" style={styles.soft}>
+              <UbText variant="caption" align="right" style={{ color: BRAND.tealHeaderSub }}>
                 {side.sub}
               </UbText>
             ) : null}
@@ -80,7 +80,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   main: { flex: 1, minWidth: 0 },
   side: { flexShrink: 1, alignItems: 'flex-end', maxWidth: '50%' },
-  soft: { color: BRAND.tealHeaderSub },
   action: { height: 48, borderRadius: 24, backgroundColor: BRAND.white, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.9 },
 });
