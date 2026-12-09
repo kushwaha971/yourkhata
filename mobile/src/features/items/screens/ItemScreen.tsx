@@ -11,6 +11,7 @@ import {
   UbSkeleton,
   UbText,
 } from '../../../design-system';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -41,6 +42,7 @@ export function ItemScreen({
   const dispatch = useAppDispatch();
   const colours = useColours();
   const nav = useBusinessNav();
+  const { can } = usePermissions();
   const { item, itemStatus, stale } = useAppSelector(selectItems);
   const shown = item?.id === id ? item : null;
   const [busy, setBusy] = useState(false);
@@ -245,24 +247,29 @@ export function ItemScreen({
             )}
           </UbSection>
         ) : null}
-        <UbButton
-          testID="item-archive"
-          variant="text"
-          busy={busy}
-          onPress={() => void toggleArchive()}
-        >
-          {t(
-            shown.status === 'active'
-              ? 'items.detail.archive'
-              : 'items.detail.restore',
-          )}
-        </UbButton>
+        {can('inventory.item.write') ? (
+          <UbButton
+            testID="item-archive"
+            variant="text"
+            busy={busy}
+            onPress={() => void toggleArchive()}
+          >
+            {t(
+              shown.status === 'active'
+                ? 'items.detail.archive'
+                : 'items.detail.restore',
+            )}
+          </UbButton>
+        ) : null}
       </>
     );
   })();
 
   const footer =
-    shown && shown.status === 'active' ? (
+    shown &&
+    shown.status === 'active' &&
+    (can('inventory.item.write') ||
+      (shown.trackStock && can('inventory.stock.adjust'))) ? (
       <View
         style={[
           styles.foot,
@@ -270,17 +277,19 @@ export function ItemScreen({
         ]}
       >
         {/* fullWidth inside a flex box: a button merely stretched drew Hindi "बदलें" as "बद" (emulator, 5 Dec). */}
-        <View style={styles.flex}>
-          <UbButton
-            testID="item-edit"
-            variant="outline"
-            fullWidth
-            onPress={() => nav.push({ name: 'itemForm', id: shown.id })}
-          >
-            {t('items.detail.edit')}
-          </UbButton>
-        </View>
-        {shown.trackStock ? (
+        {can('inventory.item.write') ? (
+          <View style={styles.flex}>
+            <UbButton
+              testID="item-edit"
+              variant="outline"
+              fullWidth
+              onPress={() => nav.push({ name: 'itemForm', id: shown.id })}
+            >
+              {t('items.detail.edit')}
+            </UbButton>
+          </View>
+        ) : null}
+        {shown.trackStock && can('inventory.stock.adjust') ? (
           <View style={styles.flex}>
             <UbButton
               testID="item-adjust"

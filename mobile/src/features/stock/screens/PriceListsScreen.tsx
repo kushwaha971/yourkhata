@@ -12,6 +12,7 @@ import {
   UbSkeleton,
   UbText,
 } from '../../../design-system';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch } from '../../../store/hooks';
@@ -37,6 +38,7 @@ export function PriceListsScreen(): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const nav = useBusinessNav();
+  const { can } = usePermissions();
   const [lists, setLists] = useState<PriceList[] | null>(null);
   const [failed, setFailed] = useState<'error' | 'noAccess' | null>(null);
   const [loading, setLoading] = useState(false);
@@ -191,7 +193,7 @@ export function PriceListsScreen(): React.JSX.Element {
         <UbText variant="body" tone="ink2">
           {t('priceLists.subtitle')}
         </UbText>
-        {failed !== 'noAccess' ? (
+        {failed !== 'noAccess' && can('inventory.item.write') ? (
           <UbButton
             testID="price-lists-new"
             fullWidth

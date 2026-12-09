@@ -25,7 +25,7 @@ does not have, and branding was saved but never shown. This table replaces it.
 | Sign-ins | Devices list; end one session | Devices screen | to check | Both devices listed; ending one does not end the other |
 | Notifications | Bell, unread count, read state on server | Bell, same API | matches (8 Dec) | Read on one is read on the other |
 | Branding (WLB-01) | Brand colour ramp, app name, logo applied to the running app | Editable on Branding; never applied | missing | The business's colour, name and logo show on the phone too |
-| Roles | Hidden actions and figures by permission | `usePermissions`, the server's list; Customers, Suppliers, Bills gated ; Home's four counter jobs and Collect now, Items, Expenses, Purchases gated too | mostly fixed (9 Dec) — item page (Edit, Adjust stock), Cashbook's add-expense buttons, Team and the specialist screens still show every button; the server refuses them | Staff see and do on the phone exactly what they can on the website |
+| Roles | Hidden actions and figures by permission | `usePermissions`, the server's list; Customers, Suppliers, Bills gated ; Home's four counter jobs and Collect now, Items, Expenses, Purchases gated too ; item page (Edit, Adjust stock, Archive), Cashbook, Team, repairs, cafe and phone orders, sites, price lists, short book, estimates gated too | fixed (9 Dec) — Move stock and specialist sheets' inner buttons are reached only from gated screens; the server still refuses anything else | Staff see and do on the phone exactly what they can on the website |
 | Switch business | Account menu | Header ▾ sheet | matches (8 Dec) | — |
 | Sign out | Account menu, profile | More | to check | Same places and words |
 

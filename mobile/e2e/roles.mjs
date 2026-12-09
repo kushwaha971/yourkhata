@@ -10,7 +10,7 @@
  *   node e2e/roles.mjs [--shots]
  */
 import {
-  apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor,
+  apiSignIn, byId, byText, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor,
   reset, shell, shot, sleep, tap, type, waitFor, waitId, waitText,
 } from './lib.mjs';
 
@@ -49,6 +49,7 @@ const expect = {
   newBill: modules.has('sales') && may.has('sales.invoice.write'),
   got: may.has('payments.payment.write'),
   addItem: modules.has('inventory') && may.has('inventory.item.write'),
+  adjust: may.has('inventory.stock.adjust'),
   readItems: modules.has('inventory') && may.has('inventory.item.read'),
 };
 console.log('server says Raju may:', JSON.stringify(expect));
@@ -100,6 +101,12 @@ if (expect.readItems) {
   r = await waitFor((n) => n.some((x) => x.text === 'Cement') || !!byId('items-empty', n) || !!byId('items-error', n), { timeout: 15000 });
   check(`Add item is shown exactly when the server allows it (${expect.addItem})`, !!(byId('items-add', r.nodes) || byId('items-add-first', r.nodes)) === expect.addItem, r.nodes.map((n) => n.text).filter(Boolean).join(' | ').slice(0, 160));
   if (SHOTS) shot('roles-staff-items');
+  tap(byText('Cement', r.nodes));
+  r = await waitId('screen-item', 15000);
+  check(`Edit item is shown exactly when the server allows it (${expect.addItem})`, !!byId('item-edit', r.nodes) === expect.addItem);
+  check(`Adjust stock is shown exactly when the server allows it (${expect.adjust})`, !!byId('item-adjust', r.nodes) === expect.adjust);
+  check(`Archive is shown exactly when the server allows it (${expect.addItem})`, !!byId('item-archive', r.nodes) === expect.addItem);
+  if (SHOTS) shot('roles-staff-item');
 }
 const errors = jsErrors();
 check('no crash or JS error', errors.length === 0, errors.slice(0, 2).join(' | '));
