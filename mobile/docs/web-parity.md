@@ -70,7 +70,7 @@ per page with its type FIXED (DEC-019).
 | Filter count | balance, late, tag, archived (sort is not a filter) | same | fixed |
 | Row | Name, figure with its word, days late (server's business date), last Business activity and its kind, "Also a supplier"/"Also a customer" | same | fixed |
 | Row action | Remind (customer owing, with a mobile), Pay (supplier you owe); View bills is the row itself on a phone | same; Remind: server's text (`/reminders/preview`, Shop book) → WhatsApp → logged (`/reminders`, `/send`); Pay: money out, Shop bucket | fixed — the website's sheet lets the text be edited before sending; on the phone it is edited in WhatsApp |
-| Settle… | for someone owing both ways (contra) | not built | **missing** — needs the settlement screen |
+| Settle… | a person in both lists owing both ways, from either list: two balances, amount capped at the smaller, After this, which bills, then a message to send (`SettleBalancesDialog`, `/payments/shop-settlements`) | same, as a sheet from the row; a stale figure is refused by the server and the new one shown; one key per attempt; the message opens WhatsApp | fixed (9 Dec) — the website's message can be edited in its share sheet; on the phone it is edited in WhatsApp. The person page has no ⋯ menu yet, so Settle is on the list rows only |
 | Roles | Remind/Pay hidden without `ledger.reminder.write` / `payments.payment.write` | shown; the server refuses | **missing** — the phone has no permission list yet |
 | Add | Add customer / Add supplier, type fixed | same | fixed |
 | Empty states | first use, search no-match with Add "name", filters no-match with Clear filters, archived | same | fixed |

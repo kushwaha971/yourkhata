@@ -1,11 +1,22 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { UbActionSheet, UbButton, UbChips, UbText } from '../../../design-system';
+import {
+  UbActionSheet,
+  UbButton,
+  UbChips,
+  UbText,
+} from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { countParties, listTagNames } from '../api/partyService';
 import { DEFAULT_PARTY_QUERY } from '../redux/partiesSlice';
-import type { PartyBalanceFilter, PartyLateFilter, PartyQuery, PartyStatus, PartyType } from '../types';
+import type {
+  PartyBalanceFilter,
+  PartyLateFilter,
+  PartyQuery,
+  PartyStatus,
+  PartyType,
+} from '../types';
 
 /** The website's phone sort sheet (`SHOP_SORT_CHOICES`); a supplier's amounts sort by size, as its list does. */
 const SORTS = [
@@ -15,7 +26,8 @@ const SORTS = [
   { ordering: 'balance', key: 'parties.list.sort.balanceAsc' },
   { ordering: 'name', key: 'parties.list.sort.name' },
 ] as const;
-const flip = (o: string) => (o === '-balance' ? 'balance' : o === 'balance' ? '-balance' : o);
+const flip = (o: string) =>
+  o === '-balance' ? 'balance' : o === 'balance' ? '-balance' : o;
 
 /**
  * Filter customers / suppliers — the website's `ShopPartyFilterDrawer`: a
@@ -28,7 +40,12 @@ export function PartyFilterSheet({
   query,
   onApply,
   onClose,
-}: Readonly<{ type: PartyType; query: PartyQuery; onApply: (next: Partial<PartyQuery>) => void; onClose: () => void }>): React.JSX.Element {
+}: Readonly<{
+  type: PartyType;
+  query: PartyQuery;
+  onApply: (next: Partial<PartyQuery>) => void;
+  onClose: () => void;
+}>): React.JSX.Element {
   const { t } = useTranslation();
   const supplier = type === 'supplier';
   const [draft, setDraft] = useState(query);
@@ -44,7 +61,10 @@ export function PartyFilterSheet({
   useEffect(() => {
     const c = new AbortController();
     const timer = setTimeout(() => {
-      countParties(type, draft, c.signal).then((n) => setCount({ key, n }), () => undefined);
+      countParties(type, draft, c.signal).then(
+        n => setCount({ key, n }),
+        () => undefined,
+      );
     }, 250);
     return () => {
       clearTimeout(timer);
@@ -57,7 +77,9 @@ export function PartyFilterSheet({
   const n = count?.key === key ? count.n : null;
   const picked = draft.tag ? draft.tag.split(',') : [];
   const toggleTag = (name: string) => {
-    const next = picked.includes(name) ? picked.filter((x) => x !== name) : [...picked, name];
+    const next = picked.includes(name)
+      ? picked.filter(x => x !== name)
+      : [...picked, name];
     setDraft({ ...draft, tag: next.join(',') });
   };
   const head = (k: string) => (
@@ -70,7 +92,11 @@ export function PartyFilterSheet({
     <UbActionSheet
       open
       onClose={onClose}
-      title={t(supplier ? 'parties.list.supplier.filters' : 'parties.list.shop.filters')}
+      title={t(
+        supplier
+          ? 'parties.list.supplier.filters'
+          : 'parties.list.shop.filters',
+      )}
       closeLabel={t('common.action.close')}
       footer={
         <View style={styles.footer}>
@@ -79,7 +105,15 @@ export function PartyFilterSheet({
               testID="filters-reset"
               variant="outline"
               fullWidth
-              onPress={() => setDraft({ ...DEFAULT_PARTY_QUERY, q: draft.q, ordering: supplier ? flip(DEFAULT_PARTY_QUERY.ordering) : DEFAULT_PARTY_QUERY.ordering })}
+              onPress={() =>
+                setDraft({
+                  ...DEFAULT_PARTY_QUERY,
+                  q: draft.q,
+                  ordering: supplier
+                    ? flip(DEFAULT_PARTY_QUERY.ordering)
+                    : DEFAULT_PARTY_QUERY.ordering,
+                })
+              }
             >
               {t('common.action.reset')}
             </UbButton>
@@ -89,13 +123,28 @@ export function PartyFilterSheet({
               testID="filters-apply"
               fullWidth
               onPress={() => {
-                onApply({ balance: draft.balance, late: draft.late, tag: draft.tag, status: draft.status, ordering: draft.ordering });
+                onApply({
+                  balance: draft.balance,
+                  late: draft.late,
+                  tag: draft.tag,
+                  status: draft.status,
+                  ordering: draft.ordering,
+                });
                 onClose();
               }}
             >
               {n === null
-                ? t(supplier ? 'parties.list.supplier.show' : 'parties.list.shop.show')
-                : t(supplier ? 'parties.list.supplier.showCount' : 'parties.list.shop.showCount', { count: n })}
+                ? t(
+                    supplier
+                      ? 'parties.list.supplier.show'
+                      : 'parties.list.shop.show',
+                  )
+                : t(
+                    supplier
+                      ? 'parties.list.supplier.showCount'
+                      : 'parties.list.shop.showCount',
+                    { count: n },
+                  )}
             </UbButton>
           </View>
         </View>
@@ -106,11 +155,25 @@ export function PartyFilterSheet({
         <UbChips<PartyBalanceFilter>
           testID="filter-balance"
           selected={draft.balance}
-          onSelect={(balance) => setDraft({ ...draft, balance })}
+          onSelect={balance => setDraft({ ...draft, balance })}
           chips={[
             { value: '', label: t('parties.list.filter.any') },
-            { value: supplier ? 'i_owe' : 'owes_me', label: t(supplier ? 'parties.list.supplier.owes' : 'parties.list.shop.owes') },
-            { value: supplier ? 'owes_me' : 'i_owe', label: t(supplier ? 'parties.list.supplier.advance' : 'parties.list.shop.credit') },
+            {
+              value: supplier ? 'i_owe' : 'owes_me',
+              label: t(
+                supplier
+                  ? 'parties.list.supplier.owes'
+                  : 'parties.list.shop.owes',
+              ),
+            },
+            {
+              value: supplier ? 'owes_me' : 'i_owe',
+              label: t(
+                supplier
+                  ? 'parties.list.supplier.advance'
+                  : 'parties.list.shop.credit',
+              ),
+            },
             { value: 'settled', label: t('parties.list.balance.settled') },
           ]}
         />
@@ -118,7 +181,7 @@ export function PartyFilterSheet({
         <UbChips<PartyLateFilter>
           testID="filter-late"
           selected={draft.late === 'overdue' ? '' : draft.late}
-          onSelect={(late) => setDraft({ ...draft, late })}
+          onSelect={late => setDraft({ ...draft, late })}
           chips={[
             { value: '', label: t('parties.list.filter.any') },
             { value: 'not_due', label: t('parties.list.shop.notDue') },
@@ -128,7 +191,12 @@ export function PartyFilterSheet({
         />
         {head('parties.tags.filter.label')}
         {tags.length ? (
-          <UbChips<string> testID="filter-tag" selected={picked} onSelect={toggleTag} chips={tags.map((name) => ({ value: name, label: name }))} />
+          <UbChips<string>
+            testID="filter-tag"
+            selected={picked}
+            onSelect={toggleTag}
+            chips={tags.map(name => ({ value: name, label: name }))}
+          />
         ) : (
           <UbText variant="caption" tone="muted" style={styles.head}>
             {t('parties.tags.filter.empty')}
@@ -138,7 +206,7 @@ export function PartyFilterSheet({
         <UbChips<PartyStatus>
           testID="filter-status"
           selected={draft.status}
-          onSelect={(status) => setDraft({ ...draft, status })}
+          onSelect={status => setDraft({ ...draft, status })}
           chips={[
             { value: 'active', label: t('parties.list.status.active') },
             { value: 'archived', label: t('parties.list.status.archived') },
@@ -148,11 +216,18 @@ export function PartyFilterSheet({
         <UbChips<string>
           testID="filter-sort"
           selected={draft.ordering}
-          onSelect={(ordering) => setDraft({ ...draft, ordering })}
-          chips={SORTS.map((s) => ({ value: supplier ? flip(s.ordering) : s.ordering, label: t(s.key) }))}
+          onSelect={ordering => setDraft({ ...draft, ordering })}
+          chips={SORTS.map(s => ({
+            value: supplier ? flip(s.ordering) : s.ordering,
+            label: t(s.key),
+          }))}
         />
         <UbText variant="caption" tone="muted" style={styles.head}>
-          {t(supplier ? 'parties.list.supplier.draft' : 'parties.list.shop.draft')}
+          {t(
+            supplier
+              ? 'parties.list.supplier.draft'
+              : 'parties.list.shop.draft',
+          )}
         </UbText>
       </View>
     </UbActionSheet>
