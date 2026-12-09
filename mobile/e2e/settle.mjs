@@ -113,6 +113,35 @@ for (const { size, density, hi } of SIZES) {
   tap(byId('settle-done', dump()));
   r = await waitFor((n) => texts(n).some((x) => x.includes(rupees(after.customer_balance))), { timeout: 10000 });
   check(`the row shows the new figure without a refresh ${at}`, !!r.hit, `${after.customer_balance} | ${texts(r.nodes).join(' | ').slice(0, 200)}`);
+  // The person page offers Settle too (the website's ⋯ menu on `PartyDetailPageContent`).
+  tap(byText('Verma Traders', dump()));
+  r = await waitFor((n) => !!byId('party-settle-both', n), { timeout: 15000 });
+  check(`Verma's own page offers Settle ${at}`, !!r.hit, texts(r.nodes).join(' | ').slice(0, 200));
+  const pageBefore = byId('party-balance', r.nodes)?.text;
+  if (SHOTS) shot(`settle-page-${size}`);
+  if (r.hit) {
+    fits(`person page ${at}`, width);
+    tap(byId('party-settle-both', dump()));
+    r = await waitFor((n) => !!byId('settle-amount', n), { timeout: 15000 });
+    const b2 = await figures();
+    tap(byId('settle-amount', dump()));
+    shell('input keyevent KEYCODE_MOVE_END');
+    for (let i = 0; i < 12; i += 1) shell('input keyevent KEYCODE_DEL');
+    type('500');
+    shell('input keyevent KEYCODE_BACK');
+    await sleep(600);
+    tap(byId('settle-confirm', dump()));
+    r = await waitFor((n) => !!byId('settle-result', n), { timeout: 15000 });
+    const a2 = await figures();
+    check(`settled ₹500 from the person page, both server balances moved by exactly that ${at}`, !!r.hit && Math.abs(Number(b2.customer_balance) - Number(a2.customer_balance) - 500) < 0.001 && Math.abs(Number(b2.supplier_balance) - Number(a2.supplier_balance) - 500) < 0.001, `${b2.customer_balance}/${b2.supplier_balance} → ${a2.customer_balance}/${a2.supplier_balance}`);
+    tap(byId('settle-done', dump()));
+    // Settling takes the same off both sides, so the page's NET figure must stay what the server's two make.
+    const net = rupees((Number(a2.customer_balance) - Number(a2.supplier_balance)).toFixed(2));
+    r = await waitFor((n) => byId('party-balance', n)?.text === net, { timeout: 10000 });
+    check(`the page's net figure still matches the server (${net}) ${at}`, !!r.hit && pageBefore === net, `${pageBefore} → ${byId('party-balance', dump())?.text} vs ${net}`);
+    tap(byId('party-back', dump()));
+    await sleep(800);
+  }
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
 }

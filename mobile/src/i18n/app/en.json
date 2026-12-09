@@ -4882,5 +4882,10 @@
   "sales.estimate.markSent": "Mark sent",
   "app.sales.customerRequired": "Choose a saved customer",
   "app.home.openNow": "open now",
-  "app.sales.emptyPeriod": "Nothing was billed {period}. Pick another date in Filters."
+  "app.sales.emptyPeriod": "Nothing was billed {period}. Pick another date in Filters.",
+  "app.sales.dateHint": "Like 05/12/2026",
+  "app.sales.dateBad": "Enter a date like 05/12/2026.",
+  "app.sales.dateFuture": "This date has not come yet.",
+  "app.sales.rangeOrder": "From must be on or before To.",
+  "app.sales.rangeBoth": "Enter both dates."
 }

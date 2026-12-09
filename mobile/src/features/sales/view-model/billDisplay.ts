@@ -51,6 +51,21 @@ export const billRange = (preset: BillPreset, today: string): { dateFrom: string
   }
 };
 
+/** The dates a query asks for: its own range when "Between dates" is set, else its preset's. */
+export const queryRange = (query: { preset: BillPreset; range?: { from: string; to: string } | null }, today: string): { dateFrom: string; dateTo: string } =>
+  query.range ? { dateFrom: query.range.from, dateTo: query.range.to } : billRange(query.preset, today);
+
+/** A typed day, dd/mm/yyyy (one-digit day and month allowed), as an ISO date — null unless it is a real date. */
+export const parseDayInput = (text: string): string | null => {
+  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const iso = `${m[3]}-${pad(Number(m[2]))}-${pad(Number(m[1]))}`;
+  const d = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : null;
+};
+/** An ISO day as the phone shows and takes it: dd/mm/yyyy (the owner's row date format). */
+export const dayInputOf = (iso: string): string => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+
 /** Bills under a heading per day — Today, Yesterday, then the date — in the order the server sent them. */
 export const billDays = <T extends { documentDate: string }>(rows: readonly T[]): { day: string; rows: T[] }[] => {
   const out: { day: string; rows: T[] }[] = [];

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Linking,
   RefreshControl,
@@ -18,6 +18,7 @@ import {
   UbSkeleton,
   UbText,
 } from '../../../design-system';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { BRAND, useColours } from '../../../theme';
@@ -38,6 +39,7 @@ import {
   PARTY_SIDE_WORD,
   sideOfParty,
 } from '../view-model/partyDisplay';
+import { SettleSheet } from './SettleSheet';
 
 const KNOWN_MODES = new Set(['cash', 'upi', 'bank', 'cheque', 'card', 'other']);
 
@@ -59,6 +61,16 @@ export function PartyScreen({
   const stale = lists.customer.stale || lists.supplier.stale;
   const today = useMemo(() => todayIst(), []);
   const shown = party?.id === id ? party : null;
+  const { can, hasModule } = usePermissions();
+  const [settling, setSettling] = useState(false);
+  // The website's person-page gate (`PartyDetailPageContent` onSettle): in both lists, may take money, has bills both ways.
+  const canSettleHere =
+    !!shown &&
+    shown.isCustomer &&
+    shown.isSupplier &&
+    can('payments.payment.write') &&
+    hasModule('sales') &&
+    hasModule('purchases');
 
   const load = useCallback(() => dispatch(fetchParty({ id })), [dispatch, id]);
   useEffect(() => {
@@ -192,6 +204,16 @@ export function PartyScreen({
               </UbButton>
             </View>
           ) : null}
+          {canSettleHere ? (
+            <UbButton
+              testID="party-settle-both"
+              variant="outline"
+              fullWidth
+              onPress={() => setSettling(true)}
+            >
+              {t('parties.list.shop.settle')}
+            </UbButton>
+          ) : null}
         </View>
         <UbSection testID="party-entries" head={t('app.party.entries')}>
           {lines.length ? (
@@ -300,6 +322,9 @@ export function PartyScreen({
       >
         {body}
       </ScrollView>
+      {settling && shown ? (
+        <SettleSheet partyId={shown.id} onClose={() => setSettling(false)} />
+      ) : null}
     </UbScreen>
   );
 }

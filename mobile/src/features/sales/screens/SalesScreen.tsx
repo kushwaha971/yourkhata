@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, View, type SectionListRenderItem } from 'react-native';
+import { ActivityIndicator, Keyboard, RefreshControl, SectionList, StyleSheet, View, type SectionListRenderItem } from 'react-native';
 
-import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbFab, UbListRow, UbScreen, UbSearchInput, UbSkeleton, UbText } from '../../../design-system';
+import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbFab, UbField, UbListRow, UbScreen, UbSearchInput, UbSkeleton, UbText } from '../../../design-system';
 import { useGreeting } from '../../businesses/components/useGreeting';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
@@ -16,7 +16,7 @@ import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { fetchBills, salesQueryChanged, selectSales } from '../redux/salesSlice';
 import type { BillPreset, BillRow } from '../types';
-import { BILL_PRESETS, billBadge, billDays, billHow, billWho, DEFAULT_BILL_PRESET } from '../view-model/billDisplay';
+import { BILL_PRESETS, billBadge, billDays, billHow, billWho, dayInputOf, DEFAULT_BILL_PRESET, parseDayInput } from '../view-model/billDisplay';
 
 /**
  * Bills, as the website's phone draws `/sales/invoices`: a search (number,
@@ -78,10 +78,12 @@ export function SalesScreen(): React.JSX.Element {
   const loading = listStatus === 'loading';
   const newBill = useCallback(() => nav.push({ name: 'newBill' }), [nav]);
   const narrowed = !!query.q;
-  const filterCount = query.preset === DEFAULT_BILL_PRESET ? 0 : 1;
+  const filterCount = query.range || query.preset !== DEFAULT_BILL_PRESET ? 1 : 0;
+  // The period in words: the preset's name, or "01/12/2026 – 05/12/2026" for Between dates.
+  const periodText = query.range ? `${dayInputOf(query.range.from)} – ${dayInputOf(query.range.to)}` : t(`sales.period.${query.preset}`);
   const clear = useCallback(() => {
     setSearch('');
-    dispatch(salesQueryChanged({ q: '', preset: DEFAULT_BILL_PRESET }));
+    dispatch(salesQueryChanged({ q: '', preset: DEFAULT_BILL_PRESET, range: null }));
   }, [dispatch]);
 
   const sections = useMemo(() => billDays(rows).map((g) => ({ key: g.day, data: g.rows })), [rows]);
@@ -130,7 +132,7 @@ export function SalesScreen(): React.JSX.Element {
     totals && rows.length ? (
       <View testID="sales-totals" style={styles.summary}>
         <UbText variant="caption" tone="ink2" style={styles.strong}>
-          {`${t(`sales.period.${query.preset}`)} · ${t('sales.total.count')} ${totals.count.toLocaleString('en-IN')} · `}
+          {`${periodText} · ${t('sales.total.count')} ${totals.count.toLocaleString('en-IN')} · `}
         </UbText>
         <UbText variant="caption" tone="ink2">
           {`${t('sales.total.billed')} ${rupees(totals.grandTotal)} · `}
@@ -181,7 +183,7 @@ export function SalesScreen(): React.JSX.Element {
         icon="search"
         tone="muted"
         title={t('sales.empty.filtered')}
-        description={t(narrowed ? 'sales.empty.filteredBody' : 'app.sales.emptyPeriod', { period: t(`sales.period.${query.preset}`) })}
+        description={t(narrowed ? 'sales.empty.filteredBody' : 'app.sales.emptyPeriod', { period: periodText })}
         action={
           narrowed || filterCount ? (
             <UbButton testID="sales-clear" variant="outline" fullWidth onPress={clear}>
@@ -243,7 +245,8 @@ export function SalesScreen(): React.JSX.Element {
       {sheet ? (
         <BillFilterSheet
           preset={query.preset}
-          onApply={(preset) => dispatch(salesQueryChanged({ preset }))}
+          range={query.range ?? null}
+          onApply={(preset, range) => dispatch(salesQueryChanged({ preset, range }))}
           onClose={() => setSheet(false)}
         />
       ) : null}
@@ -251,10 +254,47 @@ export function SalesScreen(): React.JSX.Element {
   );
 }
 
-/** The website's phone filter sheet for bills: the period, applied on "Apply"; Reset goes back to This month. */
-function BillFilterSheet({ preset, onApply, onClose }: Readonly<{ preset: BillPreset; onApply: (p: BillPreset) => void; onClose: () => void }>): React.JSX.Element {
+type DayRange = { from: string; to: string };
+
+/**
+ * The website's phone filter sheet for bills: the period chips, then Between
+ * dates (From, To, no later than today), applied on "Apply"; Reset goes back
+ * to This month. Typing a date lets go of the chip, and a chip clears the
+ * dates — the website's single `preset`, where Between dates is `custom`.
+ * No date-picker package (ADR-021): the dates are typed, dd/mm/yyyy.
+ */
+function BillFilterSheet({ preset, range, onApply, onClose }: Readonly<{ preset: BillPreset; range: DayRange | null; onApply: (p: BillPreset, r: DayRange | null) => void; onClose: () => void }>): React.JSX.Element {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(preset);
+  const [from, setFrom] = useState(range ? dayInputOf(range.from) : '');
+  const [to, setTo] = useState(range ? dayInputOf(range.to) : '');
+  const [tried, setTried] = useState(false);
+  const custom = !!(from || to);
+  const today = todayIst();
+  const check = (text: string): string | undefined => {
+    if (!text) return custom ? t('app.sales.rangeBoth') : undefined;
+    const iso = parseDayInput(text);
+    if (!iso) return t('app.sales.dateBad');
+    return iso > today ? t('app.sales.dateFuture') : undefined;
+  };
+  const fromError = check(from);
+  const toError = check(to);
+  const orderError = !fromError && !toError && custom && (parseDayInput(from) ?? '') > (parseDayInput(to) ?? '') ? t('app.sales.rangeOrder') : undefined;
+  const apply = () => {
+    if (!custom) {
+      onApply(draft, null);
+      onClose();
+      return;
+    }
+    setTried(true);
+    // On a small phone the keyboard leaves room for the fields only: put it away so the error is seen (emulator, 720x1280).
+    if (fromError || toError || orderError) {
+      Keyboard.dismiss();
+      return;
+    }
+    onApply(preset, { from: parseDayInput(from) as string, to: parseDayInput(to) as string });
+    onClose();
+  };
   return (
     <UbActionSheet
       open
@@ -264,19 +304,22 @@ function BillFilterSheet({ preset, onApply, onClose }: Readonly<{ preset: BillPr
       footer={
         <View style={styles.footer}>
           <View style={styles.flex1}>
-            <UbButton testID="sales-filter-reset" variant="outline" fullWidth onPress={() => setDraft(DEFAULT_BILL_PRESET)}>
+            <UbButton
+              testID="sales-filter-reset"
+              variant="outline"
+              fullWidth
+              onPress={() => {
+                setDraft(DEFAULT_BILL_PRESET);
+                setFrom('');
+                setTo('');
+                setTried(false);
+              }}
+            >
               {t('common.action.reset')}
             </UbButton>
           </View>
           <View style={styles.flex2}>
-            <UbButton
-              testID="sales-filter-apply"
-              fullWidth
-              onPress={() => {
-                onApply(draft);
-                onClose();
-              }}
-            >
+            <UbButton testID="sales-filter-apply" fullWidth onPress={apply}>
               {t('common.action.apply')}
             </UbButton>
           </View>
@@ -287,7 +330,29 @@ function BillFilterSheet({ preset, onApply, onClose }: Readonly<{ preset: BillPr
         <UbText variant="fieldLabel" tone="ink2" style={styles.head}>
           {t('sales.period.label')}
         </UbText>
-        <UbChips<BillPreset> testID="sales-period" selected={draft} onSelect={setDraft} chips={BILL_PRESETS.map((p) => ({ value: p, label: t(`sales.period.${p}`) }))} />
+        <UbChips<BillPreset>
+          testID="sales-period"
+          // While dates are typed no period chip is lit (the website's `custom`).
+          selected={custom ? ('' as BillPreset) : draft}
+          onSelect={(p) => {
+            setDraft(p);
+            setFrom('');
+            setTo('');
+            setTried(false);
+          }}
+          chips={BILL_PRESETS.map((p) => ({ value: p, label: t(`sales.period.${p}`) }))}
+        />
+        <UbText variant="fieldLabel" tone="ink2" style={styles.head}>
+          {t('sales.period.between')}
+        </UbText>
+        <View style={styles.footer}>
+          <View style={styles.flex1}>
+            <UbField testID="sales-from" label={t('sales.period.from')} value={from} onChangeText={setFrom} placeholder="dd/mm/yyyy" keyboardType="numbers-and-punctuation" maxLength={10} hint={tried ? undefined : t('app.sales.dateHint')} error={tried ? fromError ?? orderError : undefined} />
+          </View>
+          <View style={styles.flex1}>
+            <UbField testID="sales-to" label={t('sales.period.to')} value={to} onChangeText={setTo} placeholder="dd/mm/yyyy" keyboardType="numbers-and-punctuation" maxLength={10} error={tried ? toError : undefined} />
+          </View>
+        </View>
       </View>
     </UbActionSheet>
   );

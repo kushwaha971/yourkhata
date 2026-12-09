@@ -76,6 +76,34 @@ describe('Business · Sales', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/sales/invoices' && c.params?.date_from === yesterday && c.params?.date_to === yesterday && c.params?.q === 'INV/26-27/0002')).toBe(true));
   });
 
+  /** The website's "Between dates" (`custom`): two days, no later than today, From not after To. */
+  it('filters between two typed dates, refusing a bad date, a future one and a reversed pair before any request', async () => {
+    server();
+    await openSales();
+    await screen.findByTestId('sales-totals');
+    await fireEvent.press(screen.getByTestId('sales-filter'));
+    const before = calls.length;
+    await fireEvent.changeText(await screen.findByTestId('sales-from'), '31/02/2026');
+    await fireEvent.changeText(screen.getByTestId('sales-to'), '05/12/2026');
+    await fireEvent.press(screen.getByTestId('sales-filter-apply'));
+    expect(await screen.findByTestId('sales-from-error')).toHaveTextContent('Enter a date like 05/12/2026.');
+    await fireEvent.changeText(screen.getByTestId('sales-from'), '01/01/2099');
+    expect(await screen.findByTestId('sales-from-error')).toHaveTextContent('This date has not come yet.');
+    await fireEvent.changeText(screen.getByTestId('sales-from'), '06/12/2026');
+    expect(await screen.findByTestId('sales-from-error')).toHaveTextContent('From must be on or before To.');
+    expect(calls.slice(before).some((c) => c.url === '/sales/invoices')).toBe(false);
+    await fireEvent.changeText(screen.getByTestId('sales-from'), '1/12/2026');
+    await fireEvent.press(screen.getByTestId('sales-filter-apply'));
+    await waitFor(() => expect(calls.some((c) => c.url === '/sales/invoices' && c.params?.date_from === '2026-12-01' && c.params?.date_to === '2026-12-05')).toBe(true));
+    expect(await screen.findByTestId('sales-totals')).toHaveTextContent('01/12/2026 – 05/12/2026', { exact: false });
+    // Reset goes back to This month and lets go of the dates.
+    await fireEvent.press(screen.getByTestId('sales-filter'));
+    expect((await screen.findByTestId('sales-from')).props.value).toBe('01/12/2026');
+    await fireEvent.press(screen.getByTestId('sales-filter-reset'));
+    await fireEvent.press(screen.getByTestId('sales-filter-apply'));
+    await waitFor(() => expect(calls[calls.length - 1]?.params).toMatchObject({ date_from: `${today.slice(0, 8)}01`, date_to: today }));
+  });
+
   it('a search that finds nothing says so and clears; a shop with no bill at all sees one button', async () => {
     let empty = false;
     let any = true;

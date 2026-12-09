@@ -41,6 +41,8 @@ export type BillPreset = 'today' | 'yesterday' | 'thisWeek' | 'thisMonth' | 'thi
 export interface BillQuery {
   readonly preset: BillPreset;
   readonly q: string;
+  /** "Between dates" (the website's `custom`): ISO days that override the preset while set. */
+  readonly range?: { readonly from: string; readonly to: string } | null;
 }
 
 export interface BillLine {

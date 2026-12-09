@@ -391,6 +391,9 @@ describe('Business · Parties', () => {
         if (call.url === '/reports/dashboard') return ok(DASH);
         if (call.url === '/memberships/apps') return ok([]);
         if (call.url === '/parties') return ok([VERMA, row('p1', 'Mehta Builders', '18000.00', { shop: { customer_balance: '18000.00', supplier_balance: '0.00', days_overdue: 3, last_activity_at: null, last_activity_kind: null } })], LIST_META(2));
+        if (call.url === '/parties/p3') return ok({ ...DETAIL, id: 'p3', name: 'Verma Traders', shop_balance: '5000.00', is_supplier: true });
+        if (call.url === '/parties/p3/ledger-entries' || call.url === '/parties/p1/ledger-entries') return ok([], { next_cursor: null, has_more: false });
+        if (call.url === '/parties/p1') return ok(DETAIL);
         if (call.url === '/payments/shop-settlements' && call.method === 'GET') return ok(FIGURES);
         if (call.url === '/payments/shop-settlements' && call.method === 'POST') return post();
         return apiError(404, 'not_found');
@@ -418,6 +421,29 @@ describe('Business · Parties', () => {
       expect(posts).toHaveLength(1);
       expect(posts[0]?.data).toMatchObject({ party_id: 'p3', amount: '1500', expected: { customer_balance: '5000.00', supplier_balance: '3000.00' } });
       expect(posts[0]?.headers['Idempotency-Key']).toBeTruthy();
+    });
+
+    /** The website's person page offers Settle too (`PartyDetailPageContent` onSettle), for someone in both lists. */
+    it('offers Settle on the person page of someone who is both customer and supplier, and settles from there', async () => {
+      settleServer(() => ({ status: 201, body: { data: { id: 's1', amount: '3000.00' } } }));
+      await openParties();
+      await fireEvent.press(await screen.findByText('Verma Traders'));
+      await fireEvent.press(await screen.findByTestId('party-settle-both'));
+      expect((await screen.findByTestId('settle-amount')).props.value).toBe('3000.00');
+      await fireEvent.press(screen.getByTestId('settle-confirm'));
+      expect(await screen.findByTestId('settle-result')).toHaveTextContent('Settled ₹3,000 for Verma Traders');
+      expect(calls.filter(c => c.url === '/payments/shop-settlements' && c.method === 'POST')[0]?.data).toMatchObject({ party_id: 'p3' });
+    });
+
+    it('offers no Settle on the page of someone only in one list', async () => {
+      settleServer(() => apiError(500, 'x'));
+      await openParties();
+      await fireEvent.press(await screen.findByText('Verma Traders'));
+      await screen.findByTestId('party-settle-both');
+      await fireEvent.press(screen.getByTestId('party-back'));
+      await fireEvent.press(await screen.findByText('Mehta Builders'));
+      await screen.findByTestId('party-name');
+      expect(screen.queryByTestId('party-settle-both')).toBeNull();
     });
 
     /** Another phone moved a balance: show the new figures, never settle ones the merchant did not see. */

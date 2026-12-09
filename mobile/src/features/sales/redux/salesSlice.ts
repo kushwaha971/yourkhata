@@ -3,7 +3,7 @@ import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/tool
 import { toApiError, type ApiError } from '../../../api/client';
 import type { RootState } from '../../../store';
 import { todayIst } from '../../../utils/dates';
-import { billRange, DEFAULT_BILL_PRESET } from '../view-model/billDisplay';
+import { DEFAULT_BILL_PRESET, queryRange } from '../view-model/billDisplay';
 import { signOut, switchBusiness } from '../../auth/redux/authThunks';
 import { getBill, listBills, receiveOnBill, saveBill } from '../api/salesService';
 import type { Bill, BillPage, BillQuery, BillRow, DraftLine, BillOrder, BillVehicle } from '../types';
@@ -23,7 +23,7 @@ export interface SalesState {
 }
 
 const initialState: SalesState = {
-  query: { preset: DEFAULT_BILL_PRESET, q: '' },
+  query: { preset: DEFAULT_BILL_PRESET, q: '', range: null },
   rows: [],
   page: null,
   listStatus: 'idle',
@@ -36,8 +36,8 @@ export const fetchBills = createAsyncThunk<BillPage, { page: number }, { state: 
   'sales/list',
   async ({ page }, { getState, signal, rejectWithValue }) => {
     try {
-      const { preset, q } = getState().sales.query;
-      return await listBills({ ...billRange(preset, todayIst()), q, page }, signal);
+      const query = getState().sales.query;
+      return await listBills({ ...queryRange(query, todayIst()), q: query.q, page }, signal);
     } catch (thrown) {
       return rejectWithValue(toApiError(thrown));
     }

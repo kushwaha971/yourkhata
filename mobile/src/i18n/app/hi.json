@@ -4882,5 +4882,10 @@
   "sales.estimate.markSent": "भेजा गया मानें",
   "app.sales.customerRequired": "कोई सेव किया ग्राहक चुनें",
   "app.home.openNow": "अभी खुला",
-  "app.sales.emptyPeriod": "{period} कोई बिल नहीं बना। फ़िल्टर में दूसरी तारीख चुनें।"
+  "app.sales.emptyPeriod": "{period} कोई बिल नहीं बना। फ़िल्टर में दूसरी तारीख चुनें।",
+  "app.sales.dateHint": "जैसे 05/12/2026",
+  "app.sales.dateBad": "तारीख ऐसे लिखें: 05/12/2026",
+  "app.sales.dateFuture": "यह तारीख अभी आई नहीं है।",
+  "app.sales.rangeOrder": "\"से\" की तारीख \"तक\" से पहले या उसी दिन हो।",
+  "app.sales.rangeBoth": "दोनों तारीखें लिखें।"
 }

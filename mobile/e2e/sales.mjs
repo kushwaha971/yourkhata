@@ -16,7 +16,7 @@
 import {
   apiSignIn, byId, byText, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, markLog,
   otpFor, overflow, requestsSince, reset, rupees, screenSize, shell, shot, sleep, swipe, tap, texts, type, waitFor, waitId, waitText,
-  scrollToId,
+  scrollToId, typeInto, hideKeyboard,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -146,6 +146,34 @@ for (const { size, density, hi } of SIZES) {
   r = await waitHas(rupees(yTotal), 10000);
   check(`Yesterday asks the server for yesterday and shows its total ${at}`, !!r.hit && requestsSince().some((q) => q.path.includes(`date_from=${yesterday}`) && q.path.includes(`date_to=${yesterday}`)), line().slice(0, 200));
   check(`…and the Filters button counts one ${at}`, line().includes('1'));
+  tap((await waitId('sales-filter', 5000)).hit);
+  tap((await waitId('sales-filter-reset', 5000)).hit);
+  tap(byId('sales-filter-apply', dump()));
+  await waitText('Mehta Builders', 10000);
+
+  // Between dates (the website's `custom`): a reversed pair is refused with nothing asked; then yesterday → today.
+  const dmy = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  tap((await waitId('sales-filter', 5000)).hit);
+  await typeInto('sales-from', dmy(today));
+  await typeInto('sales-to', dmy(yesterday));
+  markLog();
+  tap((await scrollToId('sales-filter-apply', 5000)).hit);
+  r = await waitFor((n) => !!byId('sales-from-error', n) || texts(n).some((x) => /From must|से" की तारीख/.test(x)), { timeout: 5000 });
+  check(`a reversed pair is refused on the phone, nothing asked ${at}`, !!r.hit && !requestsSince().some((q) => q.path.includes('/sales/invoices?')), texts(r.nodes ?? []).join(' | ').slice(0, 200));
+  if (SHOTS) shot(`sales-between-error-${size}`);
+  await typeInto('sales-to', '');
+  for (let i = 0; i < 12; i += 1) shell('input keyevent KEYCODE_DEL');
+  type(dmy(today));
+  await typeInto('sales-from', '');
+  for (let i = 0; i < 12; i += 1) shell('input keyevent KEYCODE_DEL');
+  type(dmy(yesterday));
+  if (SHOTS) shot(`sales-between-${size}`);
+  markLog();
+  tap((await scrollToId('sales-filter-apply', 5000)).hit);
+  const both = (await rangeList(yesterday, today)).meta.totals;
+  r = await waitFor((n) => texts(n).some((x) => x.includes(`${dmy(yesterday)} – ${dmy(today)}`)) && texts(n).some((x) => x.includes(rupees(both.grand_total))), { timeout: 10000 });
+  check(`Between dates asks the server for exactly that range and shows its total ${at}`, !!r.hit && requestsSince().some((q) => q.path.includes(`date_from=${yesterday}`) && q.path.includes(`date_to=${today}`)), `${both.count} ${both.grand_total} | ${line().slice(0, 200)}`);
+  fits(`bills between dates ${at}`, width);
   tap((await waitId('sales-filter', 5000)).hit);
   tap((await waitId('sales-filter-reset', 5000)).hit);
   tap(byId('sales-filter-apply', dump()));
