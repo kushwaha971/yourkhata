@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-
 import {
   UbActionSheet,
   UbButton,
@@ -33,7 +32,9 @@ const QTY = /^\d{0,10}(\.\d{0,3})?$/;
  * on create, Reorder point), the same messages, and the same save — POST
  * with an idempotency key, or PATCH with the version it was opened at.
  */
-export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Element {
+export function ItemFormScreen({
+  id,
+}: Readonly<{ id?: string }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const nav = useBusinessNav();
@@ -44,11 +45,15 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
     itemType: editing?.itemType ?? 'goods',
     unitId: editing?.unit.id ?? '',
     sellingPrice: editing ? String(Number(editing.sellingPrice)) : '',
-    purchasePrice: editing?.purchasePrice ? String(Number(editing.purchasePrice)) : '',
+    purchasePrice: editing?.purchasePrice
+      ? String(Number(editing.purchasePrice))
+      : '',
     taxCode: editing?.taxCode ?? '',
     taxInclusiveSelling: editing?.taxInclusiveSelling ?? false,
     trackStock: editing?.trackStock ?? true,
-    reorderPoint: editing?.reorderPoint ? String(Number(editing.reorderPoint)) : '',
+    reorderPoint: editing?.reorderPoint
+      ? String(Number(editing.reorderPoint))
+      : '',
     openingQty: '',
   }));
   const [units, setUnits] = useState<Unit[]>([]);
@@ -60,9 +65,16 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
 
   useEffect(() => {
     listUnits()
-      .then((u) => {
+      .then(u => {
         setUnits(u);
-        setV((s) => (s.unitId ? s : { ...s, unitId: u.find((x) => x.code === 'NOS')?.id ?? u[0]?.id ?? '' }));
+        setV(s =>
+          s.unitId
+            ? s
+            : {
+                ...s,
+                unitId: u.find(x => x.code === 'NOS')?.id ?? u[0]?.id ?? '',
+              },
+        );
       })
       .catch(() => undefined);
     listTaxRates()
@@ -70,12 +82,15 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
       .catch(() => undefined);
   }, []);
 
-  const set = <K extends keyof ItemFormValues>(k: K, value: ItemFormValues[K]) => {
-    setV((s) => ({ ...s, [k]: value }));
-    setErrors((e) => ({ ...e, [k]: undefined }));
+  const set = <K extends keyof ItemFormValues>(
+    k: K,
+    value: ItemFormValues[K],
+  ) => {
+    setV(s => ({ ...s, [k]: value }));
+    setErrors(e => ({ ...e, [k]: undefined }));
   };
-  const unit = units.find((u) => u.id === v.unitId);
-  const rate = rates.find((r) => r.code === v.taxCode);
+  const unit = units.find(u => u.id === v.unitId);
+  const rate = rates.find(r => r.code === v.taxCode);
   const goods = v.itemType === 'goods';
 
   const save = async (): Promise<void> => {
@@ -85,18 +100,38 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
     if (!v.taxCode) next.taxCode = t('items.form.tax.required');
     if (Object.keys(next).length) return setErrors(next);
     setSaving(true);
-    const result = await dispatch(saveItem({ id: editing?.id ?? null, values: v, version: editing?.version ?? 1, key: key.current }));
+    const result = await dispatch(
+      saveItem({
+        id: editing?.id ?? null,
+        values: v,
+        version: editing?.version ?? 1,
+        key: key.current,
+      }),
+    );
     setSaving(false);
     if (saveItem.fulfilled.match(result)) {
-      dispatch(snackbarShown({ message: t('items.form.saved', { sku: result.payload.sku }) }));
+      dispatch(
+        snackbarShown({
+          message: t('items.form.saved', { sku: result.payload.sku }),
+        }),
+      );
       if (editing) nav.pop();
       else nav.replace({ name: 'item', id: result.payload.id });
       return;
     }
-    if (result.payload?.code === 'stale_version') return setErrors({ name: t('items.form.stale.body') });
-    const fields = result.payload?.details as Record<string, string[]> | undefined;
+    if (result.payload?.code === 'stale_version')
+      return setErrors({ name: t('items.form.stale.body') });
+    const fields = result.payload?.details as
+      | Record<string, string[]>
+      | undefined;
     setErrors({
-      name: fields?.name?.[0] ?? (fields ? undefined : result.payload?.status === 0 ? t('common.network.offline') : (result.payload?.message ?? t('app.common.errorBody'))),
+      name:
+        fields?.name?.[0] ??
+        (fields
+          ? undefined
+          : result.payload?.status === 0
+          ? t('common.network.offline')
+          : result.payload?.message ?? t('app.common.errorBody')),
       sellingPrice: fields?.selling_price?.[0],
       purchasePrice: fields?.purchase_price?.[0],
       unitId: fields?.unit_id?.[0],
@@ -107,21 +142,37 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
   };
 
   return (
-    <UbScreen testID="screen-item-form" kind="form" back={{ label: t('moneybook.common.close'), onPress: nav.pop, close: true, testID: 'item-form-close' }}>
+    <UbScreen
+      testID="screen-item-form"
+      kind="form"
+      back={{
+        label: t('moneybook.common.close'),
+        onPress: nav.pop,
+        close: true,
+        testID: 'item-form-close',
+      }}
+    >
       <UbFormBody
         footer={
-          <UbButton testID="item-form-save" fullWidth busy={saving} onPress={() => void save()}>
+          <UbButton
+            testID="item-form-save"
+            fullWidth
+            busy={saving}
+            onPress={() => void save()}
+          >
             {t(saving ? 'items.form.saving' : 'items.form.save')}
           </UbButton>
         }
       >
-        <UbFormTitle title={t(editing ? 'items.form.title.edit' : 'items.form.title.new')} />
+        <UbFormTitle
+          title={t(editing ? 'items.form.title.edit' : 'items.form.title.new')}
+        />
         <UbField
           testID="item-form-name"
           label={t('items.form.name.label')}
           placeholder={t('items.form.name.placeholder')}
           value={v.name}
-          onChangeText={(x) => set('name', x)}
+          onChangeText={x => set('name', x)}
           error={errors.name}
           autoFocus={!editing}
           maxLength={120}
@@ -133,7 +184,7 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
             { value: 'service', label: t('items.form.type.service') },
           ]}
           value={v.itemType}
-          onChange={(x) => set('itemType', x)}
+          onChange={x => set('itemType', x)}
         />
         <UbSelectField
           testID="item-form-unit"
@@ -149,7 +200,7 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
           placeholder={t('items.form.price.placeholder')}
           prefix="₹"
           value={v.sellingPrice}
-          onChangeText={(x) => PRICE.test(x) && set('sellingPrice', x)}
+          onChangeText={x => PRICE.test(x) && set('sellingPrice', x)}
           error={errors.sellingPrice}
           keyboardType="decimal-pad"
         />
@@ -161,7 +212,12 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
           error={errors.taxCode}
           onPress={() => setSheet('tax')}
         />
-        <UbToggleRow testID="item-form-inclusive" label={t('items.form.taxInclusive.label')} value={v.taxInclusiveSelling} onChange={(x) => set('taxInclusiveSelling', x)} />
+        <UbToggleRow
+          testID="item-form-inclusive"
+          label={t('items.form.taxInclusive.label')}
+          value={v.taxInclusiveSelling}
+          onChange={x => set('taxInclusiveSelling', x)}
+        />
         <UbField
           testID="item-form-purchase"
           label={t('items.form.purchasePrice.label')}
@@ -169,12 +225,18 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
           placeholder={t('items.form.price.placeholder')}
           prefix="₹"
           value={v.purchasePrice}
-          onChangeText={(x) => PRICE.test(x) && set('purchasePrice', x)}
+          onChangeText={x => PRICE.test(x) && set('purchasePrice', x)}
           error={errors.purchasePrice}
           keyboardType="decimal-pad"
         />
         {goods ? (
-          <UbToggleRow testID="item-form-track" label={t('items.form.trackStock.label')} hint={t('items.form.trackStock.hint')} value={v.trackStock} onChange={(x) => set('trackStock', x)} />
+          <UbToggleRow
+            testID="item-form-track"
+            label={t('items.form.trackStock.label')}
+            hint={t('items.form.trackStock.hint')}
+            value={v.trackStock}
+            onChange={x => set('trackStock', x)}
+          />
         ) : null}
         {goods && v.trackStock && !editing ? (
           <UbField
@@ -182,7 +244,7 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
             label={t('items.form.opening.qty')}
             placeholder={t('items.form.qty.placeholder')}
             value={v.openingQty}
-            onChangeText={(x) => QTY.test(x) && set('openingQty', x)}
+            onChangeText={x => QTY.test(x) && set('openingQty', x)}
             error={errors.openingQty}
             keyboardType="decimal-pad"
           />
@@ -194,14 +256,19 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
             hint={t('items.form.reorderPoint.hint')}
             placeholder={t('items.form.qty.placeholder')}
             value={v.reorderPoint}
-            onChangeText={(x) => QTY.test(x) && set('reorderPoint', x)}
+            onChangeText={x => QTY.test(x) && set('reorderPoint', x)}
             error={errors.reorderPoint}
             keyboardType="decimal-pad"
           />
         ) : null}
       </UbFormBody>
-      <UbActionSheet open={sheet === 'unit'} onClose={() => setSheet(null)} title={t('items.form.unit.label')} closeLabel={t('moneybook.common.close')}>
-        {units.map((u) => (
+      <UbActionSheet
+        open={sheet === 'unit'}
+        onClose={() => setSheet(null)}
+        title={t('items.form.unit.label')}
+        closeLabel={t('moneybook.common.close')}
+      >
+        {units.map(u => (
           <UbSheetOption
             key={u.id}
             testID={`item-form-unit-${u.code}`}
@@ -214,8 +281,13 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
           />
         ))}
       </UbActionSheet>
-      <UbActionSheet open={sheet === 'tax'} onClose={() => setSheet(null)} title={t('items.form.tax.label')} closeLabel={t('moneybook.common.close')}>
-        {rates.map((r) => (
+      <UbActionSheet
+        open={sheet === 'tax'}
+        onClose={() => setSheet(null)}
+        title={t('items.form.tax.label')}
+        closeLabel={t('moneybook.common.close')}
+      >
+        {rates.map(r => (
           <UbSheetOption
             key={r.code}
             testID={`item-form-tax-${r.code}`}
@@ -231,4 +303,3 @@ export function ItemFormScreen({ id }: Readonly<{ id?: string }>): React.JSX.Ele
     </UbScreen>
   );
 }
-

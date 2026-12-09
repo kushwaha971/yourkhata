@@ -47,7 +47,11 @@ export function PurchaseScreen({
   kind,
   id,
   returnGoods = false,
-}: Readonly<{ kind: PurchaseKind; id: string; returnGoods?: boolean }>): React.JSX.Element {
+}: Readonly<{
+  kind: PurchaseKind;
+  id: string;
+  returnGoods?: boolean;
+}>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
@@ -157,7 +161,10 @@ export function PurchaseScreen({
       kind === 'purchase_bill'
     : false;
   // Dev's canGoodsBack: a recorded bill, paid or not, can send goods back.
-  const canGoodsBack = !!bill && kind === 'purchase_bill' && ['recorded', 'partially_paid', 'paid', 'overdue'].includes(bill.status);
+  const canGoodsBack =
+    !!bill &&
+    kind === 'purchase_bill' &&
+    ['recorded', 'partially_paid', 'paid', 'overdue'].includes(bill.status);
   const canVoid = bill
     ? !['void', 'cancelled', 'draft', 'billed'].includes(bill.status)
     : false;
@@ -249,12 +256,21 @@ export function PurchaseScreen({
           ) : null}
           {bill.note?.against ? (
             <UbText testID="purchase-against" variant="caption" tone="muted">
-              {t('purchases.debitNote.against', { number: bill.note.against, reason: bill.note.reason ? t(`purchases.debitNote.reason.${bill.note.reason}`) : '' })}
+              {t('purchases.debitNote.against', {
+                number: bill.note.against,
+                reason: bill.note.reason
+                  ? t(`purchases.debitNote.reason.${bill.note.reason}`)
+                  : '',
+              })}
             </UbText>
           ) : null}
           {bill.note ? (
             <UbText variant="caption" tone="muted">
-              {t(bill.note.restock ? 'purchases.debitNote.goodsLeft' : 'purchases.debitNote.noGoodsMoved')}
+              {t(
+                bill.note.restock
+                  ? 'purchases.debitNote.goodsLeft'
+                  : 'purchases.debitNote.noGoodsMoved',
+              )}
             </UbText>
           ) : null}
           {bill.voidReason ? (
@@ -295,7 +311,13 @@ export function PurchaseScreen({
             true,
           )}
           {/* A debit note says what it took off its bill, not Paid / To pay. */}
-          {bill.note && bill.status !== 'void' ? line(t('purchases.debitNote.applied'), rupees(bill.note.applied), 'purchase-applied') : null}
+          {bill.note && bill.status !== 'void'
+            ? line(
+                t('purchases.debitNote.applied'),
+                rupees(bill.note.applied),
+                'purchase-applied',
+              )
+            : null}
           {/* Dev's rows: Paid and To pay on every bill that is neither a draft nor void. */}
           {!bill.note && bill.status !== 'draft' && bill.status !== 'void'
             ? line(t('purchases.detail.paid'), rupees(bill.amountPaid))
@@ -323,7 +345,12 @@ export function PurchaseScreen({
           </UbButton>
         ) : null}
         {canGoodsBack ? (
-          <UbButton testID="purchase-return" variant="outline" fullWidth onPress={() => setReturning(true)}>
+          <UbButton
+            testID="purchase-return"
+            variant="outline"
+            fullWidth
+            onPress={() => setReturning(true)}
+          >
             {t('purchases.debitNote.open')}
           </UbButton>
         ) : null}
@@ -338,7 +365,11 @@ export function PurchaseScreen({
               setSheet('void');
             }}
           >
-            {t(kind === 'debit_note' ? 'purchases.debitNote.void.action' : 'purchases.detail.void')}
+            {t(
+              kind === 'debit_note'
+                ? 'purchases.debitNote.void.action'
+                : 'purchases.detail.void',
+            )}
           </UbButton>
         ) : null}
       </>
@@ -375,9 +406,16 @@ export function PurchaseScreen({
           bill={bill}
           open={returning}
           onClose={() => setReturning(false)}
-          onIssued={(made) => {
+          onIssued={made => {
             setReturning(false);
-            dispatch(snackbarShown({ message: t('purchases.debitNote.done', { number: made.number ?? '', amount: rupees(made.grandTotal) }) }));
+            dispatch(
+              snackbarShown({
+                message: t('purchases.debitNote.done', {
+                  number: made.number ?? '',
+                  amount: rupees(made.grandTotal),
+                }),
+              }),
+            );
             nav.replace({ name: 'purchase', kind: 'debit_note', id: made.id });
           }}
         />

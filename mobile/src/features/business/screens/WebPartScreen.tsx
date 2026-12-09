@@ -19,14 +19,27 @@ export function WebPartScreen({
   path,
   onBack,
   testID = 'screen-web-part',
-}: Readonly<{ part: string; path: string; onBack?: () => void; testID?: string }>): React.JSX.Element {
+}: Readonly<{
+  part: string;
+  path: string;
+  onBack?: () => void;
+  testID?: string;
+}>): React.JSX.Element {
   const { t } = useTranslation();
   return (
     <UbScreen
       testID={testID}
       kind={onBack ? 'pushed' : 'tab'}
       title={part}
-      back={onBack ? { label: t('app.common.back'), onPress: onBack, testID: 'web-part-back' } : undefined}
+      back={
+        onBack
+          ? {
+              label: t('app.common.back'),
+              onPress: onBack,
+              testID: 'web-part-back',
+            }
+          : undefined
+      }
       footer={onBack ? undefined : <BusinessTabs />}
     >
       <View style={styles.pad}>
@@ -35,7 +48,11 @@ export function WebPartScreen({
           title={t('app.part.title', { part })}
           description={t('app.part.body', { part })}
           action={
-            <UbButton testID="web-part-open" fullWidth onPress={() => void Linking.openURL(`${WEB_ORIGIN}${path}`)}>
+            <UbButton
+              testID="web-part-open"
+              fullWidth
+              onPress={() => void Linking.openURL(`${WEB_ORIGIN}${path}`)}
+            >
               {t('app.web.open')}
             </UbButton>
           }

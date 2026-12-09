@@ -47,6 +47,9 @@ const expect = {
   add: may.has('parties.party.write'),
   readBills: modules.has('sales') && may.has('sales.invoice.read'),
   newBill: modules.has('sales') && may.has('sales.invoice.write'),
+  got: may.has('payments.payment.write'),
+  addItem: modules.has('inventory') && may.has('inventory.item.write'),
+  readItems: modules.has('inventory') && may.has('inventory.item.read'),
 };
 console.log('server says Raju may:', JSON.stringify(expect));
 
@@ -70,6 +73,12 @@ if (!byId('screen-business-home', dump())) {
   await waitId('screen-business-home', 30000);
 }
 
+r = await waitId('home-quick', 15000);
+for (const [k, want] of [['bill', expect.newBill], ['got', expect.got], ['item', expect.addItem], ['remind', expect.remind]])
+  check(`Home's ${k} is shown exactly when the server allows it (${want})`, !!byId(`quick-${k}`, r.nodes) === want);
+check(`Collect now is shown exactly when the server allows it (${expect.got})`, !!byId('home-collect', r.nodes) === expect.got);
+if (SHOTS) shot('roles-staff-home');
+
 for (let i = 0; i < 3 && !byId('screen-parties', dump()); i += 1) {
   tap((await waitId('tab-parties', 10000)).hit);
   await waitId('screen-parties', 5000);
@@ -85,6 +94,13 @@ r = await waitFor((n) => !!byId('sales-totals', n) || !!byId('sales-no-access', 
 check(`Bills opens or says not available, as the server allows (${expect.readBills})`, expect.readBills ? !!byId('sales-totals', r.nodes) : !!byId('sales-no-access', r.nodes), r.nodes.map((n) => n.text).filter(Boolean).join(' | ').slice(0, 200));
 check(`New bill is shown exactly when the server allows it (${expect.newBill})`, !!byId('sales-new', r.nodes) === (expect.newBill && expect.readBills));
 if (SHOTS) shot('roles-staff-bills');
+
+if (expect.readItems) {
+  tap((await waitId('tab-items', 10000)).hit);
+  r = await waitFor((n) => n.some((x) => x.text === 'Cement') || !!byId('items-empty', n) || !!byId('items-error', n), { timeout: 15000 });
+  check(`Add item is shown exactly when the server allows it (${expect.addItem})`, !!(byId('items-add', r.nodes) || byId('items-add-first', r.nodes)) === expect.addItem, r.nodes.map((n) => n.text).filter(Boolean).join(' | ').slice(0, 160));
+  if (SHOTS) shot('roles-staff-items');
+}
 const errors = jsErrors();
 check('no crash or JS error', errors.length === 0, errors.slice(0, 2).join(' | '));
 finish('mobile roles');

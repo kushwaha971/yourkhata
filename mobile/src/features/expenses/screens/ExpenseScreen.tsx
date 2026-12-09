@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { UbActionSheet, UbBadge, UbButton, UbField, UbScreen, UbSkeleton, UbText } from '../../../design-system';
+import {
+  UbActionSheet,
+  UbBadge,
+  UbButton,
+  UbField,
+  UbScreen,
+  UbSkeleton,
+  UbText,
+} from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -19,7 +27,9 @@ import { modeKey } from '../view-model/expenseDisplay';
  * who recorded it — and Void, with the web's consequence line and a reason
  * of 3–160 characters. A voided expense stays, marked Void, with its reason.
  */
-export function ExpenseScreen({ id }: Readonly<{ id: string }>): React.JSX.Element {
+export function ExpenseScreen({
+  id,
+}: Readonly<{ id: string }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
@@ -41,19 +51,34 @@ export function ExpenseScreen({ id }: Readonly<{ id: string }>): React.JSX.Eleme
   const confirm = async (): Promise<void> => {
     if (!shown) return;
     const clean = reason.trim();
-    if (clean.length < 3 || clean.length > 160) return setError(t('expenses.void.reason.required'));
+    if (clean.length < 3 || clean.length > 160)
+      return setError(t('expenses.void.reason.required'));
     setWorking(true);
-    const result = await dispatch(voidOne({ id: shown.id, reason: clean, key: key.current }));
+    const result = await dispatch(
+      voidOne({ id: shown.id, reason: clean, key: key.current }),
+    );
     setWorking(false);
     if (voidOne.fulfilled.match(result)) {
       setAsking(false);
-      dispatch(snackbarShown({ message: t('expenses.void.done', { number: shown.number }) }));
+      dispatch(
+        snackbarShown({
+          message: t('expenses.void.done', { number: shown.number }),
+        }),
+      );
       return;
     }
-    setError(result.payload?.status === 0 ? t('common.network.offline') : (result.payload?.message ?? t('expenses.void.error')));
+    setError(
+      result.payload?.status === 0
+        ? t('common.network.offline')
+        : result.payload?.message ?? t('expenses.void.error'),
+    );
   };
 
-  const line = (label: string, value: string | null | undefined, testID?: string) =>
+  const line = (
+    label: string,
+    value: string | null | undefined,
+    testID?: string,
+  ) =>
     value ? (
       <View style={styles.line}>
         <UbText variant="body" tone="ink2" style={styles.label}>
@@ -71,11 +96,28 @@ export function ExpenseScreen({ id }: Readonly<{ id: string }>): React.JSX.Eleme
       testID="screen-expense"
       kind="pushed"
       title={shown?.number ?? t('expenses.title')}
-      back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'expense-back' }}
+      back={{
+        label: t('app.common.back'),
+        onPress: nav.pop,
+        testID: 'expense-back',
+      }}
       footer={
         shown && shown.status === 'recorded' ? (
-          <View style={[styles.foot, { backgroundColor: colours.surface, borderTopColor: colours.line }]}>
-            <UbButton testID="expense-void" variant="outlineGive" fullWidth onPress={() => setAsking(true)}>
+          <View
+            style={[
+              styles.foot,
+              {
+                backgroundColor: colours.surface,
+                borderTopColor: colours.line,
+              },
+            ]}
+          >
+            <UbButton
+              testID="expense-void"
+              variant="outlineGive"
+              fullWidth
+              onPress={() => setAsking(true)}
+            >
               {t('expenses.void.action')}
             </UbButton>
           </View>
@@ -88,24 +130,51 @@ export function ExpenseScreen({ id }: Readonly<{ id: string }>): React.JSX.Eleme
         ) : (
           <View style={[styles.card, { backgroundColor: colours.surface }]}>
             <View style={styles.top}>
-              <UbText testID="expense-amount" variant="sectionHead" tabular style={styles.label}>
+              <UbText
+                testID="expense-amount"
+                variant="sectionHead"
+                tabular
+                style={styles.label}
+              >
                 {rupees(shown.amount)}
               </UbText>
               <UbBadge
                 testID="expense-status"
-                label={t(shown.status === 'void' ? 'expenses.void.badge' : shown.paid ? 'expenses.status.paid' : 'expenses.status.unpaid')}
-                tone={shown.status === 'void' ? 'muted' : shown.paid ? 'get' : 'warn'}
+                label={t(
+                  shown.status === 'void'
+                    ? 'expenses.void.badge'
+                    : shown.paid
+                    ? 'expenses.status.paid'
+                    : 'expenses.status.unpaid',
+                )}
+                tone={
+                  shown.status === 'void'
+                    ? 'muted'
+                    : shown.paid
+                    ? 'get'
+                    : 'warn'
+                }
               />
             </View>
             {line(t('expenses.category'), shown.category.name)}
             {line(t('expenses.date'), shortDate(shown.expenseDate, today))}
             {line(t('expenses.mode'), how ? t(how) : null)}
             {line(t('expenses.reference'), shown.reference)}
-            {line(t(shown.paid ? 'expenses.paidTo' : 'expenses.owedTo'), shown.party?.name)}
-            {line(t('expenses.dueOn'), shown.dueOn ? shortDate(shown.dueOn, today) : null)}
+            {line(
+              t(shown.paid ? 'expenses.paidTo' : 'expenses.owedTo'),
+              shown.party?.name,
+            )}
+            {line(
+              t('expenses.dueOn'),
+              shown.dueOn ? shortDate(shown.dueOn, today) : null,
+            )}
             {line(t('expenses.note'), shown.note)}
             {line(t('expenses.recordedBy'), shown.createdBy)}
-            {line(t('expenses.void.reason'), shown.voidReason, 'expense-void-reason')}
+            {line(
+              t('expenses.void.reason'),
+              shown.voidReason,
+              'expense-void-reason',
+            )}
             {!shown.paid && shown.party && shown.status === 'recorded' ? (
               <UbText variant="caption" tone="muted">
                 {t('expenses.unpaid.shopNote', { name: shown.party.name })}
@@ -114,20 +183,31 @@ export function ExpenseScreen({ id }: Readonly<{ id: string }>): React.JSX.Eleme
           </View>
         )}
       </ScrollView>
-      <UbActionSheet open={asking} onClose={() => setAsking(false)} title={shown ? t('expenses.void.title', { number: shown.number }) : ''} closeLabel={t('moneybook.common.close')}>
+      <UbActionSheet
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={shown ? t('expenses.void.title', { number: shown.number }) : ''}
+        closeLabel={t('moneybook.common.close')}
+      >
         {shown ? (
           <View style={styles.sheet}>
             <UbText variant="body" tone="ink2">
               {shown.paid
-                ? t('expenses.void.consequence.paid', { amount: rupees(shown.amount).replace('₹', ''), date: shortDate(shown.expenseDate, today) })
-                : t('expenses.void.consequence.unpaid', { amount: rupees(shown.amount).replace('₹', ''), name: shown.party?.name ?? '' })}
+                ? t('expenses.void.consequence.paid', {
+                    amount: rupees(shown.amount).replace('₹', ''),
+                    date: shortDate(shown.expenseDate, today),
+                  })
+                : t('expenses.void.consequence.unpaid', {
+                    amount: rupees(shown.amount).replace('₹', ''),
+                    name: shown.party?.name ?? '',
+                  })}
             </UbText>
             <UbField
               testID="expense-void-input"
               label={t('expenses.void.reason')}
               placeholder={t('expenses.void.reason.placeholder')}
               value={reason}
-              onChangeText={(x) => {
+              onChangeText={x => {
                 setReason(x);
                 setError(undefined);
               }}
@@ -137,7 +217,13 @@ export function ExpenseScreen({ id }: Readonly<{ id: string }>): React.JSX.Eleme
               returnKeyType="done"
               onSubmitEditing={() => void confirm()}
             />
-            <UbButton testID="expense-void-confirm" variant="give" fullWidth busy={working} onPress={() => void confirm()}>
+            <UbButton
+              testID="expense-void-confirm"
+              variant="give"
+              fullWidth
+              busy={working}
+              onPress={() => void confirm()}
+            >
               {t(working ? 'expenses.void.working' : 'expenses.void.confirm')}
             </UbButton>
           </View>

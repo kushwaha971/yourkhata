@@ -18,7 +18,7 @@ const me = (permissions: string[]) => ({
   permissions,
   landing: { kind: 'app', tenant_id: 't1', app: 'shop', path: '/dashboard' },
 });
-const DASH = { tiles: { to_collect: { amount: '0.00' } }, recent_activity: [], low_stock_items: [], first_use: { has_party: true, has_item: true, has_document: true } };
+const DASH = { tiles: { to_collect: { amount: '2000.00' } }, recent_activity: [], low_stock_items: [], first_use: { has_party: true, has_item: true, has_document: true } };
 const shop = (c: string, s: string) => ({ customer_balance: c, supplier_balance: s, days_overdue: 2, last_activity_at: null, last_activity_kind: null });
 const PARTIES = [
   { id: 'p1', name: 'Mehta Builders', mobile: '+919812345678', is_customer: true, is_supplier: false, balance: '5000.00', status: 'active', tags: [], shop: shop('5000.00', '0.00') },
@@ -73,5 +73,24 @@ describe('Business · roles', () => {
     await fireEvent.press(await screen.findByTestId('tab-sales'));
     expect(await screen.findByTestId('sales-no-access')).toHaveTextContent('Bills are not available', { exact: false });
     expect(calls.some((c) => c.url === '/sales/invoices')).toBe(false);
+  });
+
+  it('Home offers a clerk who may only read none of the counter jobs', async () => {
+    server(['parties.party.read', 'sales.invoice.read']);
+    await renderApp({ signedIn: true });
+    await screen.findByTestId('home-quick');
+    for (const k of ['bill', 'got', 'item', 'remind']) expect(screen.queryByTestId(`quick-${k}`)).toBeNull();
+    expect(screen.queryByTestId('home-collect')).toBeNull();
+  });
+
+  it('Home offers each counter job only to a role allowed to do it', async () => {
+    server(['sales.invoice.write', 'payments.payment.write']);
+    await renderApp({ signedIn: true });
+    await screen.findByTestId('home-quick');
+    expect(screen.getByTestId('quick-bill')).toBeTruthy();
+    expect(screen.getByTestId('quick-got')).toBeTruthy();
+    expect(screen.getByTestId('home-collect')).toBeTruthy();
+    expect(screen.queryByTestId('quick-item')).toBeNull();
+    expect(screen.queryByTestId('quick-remind')).toBeNull();
   });
 });
