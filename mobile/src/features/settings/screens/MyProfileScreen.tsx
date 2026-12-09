@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
+  UbChips,
   UbButton,
   UbField,
   UbOtpInput,
@@ -13,6 +14,10 @@ import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useColours } from '../../../theme';
+import { saveTheme, type ThemeMode } from '../../../theme/themeStore';
+import { themeChanged } from '../../../store/appSlice';
+
+const THEME_MODES: readonly ThemeMode[] = ['light', 'dark'];
 import {
   confirmMobileChange,
   requestMobileChange,
@@ -29,11 +34,14 @@ const TEN = /^\d{0,10}$/;
  * number, then the code — after which that number signs in and every
  * business and its data stay as they were.
  */
-export function MyProfileScreen({ onBack }: Readonly<{ onBack: () => void }>): React.JSX.Element {
+export function MyProfileScreen({
+  onBack,
+}: Readonly<{ onBack: () => void }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
   const session = useAppSelector(s => s.auth.session);
+  const theme = useAppSelector(s => s.app.theme);
   const [name, setName] = useState(session?.name ?? '');
   const [nameError, setNameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -240,6 +248,21 @@ export function MyProfileScreen({ onBack }: Readonly<{ onBack: () => void }>): R
               </UbButton>
             </>
           ) : null}
+        </View>
+        <View style={[styles.card, { backgroundColor: colours.surface }]}>
+          <UbText variant="sectionHead">{t('settings.me.look')}</UbText>
+          <UbChips<ThemeMode>
+            testID="me-look"
+            selected={theme}
+            onSelect={mode => {
+              dispatch(themeChanged(mode));
+              void saveTheme(mode);
+            }}
+            chips={THEME_MODES.map(mode => ({
+              value: mode,
+              label: t(`settings.me.look.${mode}`),
+            }))}
+          />
         </View>
       </ScrollView>
     </UbScreen>

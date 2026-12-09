@@ -1,4 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Appearance } from 'react-native';
+import * as Keychain from 'react-native-keychain';
 
 import { apiError, calls, installFakeApi, ok } from '../../../test/fakeApi';
 import { renderApp, SESSION } from '../../../test/renderApp';
@@ -44,5 +46,24 @@ describe('Business · Your profile', () => {
     expect(await screen.findByText('We sent a code on WhatsApp to +91 99000 11122.')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('me-code'), '123456');
     await waitFor(() => expect(calls.find((c) => c.url === '/auth/me/mobile/confirm')?.data).toEqual({ challenge_id: 'ch1', code: '123456' }));
+  });
+
+  /**
+   * The website's Look: Light by default whatever the phone's own setting, Dark
+   * only when chosen, and the choice kept on this phone for the next start.
+   */
+  it('opens Light, switches the whole app to Dark when chosen, and keeps it on the phone', async () => {
+    const set = jest.spyOn(Appearance, 'setColorScheme');
+    server();
+    await openMe();
+    await screen.findByTestId('me-look');
+    expect(set).toHaveBeenLastCalledWith('light');
+    await fireEvent.press(screen.getByTestId('me-look-dark'));
+    await waitFor(() => expect(set).toHaveBeenLastCalledWith('dark'));
+    expect(await Keychain.getGenericPassword({ service: 'yourkhata.theme' })).toMatchObject({ password: 'dark' });
+    expect(calls.some((c) => c.method !== 'GET' && c.url.includes('theme'))).toBe(false); // the device's, not the account's
+    await fireEvent.press(screen.getByTestId('me-look-light'));
+    await waitFor(() => expect(set).toHaveBeenLastCalledWith('light'));
+    set.mockRestore();
   });
 });

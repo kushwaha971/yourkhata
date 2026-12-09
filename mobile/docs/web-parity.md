@@ -21,7 +21,7 @@ does not have, and branding was saved but never shown. This table replaces it.
 | Stale screens | Reads on open and after a save (FB-010) | Most screens read on open; pull to refresh | to check per screen | Every screen re-reads on open/focus and after any save that moves its figures |
 | Two editors, one draft | `version` on PATCH → 409 | `version` sent | to check | The phone says it changed elsewhere and reloads it, never a generic error |
 | Language | Browser cookie `ub_locale` | Account `user.locale` + phone choice | **web** | Language follows the PERSON: saved on the account, read by both. The website's cookie-only choice splits it today |
-| Theme | Per browser: Light / Dark / Auto | Follows the phone's system only | missing | Theme follows the DEVICE (usual practice); the phone needs the same three choices |
+| Theme | Per browser: Light / Dark, Light by default, the OS never consulted (`themeSlice`, §19.8.4) | same: Look in Your profile, kept on this phone; the phone's own dark setting no longer decides | fixed (9 Dec) | Theme follows the DEVICE, as the website's cookie does; there is no Auto on either |
 | Sign-ins | Devices list; end one session | Devices screen | to check | Both devices listed; ending one does not end the other |
 | Notifications | Bell, unread count, read state on server | Bell, same API | matches (8 Dec) | Read on one is read on the other |
 | Branding (WLB-01) | Brand colour ramp, app name, logo applied to the running app | Editable on Branding; never applied | missing | The business's colour, name and logo show on the phone too |
@@ -36,7 +36,7 @@ does not have, and branding was saved but never shown. This table replaces it.
 | Name | yes | yes | matches |
 | Change mobile (code to the new number) | yes | yes | matches |
 | Language | yes | in More, not here | missing here |
-| Look (theme) | yes | no | missing |
+| Look (theme) | yes | yes | fixed (9 Dec) |
 | Which app opens first | yes | no | missing |
 | Your businesses and your role in each | yes | no | missing |
 | Devices | link | in More | missing here |

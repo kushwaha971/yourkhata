@@ -1,11 +1,20 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, BackHandler, Linking, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  BackHandler,
+  Linking,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { UbButton, UbEmptyState, UbScreen } from '../design-system';
 import { otpCleared, selectAuth } from '../features/auth/redux/authSlice';
 import { bootstrapSession, signOut } from '../features/auth/redux/authThunks';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
-import { placeChanged, selectBusinesses } from '../features/businesses/redux/businessesSlice';
+import {
+  placeChanged,
+  selectBusinesses,
+} from '../features/businesses/redux/businessesSlice';
 import { LibraryApp } from '../features/library/LibraryApp';
 import { LendingApp } from '../features/lending/LendingApp';
 import { BusinessApp } from '../features/business/BusinessApp';
@@ -13,7 +22,9 @@ import { BusinessesScreen } from '../features/businesses/screens/BusinessesScree
 import { MoneyBookApp } from '../features/moneybook/MoneyBookApp';
 import { SetupScreen } from '../features/setup/screens/SetupScreen';
 import { useTranslation } from '../i18n/useTranslation';
+import { themeChanged } from '../store/appSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { applyTheme, loadTheme } from '../theme/themeStore';
 import { BRAND, space, useColours } from '../theme';
 
 /**
@@ -29,14 +40,18 @@ import { BRAND, space, useColours } from '../theme';
 export function RootNavigator(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const { status, session, otp } = useAppSelector(selectAuth);
-  const locale = useAppSelector((state) => state.app.locale);
+  const locale = useAppSelector(state => state.app.locale);
   // Decided once per sign-in by the landing rule, then moved only by the person
   // (the hub, a business, Money Book) — see businessesSlice.
   const { place: destination, webApp } = useAppSelector(selectBusinesses);
 
   useEffect(() => {
     dispatch(bootstrapSession());
+    // The saved Look, before anything else is drawn for long; Light until it is read.
+    void loadTheme().then(mode => dispatch(themeChanged(mode)));
   }, [dispatch]);
+  const theme = useAppSelector(state => state.app.theme);
+  useEffect(() => applyTheme(theme), [theme]);
 
   // Android's back on the code step goes back to the number, as the web's "Change number" does.
   useEffect(() => {
@@ -49,13 +64,17 @@ export function RootNavigator(): React.JSX.Element {
   }, [dispatch, status, otp]);
 
   if (status === 'booting') return <Splash />;
-  if (status === 'bootFailed') return <BootFailed onRetry={() => dispatch(bootstrapSession())} />;
+  if (status === 'bootFailed')
+    return <BootFailed onRetry={() => dispatch(bootstrapSession())} />;
   if (status === 'signedOut' || !session) return <LoginScreen />;
   if (destination?.screen === 'hub') return <BusinessesScreen key={locale} />;
   if (destination?.screen === 'setup') return <SetupScreen key={locale} />;
-  if (destination?.screen === 'business') return <BusinessApp key={`${locale}:${session.activeTenantId}`} />;
-  if (destination?.screen === 'lending') return <LendingApp key={`${locale}:${session.activeTenantId}`} />;
-  if (destination?.screen === 'library') return <LibraryApp key={`${locale}:${session.activeTenantId}`} />;
+  if (destination?.screen === 'business')
+    return <BusinessApp key={`${locale}:${session.activeTenantId}`} />;
+  if (destination?.screen === 'lending')
+    return <LendingApp key={`${locale}:${session.activeTenantId}`} />;
+  if (destination?.screen === 'library')
+    return <LibraryApp key={`${locale}:${session.activeTenantId}`} />;
   if (destination?.screen === 'web')
     return (
       <WebOnly
@@ -76,7 +95,10 @@ export function RootNavigator(): React.JSX.Element {
 function Splash() {
   const colours = useColours();
   return (
-    <View testID="screen-splash" style={[styles.centre, { backgroundColor: colours.canvas }]}>
+    <View
+      testID="screen-splash"
+      style={[styles.centre, { backgroundColor: colours.canvas }]}
+    >
       <ActivityIndicator color={BRAND.teal} size="large" />
     </View>
   );
@@ -93,7 +115,11 @@ function BootFailed({ onRetry }: Readonly<{ onRetry: () => void }>) {
           alert
           title={t('app.boot.error.title')}
           description={t('app.boot.error.body')}
-          action={<UbButton fullWidth onPress={onRetry}>{t('app.common.tryAgain')}</UbButton>}
+          action={
+            <UbButton fullWidth onPress={onRetry}>
+              {t('app.common.tryAgain')}
+            </UbButton>
+          }
         />
       </View>
     </UbScreen>
@@ -129,18 +155,41 @@ function WebOnly({
   }, [onHub]);
   const appName = app ? t(`app.name.${app.app}`) : '';
   return (
-    <UbScreen testID="screen-web-only" kind="form" back={{ label: t('app.hub.back'), onPress: onHub, testID: 'web-only-back' }}>
+    <UbScreen
+      testID="screen-web-only"
+      kind="form"
+      back={{
+        label: t('app.hub.back'),
+        onPress: onHub,
+        testID: 'web-only-back',
+      }}
+    >
       <View style={styles.pad}>
         <UbEmptyState
           icon="globe"
-          title={app ? t('app.web.appTitle', { app: appName }) : t('app.web.title')}
-          description={app ? t('app.web.appBody', { name: app.name, app: appName }) : t('app.web.body')}
+          title={
+            app ? t('app.web.appTitle', { app: appName }) : t('app.web.title')
+          }
+          description={
+            app
+              ? t('app.web.appBody', { name: app.name, app: appName })
+              : t('app.web.body')
+          }
           action={
             <View style={styles.actions}>
-              <UbButton testID="web-only-open" onPress={() => void Linking.openURL(`https://yourkhata.com${path}`)}>
+              <UbButton
+                testID="web-only-open"
+                onPress={() =>
+                  void Linking.openURL(`https://yourkhata.com${path}`)
+                }
+              >
                 {t('app.web.open')}
               </UbButton>
-              <UbButton testID="web-only-moneybook" variant="outline" onPress={onMoneyBook}>
+              <UbButton
+                testID="web-only-moneybook"
+                variant="outline"
+                onPress={onMoneyBook}
+              >
                 {t('app.web.moneybook')}
               </UbButton>
               <UbButton variant="text" onPress={onSignOut}>
