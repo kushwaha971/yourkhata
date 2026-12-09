@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 
 import {
   API, apiSignIn, byId, check, clearLogcat, dump, finish, freshMobile, http, jsErrors, launch, otpFor,
-  reset, shell, shot, sleep, tap, type, waitId, waitText,
+  reset, scrollToId, shell, shot, sleep, tap, type, waitId, waitText,
 } from './lib.mjs';
 
 const SHOTS = process.argv.includes('--shots');
@@ -59,6 +59,27 @@ const at = [r.hit.x1 + 30, r.hit.y1 + 30];
 const p = pixel(...at);
 check('Home’s balance card is the business’s purple', near(p, PURPLE), `${hex(p)} at ${at}`);
 if (SHOTS) shot('branding-home');
+
+// Dark: the website writes ONE ramp whatever the theme, so the card keeps the
+// business's purple while the page behind it turns dark.
+tap((await waitId('tab-more', 10000)).hit);
+tap((await scrollToId('more-me')).hit);
+tap((await scrollToId('me-look')).hit && (await waitId('me-look-dark', 5000)).hit);
+await sleep(1200);
+shell('input keyevent KEYCODE_BACK');
+await sleep(800);
+tap((await waitId('tab-home', 10000)).hit);
+const d = await waitId('home-tiles', 15000);
+await sleep(1500);
+const dp = pixel(d.hit.x1 + 30, d.hit.y1 + 30);
+const bg = pixel(8, d.hit.y2 + 400);
+const lum = (q) => 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
+check('in Dark, Home’s card is still the business’s purple', near(dp, PURPLE), hex(dp));
+check('…on a dark page', lum(bg) < 60, hex(bg));
+if (SHOTS) shot('branding-home-dark');
+tap((await waitId('tab-more', 10000)).hit);
+tap((await scrollToId('more-me')).hit);
+tap((await scrollToId('me-look')).hit && (await waitId('me-look-light', 5000)).hit);
 const errors = jsErrors();
 check('no crash or JS error', errors.length === 0, errors.slice(0, 2).join(' | '));
 finish('mobile branding');
