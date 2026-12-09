@@ -108,6 +108,7 @@ function BusinessParts(): React.JSX.Element {
     {
       head: 'nav.section.purchases',
       rows: [
+        { id: 'suppliers', title: t('nav.suppliers'), icon: 'users', go: { name: 'suppliers' } },
         { id: 'purchases', title: t('nav.purchases'), icon: 'truck', go: { name: 'purchases', kind: 'purchase_bill' } },
         { id: 'purchase-orders', title: t('nav.purchaseOrders'), icon: 'truck', go: { name: 'purchases', kind: 'purchase_order' }, show: orders },
         { id: 'debit-notes', title: t('nav.debitNotes'), icon: 'truck', go: { name: 'purchases', kind: 'debit_note' } },
@@ -183,7 +184,8 @@ function Current(): React.JSX.Element {
   const openPath = usePathOpener();
   const top = stack[stack.length - 1];
   if (top?.name === 'party') return <PartyScreen key={top.id} id={top.id} />;
-  if (top?.name === 'partyEntry') return <PartyEntryScreen key={top.id} id={top.id} />;
+  if (top?.name === 'partyEntry') return <PartyEntryScreen key={top.id} id={top.id} partyName={top.partyName} out={top.out} />;
+  if (top?.name === 'suppliers') return <PartiesScreen type="supplier" onBack={pop} />;
   if (top?.name === 'bill') return <BillScreen key={top.id} id={top.id} />;
   if (top?.name === 'newBill') return <NewBillScreen key={`${top.docKind ?? 'bill'}-${top.editId ?? top.order?.id ?? top.partyId ?? 'walk-in'}`} docKind={top.docKind} editId={top.editId} partyId={top.partyId} partyName={top.partyName} order={top.order} siteId={top.siteId} vehicle={top.vehicle} />;
   if (top?.name === 'billPay') return <BillPayScreen key={top.id} id={top.id} />;
@@ -245,7 +247,7 @@ function Current(): React.JSX.Element {
   if (top) return <WebPartScreen key={top.path} part={top.part} path={top.path} onBack={pop} />;
   if (tab === 'sales') return <SalesScreen />;
   if (tab === 'items') return <ItemsScreen />;
-  if (tab === 'parties') return <PartiesScreen />;
+  if (tab === 'parties') return <PartiesScreen type="customer" />;
   if (tab === 'more') return <MoreScreen footer={<BusinessTabs />} parts={<BusinessParts />} />;
   return <HomeScreen />;
 }

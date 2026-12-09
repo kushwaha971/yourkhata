@@ -25,7 +25,7 @@ const ref = /--ref=(\S+)/.exec(process.argv.join(' '))?.[1] ?? 'origin/dev';
 export const FILES = [
   'frontend/locales/en.json',
   'frontend/locales/hi.json',
-  ...['auth', 'moneybook', 'validation'].flatMap((c) => [
+  ...['auth', 'moneybook', 'validation', 'parties', 'partyBooks'].flatMap((c) => [
     `frontend/locales/catalogues/${c}.en.json`,
     `frontend/locales/catalogues/${c}.hi.json`,
   ]),

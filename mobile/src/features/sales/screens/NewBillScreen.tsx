@@ -24,7 +24,7 @@ import { useColours } from '../../../theme';
 import { longDay, todayIst } from '../../../utils/dates';
 import { formatInr, rupees } from '../../../utils/money';
 import { useBusinessNav } from '../../business/navigation';
-import { listParties } from '../../parties/api/partyService';
+import { searchParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import { createFlowDraft, FLOW_NS, FLOW_PATH, getFlow, type FlowKind } from '../../flows/api/flowService';
 import { getBill, issueDraftBill, newKey, SALES_PATHS, searchItems, updateDraft } from '../api/salesService';
@@ -404,7 +404,7 @@ function PartySheet({ open, current, onClose, onPick }: Readonly<{ open: boolean
     if (!open) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      listParties({ q: q.trim(), type: 'customer', balance: 'all', sort: q ? 'name' : 'recent', page: 1, pageSize: 20 }, controller.signal)
+      searchParties('customer', q, controller.signal)
         .then((page) => setRows(page.rows))
         .catch((thrown) => {
           if (!controller.signal.aborted) dispatch(snackbarShown({ message: t(toApiError(thrown).status === 0 ? 'common.network.offline' : 'app.common.errorBody') }));

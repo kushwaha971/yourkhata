@@ -39,9 +39,10 @@ export const usePathOpener = (): ((path: string, part: string) => void) => {
       if (known) return nav.push(known);
       if (base === '/items') return nav.setTab('items');
       if (base === '/sales/invoices' || base === '/sales') return nav.setTab('sales');
-      if (base === '/parties' || base === '/ledger/reminders') {
+      if (base === '/suppliers') return nav.push({ name: 'suppliers' });
+      if (base === '/parties' || base === '/customers' || base === '/ledger/reminders') {
         // Remind / Collect now / a payment due: the customers who owe, the khata a tap away.
-        dispatch(partyQueryChanged({ type: 'customer', balance: search.includes('balance=due') || base === '/ledger/reminders' ? 'owes_me' : 'all' }));
+        dispatch(partyQueryChanged({ type: 'customer', change: { balance: search.includes('balance=due') || base === '/ledger/reminders' ? 'owes_me' : '', late: '' } }));
         return nav.setTab('parties');
       }
       const bill = /^\/sales\/invoices\/([^/]+)$/.exec(base);

@@ -21,7 +21,7 @@ import { snackbarShown } from '../../../store/snackbarSlice';
 import { todayIst } from '../../../utils/dates';
 import { rupees } from '../../../utils/money';
 import { useBusinessNav } from '../../business/navigation';
-import { listParties } from '../../parties/api/partyService';
+import { searchParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import { newKey } from '../../sales/api/salesService';
 import { createCategory, listCategories } from '../api/expenseService';
@@ -65,7 +65,7 @@ export function ExpenseFormScreen({ amount: prefill }: Readonly<{ amount?: strin
     if (sheet !== 'party') return;
     const c = new AbortController();
     const timer = setTimeout(() => {
-      listParties({ q: find.trim(), type: undefined as never, balance: 'all', sort: 'name', page: 1, pageSize: 20 }, c.signal)
+      searchParties(null, find, c.signal)
         .then((p) => setParties(p.rows))
         .catch(() => undefined);
     }, 250);

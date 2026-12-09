@@ -14,7 +14,9 @@ export type BusinessRoute =
   /** One party's khata (v2 screen 19). */
   | { readonly name: 'party'; readonly id: string }
   /** Got money on a party's Shop khata. */
-  | { readonly name: 'partyEntry'; readonly id: string }
+  | { readonly name: 'partyEntry'; readonly id: string; /** From a list row, where no party is open yet. */ readonly partyName?: string; /** Pay a supplier (money out), the website's supplier payment from Suppliers. */ readonly out?: boolean }
+  /** The Shop's Suppliers page (web /suppliers), from More. */
+  | { readonly name: 'suppliers' }
   /** One bill (v2 screen 23). */
   | { readonly name: 'bill'; readonly id: string }
   /** A new bill (v2 screen 24), for a party when opened from one. */

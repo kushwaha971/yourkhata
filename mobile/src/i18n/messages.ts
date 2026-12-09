@@ -15,6 +15,10 @@ import moneybookEn from '../../vendor/web/locales/catalogues/moneybook.en.json';
 import moneybookHi from '../../vendor/web/locales/catalogues/moneybook.hi.json';
 import validationEn from '../../vendor/web/locales/catalogues/validation.en.json';
 import validationHi from '../../vendor/web/locales/catalogues/validation.hi.json';
+import partiesEn from '../../vendor/web/locales/catalogues/parties.en.json';
+import partiesHi from '../../vendor/web/locales/catalogues/parties.hi.json';
+import partyBooksEn from '../../vendor/web/locales/catalogues/partyBooks.en.json';
+import partyBooksHi from '../../vendor/web/locales/catalogues/partyBooks.hi.json';
 
 // The few words only the app says (a screen the web has no need of). Same tone, both languages.
 import appEn from './app/en.json';
@@ -23,9 +27,9 @@ import appHi from './app/hi.json';
 export type Locale = 'en' | 'hi';
 export type Messages = Readonly<Record<string, string>>;
 
-const en: Messages = { ...shellEn, ...authEn, ...moneybookEn, ...validationEn, ...appEn };
+const en: Messages = { ...shellEn, ...authEn, ...moneybookEn, ...validationEn, ...partiesEn, ...partyBooksEn, ...appEn };
 
 /** Hindi falls back to English per key, as the web's catalogue registry does. */
-const hi: Messages = { ...en, ...shellHi, ...authHi, ...moneybookHi, ...validationHi, ...appHi };
+const hi: Messages = { ...en, ...shellHi, ...authHi, ...moneybookHi, ...validationHi, ...partiesHi, ...partyBooksHi, ...appHi };
 
 export const MESSAGES: Readonly<Record<Locale, Messages>> = { en, hi };

@@ -10,6 +10,10 @@
     "frontend/locales/catalogues/moneybook.hi.json",
     "frontend/locales/catalogues/validation.en.json",
     "frontend/locales/catalogues/validation.hi.json",
+    "frontend/locales/catalogues/parties.en.json",
+    "frontend/locales/catalogues/parties.hi.json",
+    "frontend/locales/catalogues/partyBooks.en.json",
+    "frontend/locales/catalogues/partyBooks.hi.json",
     "frontend/src/styles/tokens/primitives.css",
     "frontend/src/styles/tokens/light.css",
     "frontend/src/styles/tokens/dark.css"

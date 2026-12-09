@@ -14,7 +14,7 @@ import { rupees } from '../../../utils/money';
 import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
-import { listParties } from '../../parties/api/partyService';
+import { searchParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import {
   CAFE_MODES, createCafeOrder, linesSummary, listCafeOrders, updateCafeOrder,
@@ -85,7 +85,7 @@ export function CafeOrdersScreen(): React.JSX.Element {
     if (sheet?.kind !== 'party' && sheet?.kind !== 'item') return;
     const c = new AbortController();
     const timer = setTimeout(() => {
-      if (sheet.kind === 'party') listParties({ q: find.trim(), type: 'customer', balance: 'all', sort: 'name', page: 1, pageSize: 20 }, c.signal).then((p) => setParties([...p.rows]), () => undefined);
+      if (sheet.kind === 'party') searchParties('customer', find, c.signal).then((p) => setParties([...p.rows]), () => undefined);
       else searchItems(find.trim(), c.signal).then(setItems, () => undefined);
     }, 250);
     return () => { clearTimeout(timer); c.abort(); };

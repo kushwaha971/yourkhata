@@ -46,6 +46,9 @@ await bill(mehta, '40', 'l1');
 await receipt(mehta, '10000.00', 'l2');
 await bill(mehta, '30', 'l3');
 await bill(ramesh, '10', 'l4');
+// The supplier is owed for a recorded purchase bill, so Suppliers offers Pay.
+const pb = (await http('POST', '/purchases/bills', { token, body: { party_id: gupta.id, supplier_invoice_number: 'G-1', document_date: today, lines: [{ item_id: cement.id, qty: '10', unit_cost: '300.00' }] } })).json.data;
+await http('POST', `/purchases/bills/${pb.id}/record`, { token, key: `pb-${mobile}`, body: pb.version != null ? { version: pb.version } : {} });
 const me = (await http('GET', '/auth/me', { token })).json.data;
 await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'shop' } });
 const serverList = async (q) => (await http('GET', `/parties?book=shop&${q}`, { token })).json;
@@ -73,7 +76,6 @@ const fits = (label, W) => {
   const over = overflow(dump(), W);
   check(`${label}: nothing runs past the ${W}px screen`, over.length === 0, over.map((n) => n.text || n.id).join(', '));
 };
-const W = { en: { collect: 'to collect', got: 'Got money' }, hi: { collect: 'लेने हैं', got: 'पैसे मिले' } };
 
 for (const { size, density, hi } of SIZES) {
   shell(`wm size ${size}`);
@@ -81,7 +83,6 @@ for (const { size, density, hi } of SIZES) {
   else shell('wm density reset');
   const { w: width } = screenSize();
   const at = `@ ${size}${hi ? ' hi' : ''}`;
-  const w = hi ? W.hi : W.en;
 
   await signIn();
   if (hi) {
@@ -92,33 +93,78 @@ for (const { size, density, hi } of SIZES) {
   }
   markLog();
   tap((await waitId('tab-parties', 10000)).hit);
-  const totals = (await serverList('type=customer&page=1&page_size=1')).meta.totals;
-  let r = await waitText(rupees(totals.receivable), 15000);
-  check(`Parties opens on the phone with the server's To collect ${at}`, !!r.hit && !!byId('screen-parties', r.nodes), texts(r.nodes).join(' | ').slice(0, 300));
-  check(`…and its To pay ${at}`, texts(r.nodes).includes(rupees(totals.payable)), texts(r.nodes).join(' | ').slice(0, 300));
-  check(`each customer is listed with its side ${at}`, !!byText('Mehta Builders', r.nodes) && !!byText('Ramesh Kumar', r.nodes) && texts(r.nodes).includes(w.collect), texts(r.nodes).join(' | ').slice(0, 300));
-  check(`the list asked for the Shop's customers ${at}`, requestsSince().some((q) => q.path.includes('/parties?') && q.path.includes('type=customer') && q.path.includes('book=shop')));
-  fits(`Parties ${at}`, width);
+  const first = await serverList('type=customer&status=active&ordering=oldest_due_on&page=1&page_size=25');
+  const { totals, shop_counts: counts } = first.meta;
+  let r = await waitFor((n) => !!byId('parties-count-line', n), { timeout: 15000 });
+  const line = texts(r.nodes).join(' ');
+  // The count line is the server's whole-filter total and its "of N": read back, never summed here.
+  check(`Customers opens with the server's figure in the count line ${at}`, !!r.hit && line.includes(rupees(totals.receivable)), line.slice(0, 300));
+  check(`…"of ${counts.all}" is the server's shop_counts ${at}`, texts(r.nodes).some((x) => x.includes(`${first.meta.total}`) && x.includes(`${counts.all}`)), line.slice(0, 300));
+  check(`no Customers/Suppliers toggle: two pages, as on the website ${at}`, !byId('parties-type-supplier', r.nodes));
+  check(`each customer is listed ${at}`, !!byText('Mehta Builders', r.nodes) && !!byText('Ramesh Kumar', r.nodes), line.slice(0, 300));
+  check(`Mehta (owes, has a mobile) offers Remind; Ramesh (no mobile) does not ${at}`, (r.nodes.filter((n) => n.id === 'party-remind').length === 1), line.slice(0, 300));
+  check(`the list asked for the Shop's customers, most late first ${at}`, requestsSince().some((q) => q.path.includes('/parties?') && q.path.includes('type=customer') && q.path.includes('book=shop') && q.path.includes('ordering=oldest_due_on')));
+  fits(`Customers ${at}`, width);
   if (SHOTS) shot(`parties-${size}`);
 
-  // Suppliers, on the network.
+  // Quick chip To collect, on the network.
   markLog();
-  tap(byId('parties-type-supplier', dump()));
-  r = await waitFor((n) => !!byText('Gupta Cement Depot', n), { timeout: 10000 });
-  check(`Suppliers asks the server for type=supplier and lists the supplier ${at}`, !!r.hit && requestsSince().some((q) => q.path.includes('type=supplier')), texts(r.nodes ?? dump()).join(' | ').slice(0, 200));
-  tap(byId('parties-type-customer', dump()));
-  await waitFor((n) => !!byText('Mehta Builders', n), { timeout: 10000 });
-
-  // Filter: To collect, on the network; the icon counts it.
-  markLog();
-  tap(byId('parties-filter', dump()));
-  r = await waitId('parties-show-owes_me', 5000);
-  tap(r.hit);
+  tap(byId('parties-quick-owes', dump()));
   await sleep(1500);
-  check(`the filter asks the server for balance=owes_me ${at}`, requestsSince().some((q) => q.path.includes('balance=owes_me')));
+  check(`the To collect chip asks the server for balance=owes_me ${at}`, requestsSince().some((q) => q.path.includes('page_size=25') && q.path.includes('balance=owes_me')));
+  tap(byId('parties-quick-', dump()));
+  await sleep(1200);
+
+  // The filter sheet is a draft: the count is asked, the list is not, until Show N.
+  markLog();
   tap(byId('parties-filter', dump()));
-  tap((await waitId('parties-show-all', 5000)).hit);
-  await sleep(1000);
+  tap((await waitId('filter-status-archived', 6000)).hit);
+  await sleep(1500);
+  const counted = requestsSince();
+  check(`a draft is counted by the server (one-row page) ${at}`, counted.some((q) => q.path.includes('page_size=1') && q.path.includes('status=archived')));
+  check(`…and not applied to the list yet ${at}`, !counted.some((q) => q.path.includes('page_size=25') && q.path.includes('status=archived')));
+  r = await waitFor((n) => texts(n).some((x) => /\b0\b/.test(x) && (x.includes('Show') || x.includes('दिखाएँ'))), { timeout: 6000 });
+  check(`the button says how many it will show ${at}`, !!r.hit, texts(r.nodes ?? dump()).filter((x) => x.includes('Show') || x.includes('दिखाएँ')).join(' | '));
+  fits(`filter sheet ${at}`, width);
+  if (SHOTS) shot(`parties-filter-${size}`);
+  tap(byId('filters-apply', dump()));
+  r = await waitId('parties-archived-empty', 10000);
+  check(`Archived with nobody archived says so, in its own words ${at}`, !!r.hit);
+  tap(byId('parties-filter', dump()));
+  tap((await waitId('filter-status-active', 6000)).hit);
+  await sleep(700);
+  tap(byId('filters-apply', dump()));
+  await waitText('Mehta Builders', 10000);
+
+  // Remind: the server writes the text and the tap is recorded; WhatsApp (or the browser) opens outside.
+  markLog();
+  tap(byId('party-remind', dump()));
+  await sleep(4000);
+  const reminders = (await http('GET', `/reminders?party_id=${mehta.id}`, { token })).json;
+  check(`Remind logged a Shop reminder for Mehta ${at}`, requestsSince().some((q) => q.path.includes('/reminders/preview')) && (reminders.data ?? []).length > 0, JSON.stringify(reminders).slice(0, 200));
+  launch();
+  await waitId('screen-parties', 15000);
+
+  // Suppliers: its own page, from More, with Pay.
+  tap((await waitId('tab-more', 10000)).hit);
+  tap((await scrollToId('more-suppliers')).hit);
+  const sup = (await serverList('type=supplier&status=active&ordering=oldest_due_on&page=1&page_size=25')).meta;
+  r = await waitFor((n) => !!byId('screen-suppliers', n) && !!byText('Gupta Cement Depot', n), { timeout: 15000 });
+  check(`Suppliers opens from More with the server's To pay ${at}`, !!r.hit && texts(r.nodes).join(' ').includes(rupees(sup.totals.payable)), texts(r.nodes ?? dump()).join(' | ').slice(0, 300));
+  fits(`Suppliers ${at}`, width);
+  if (SHOTS) shot(`suppliers-${size}`);
+  const beforePay = (await http('GET', `/parties/${gupta.id}?book=shop`, { token })).json.data.shop_balance;
+  tap(byId('party-pay', dump()));
+  await waitId('screen-party-entry', 8000);
+  for (const k of ['5', '0', '0']) tap(byId(`key-${k}`, dump()));
+  tap(byId('entry-save', dump()));
+  await waitId('screen-suppliers', 15000);
+  await sleep(1500);
+  const afterPay = (await http('GET', `/parties/${gupta.id}?book=shop`, { token })).json.data.shop_balance;
+  check(`Pay ₹500 moved what the shop owes Gupta by exactly ₹500 ${at}`, Math.abs(Math.abs(Number(beforePay)) - Math.abs(Number(afterPay)) - 500) < 0.001, `${beforePay} → ${afterPay}`);
+  tap(byId('suppliers-back', dump()));
+  tap((await waitId('tab-parties', 10000)).hit);
+  await waitText('Mehta Builders', 10000);
 
   // The khata. The list reloads after the filter is cleared; a tap during that is lost, so retry once.
   for (let i = 0; i < 2 && !byId('screen-party', dump()); i += 1) {

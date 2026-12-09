@@ -36,30 +36,62 @@ const openParties = async () => {
 };
 
 describe('Business · Parties', () => {
-  /** The Parties tab said "opens on the website"; the phone now lists them, with the server's totals. */
-  it('lists the parties with the whole filter’s totals and each side in the shop’s words', async () => {
-    server();
+  /**
+   * Customers is the website's /customers: one list, its type fixed, the count
+   * line's figure the server's whole-filter total (never a page sum), and each
+   * row's age, activity and action in the website's words.
+   */
+  it('lists customers as the website does: count line, chips with counts, late days, activity and Remind', async () => {
+    server(() =>
+      ok(
+        [
+          row('p1', 'Mehta Builders', '18000.00', { is_supplier: true, shop: { customer_balance: '18000.00', supplier_balance: '0.00', days_overdue: 12, last_activity_at: '2026-12-02T10:00:00+05:30', last_activity_kind: 'invoice' } }),
+          row('p2', 'Sunita Gupta', '-1200.00', { shop: { customer_balance: '-1200.00', supplier_balance: '0.00', days_overdue: null, last_activity_at: null, last_activity_kind: null } }),
+        ],
+        { ...LIST_META(2), shop_counts: { all: 40, owes: 12, advance: 3, late: 5 } }
+      )
+    );
     await openParties();
     expect(await screen.findByText('Mehta Builders')).toBeTruthy();
-    // The tiles are meta.totals, never a sum of the page: ₹48,250 is not 18,000 + 0.
-    expect(screen.getByText('₹48,250')).toBeTruthy();
-    expect(screen.getByText('₹12,800')).toBeTruthy();
-    expect(screen.getByText('to collect')).toBeTruthy();
-    // A customer the shop owes is an ADVANCE, not "to pay".
-    expect(screen.getByText('advance')).toBeTruthy();
-    expect(calls.find((c) => c.url === '/parties')?.params).toMatchObject({ type: 'customer', page: 1 });
+    // ₹48,250 is meta.totals, not 18,000 + 0; "of 40" is shop_counts.all.
+    expect(screen.getByTestId('parties-count-line')).toHaveTextContent('₹48,250 to collect · Showing 2 of 40');
+    expect(screen.getByTestId('parties-quick-late')).toHaveTextContent('Late · 5');
+    expect(screen.getByTestId('parties-quick-owes')).toHaveTextContent('To collect · 12');
+    expect(screen.getByText(/12 days late · bill/)).toBeTruthy();
+    expect(screen.getByText('Also a supplier')).toBeTruthy();
+    // A customer the shop owes paid in advance; nobody to remind there.
+    expect(screen.getByText('Paid you in advance')).toBeTruthy();
+    expect(screen.getAllByTestId('party-remind')).toHaveLength(1);
+    // No Customers/Suppliers toggle: they are two pages, as on the website.
+    expect(screen.queryByTestId('parties-type-supplier')).toBeNull();
+    expect(calls.find((c) => c.url === '/parties')?.params).toMatchObject({ type: 'customer', book: 'shop', status: 'active', ordering: 'oldest_due_on', page: 1 });
   });
 
-  it('asks the server for suppliers, and for a balance filter chosen in the sheet', async () => {
+  it('applies the filter sheet only on Show N, with the server counting the draft first', async () => {
     server();
     await openParties();
     await screen.findByText('Mehta Builders');
-    await fireEvent.press(screen.getByTestId('parties-type-supplier'));
-    await waitFor(() => expect(calls.some((c) => c.url === '/parties' && c.params?.type === 'supplier')).toBe(true));
     await fireEvent.press(screen.getByTestId('parties-filter'));
     const sheet = await screen.findByTestId('action-sheet');
-    await fireEvent.press(within(sheet).getByTestId('parties-show-owes_me'));
-    await waitFor(() => expect(calls.some((c) => c.url === '/parties' && c.params?.balance === 'owes_me' && c.params?.type === 'supplier')).toBe(true));
+    await fireEvent.press(within(sheet).getByTestId('filter-late-over_30'));
+    await fireEvent.press(within(sheet).getByTestId('filter-status-archived'));
+    // Not applied yet: no list request carries it, only the one-row count does.
+    await waitFor(() => expect(calls.some((c) => c.url === '/parties' && c.params?.page_size === 1 && c.params?.late === 'over_30')).toBe(true));
+    expect(calls.some((c) => c.url === '/parties' && c.params?.page_size === 25 && c.params?.late === 'over_30')).toBe(false);
+    await fireEvent.press(within(sheet).getByTestId('filters-apply'));
+    await waitFor(() => expect(calls.some((c) => c.url === '/parties' && c.params?.page_size === 25 && c.params?.late === 'over_30' && c.params?.status === 'archived')).toBe(true));
+  });
+
+  it('opens Suppliers as its own page from More, with Pay on a supplier you owe', async () => {
+    server(() => ok([row('s1', 'Gupta Traders', '-5400.00', { is_customer: false, is_supplier: true, shop: { customer_balance: '0.00', supplier_balance: '5400.00', days_overdue: 0, last_activity_at: null, last_activity_kind: null } })], { ...LIST_META(1), totals: { receivable: '0.00', payable: '5400.00', count: 1 } }));
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-more'));
+    await fireEvent.press(await screen.findByTestId('more-suppliers'));
+    expect(await screen.findByTestId('screen-suppliers')).toBeTruthy();
+    expect(await screen.findByTestId('parties-count-line')).toHaveTextContent('₹5,400 to pay · 1 supplier');
+    await fireEvent.press(screen.getByTestId('party-pay'));
+    expect(await screen.findByTestId('screen-party-entry')).toBeTruthy();
+    expect(calls.find((c) => c.url === '/parties' && c.params?.type === 'supplier')).toBeTruthy();
   });
 
   it('says so plainly when the server refuses the list, with a way to try again', async () => {

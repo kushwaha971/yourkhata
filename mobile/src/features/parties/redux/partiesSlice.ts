@@ -1,11 +1,11 @@
-import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createAction, createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { toApiError, type ApiError } from '../../../api/client';
 import type { RootState } from '../../../store';
 import { signOut, switchBusiness } from '../../auth/redux/authThunks';
 import { createBill, payBill } from '../../sales/redux/salesSlice';
 import { getParty, listLines, listParties, postReceipt, saveParty, type PartyFormValues } from '../api/partyService';
-import type { LedgerLine, PartyDetail, PartyPage, PartyQuery, PartyRow } from '../types';
+import type { LedgerLine, PartyDetail, PartyPage, PartyQuery, PartyRow, PartyType } from '../types';
 
 /**
  * The Business app's parties: the list with its query, one open party and its
@@ -14,37 +14,41 @@ import type { LedgerLine, PartyDetail, PartyPage, PartyQuery, PartyRow } from '.
  */
 export const PARTY_PAGE = 25;
 
+/** One list — Customers or Suppliers — with its own filters, as the web's two pages are. */
+export interface PartyListState {
+  query: PartyQuery;
+  rows: PartyRow[];
+  page: PartyPage | null;
+  listStatus: 'idle' | 'loading' | 'loaded' | 'failed';
+  listError: ApiError | null;
+  stale: boolean;
+}
+
 export interface PartiesState {
-  readonly query: PartyQuery;
-  readonly rows: PartyRow[];
-  readonly page: PartyPage | null;
-  readonly listStatus: 'idle' | 'loading' | 'loaded' | 'failed';
-  readonly listError: ApiError | null;
-  readonly stale: boolean;
+  lists: Record<PartyType, PartyListState>;
   readonly party: PartyDetail | null;
   readonly lines: LedgerLine[];
   readonly nextCursor: string | null;
   readonly partyStatus: 'idle' | 'loading' | 'loaded' | 'failed';
 }
 
+/** The web's Shop default (`usePartyList`): most late first, active people, nothing narrowed. */
+export const DEFAULT_PARTY_QUERY: PartyQuery = { q: '', balance: '', late: '', tag: '', status: 'active', ordering: 'oldest_due_on' };
+const emptyList: PartyListState = { query: DEFAULT_PARTY_QUERY, rows: [], page: null, listStatus: 'idle', listError: null, stale: false };
+
 const initialState: PartiesState = {
-  query: { q: '', type: 'customer', balance: 'all', sort: 'recent' },
-  rows: [],
-  page: null,
-  listStatus: 'idle',
-  listError: null,
-  stale: false,
+  lists: { customer: emptyList, supplier: emptyList },
   party: null,
   lines: [],
   nextCursor: null,
   partyStatus: 'idle',
 };
 
-export const fetchParties = createAsyncThunk<PartyPage, { page: number }, { state: RootState; rejectValue: ApiError }>(
+export const fetchParties = createAsyncThunk<PartyPage, { type: PartyType; page: number }, { state: RootState; rejectValue: ApiError }>(
   'parties/list',
-  async ({ page }, { getState, signal, rejectWithValue }) => {
+  async ({ type, page }, { getState, signal, rejectWithValue }) => {
     try {
-      return await listParties({ ...getState().parties.query, page, pageSize: PARTY_PAGE }, signal);
+      return await listParties(type, { ...getState().parties.lists[type].query, page, pageSize: PARTY_PAGE }, signal);
     } catch (thrown) {
       return rejectWithValue(toApiError(thrown));
     }
@@ -88,7 +92,7 @@ export const savePartyForm = createAsyncThunk<{ id: string; name: string }, { id
   }
 );
 
-export const createLine = createAsyncThunk<{ amount: string }, { partyId: string; amount: string; note: string; entryDate: string; key: string }, { rejectValue: ApiError }>(
+export const createLine = createAsyncThunk<{ amount: string }, { partyId: string; amount: string; note: string; entryDate: string; key: string; direction?: 'in' | 'out' }, { rejectValue: ApiError }>(
   'parties/createLine',
   async (input, { rejectWithValue }) => {
     try {
@@ -100,31 +104,44 @@ export const createLine = createAsyncThunk<{ amount: string }, { partyId: string
   }
 );
 
+/** Both lists read again: one person can be on both, and a save moves either figure. */
+const markStale = (state: PartiesState): void => {
+  state.lists.customer.stale = true;
+  state.lists.supplier.stale = true;
+};
+
+/** A reminder was logged: the row's "Last Business activity" may change. */
+export const partyReminded = createAction('parties/reminded');
+
 const partiesSlice = createSlice({
   name: 'parties',
   initialState,
   reducers: {
-    partyQueryChanged: (state, action: PayloadAction<Partial<PartyQuery>>) => {
-      state.query = { ...state.query, ...action.payload };
+    partyQueryChanged: (state, action: PayloadAction<{ type: PartyType; change: Partial<PartyQuery> }>) => {
+      const list = state.lists[action.payload.type];
+      list.query = { ...list.query, ...action.payload.change };
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchParties.pending, (state) => {
-        state.listStatus = 'loading';
-        state.listError = null;
+      .addCase(fetchParties.pending, (state, action) => {
+        const list = state.lists[action.meta.arg.type];
+        list.listStatus = 'loading';
+        list.listError = null;
       })
       .addCase(fetchParties.fulfilled, (state, action) => {
+        const list = state.lists[action.meta.arg.type];
         const p = action.payload;
-        state.rows = p.page === 1 ? p.rows : [...state.rows, ...p.rows.filter((r) => !state.rows.some((x) => x.id === r.id))];
-        state.page = p;
-        state.listStatus = 'loaded';
-        state.stale = false;
+        list.rows = p.page === 1 ? p.rows : [...list.rows, ...p.rows.filter((r) => !list.rows.some((x) => x.id === r.id))];
+        list.page = p;
+        list.listStatus = 'loaded';
+        list.stale = false;
       })
       .addCase(fetchParties.rejected, (state, action) => {
         if (action.meta.aborted) return;
-        state.listStatus = 'failed';
-        state.listError = action.payload ?? null;
+        const list = state.lists[action.meta.arg.type];
+        list.listStatus = 'failed';
+        list.listError = action.payload ?? null;
       })
       .addCase(fetchParty.pending, (state, action) => {
         state.partyStatus = 'loading';
@@ -148,19 +165,12 @@ const partiesSlice = createSlice({
         state.nextCursor = action.payload.nextCursor;
       })
       // A saved line moves the party's balance and the list's totals: read both again.
-      .addCase(savePartyForm.fulfilled, (state) => {
-        state.stale = true;
-      })
-      .addCase(createLine.fulfilled, (state) => {
-        state.stale = true;
-      })
+      .addCase(savePartyForm.fulfilled, markStale)
+      .addCase(createLine.fulfilled, markStale)
       // A bill on khata, or money against one, moves the party's balance too.
-      .addCase(createBill.fulfilled, (state) => {
-        state.stale = true;
-      })
-      .addCase(payBill.fulfilled, (state) => {
-        state.stale = true;
-      })
+      .addCase(createBill.fulfilled, markStale)
+      .addCase(payBill.fulfilled, markStale)
+      .addCase(partyReminded, markStale)
       .addCase(switchBusiness.fulfilled, () => initialState)
       .addCase(signOut.fulfilled, () => initialState);
   },

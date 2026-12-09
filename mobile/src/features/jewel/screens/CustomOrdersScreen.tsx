@@ -15,7 +15,7 @@ import { daysBetweenIso, todayIst } from '../../../utils/dates';
 import { rupees } from '../../../utils/money';
 import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
-import { listParties } from '../../parties/api/partyService';
+import { searchParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import { newKey } from '../../sales/api/salesService';
 import { fillMessage } from '../../settings/screens/MessagesScreen';
@@ -113,7 +113,7 @@ export function CustomOrdersScreen(): React.JSX.Element {
   useEffect(() => {
     if (sheet?.kind !== 'party') return;
     const c = new AbortController();
-    const timer = setTimeout(() => listParties({ q: find.trim(), type: 'customer', balance: 'all', sort: 'name', page: 1, pageSize: 20 }, c.signal).then((p) => setParties([...p.rows]), () => undefined), 250);
+    const timer = setTimeout(() => searchParties('customer', find, c.signal).then((p) => setParties([...p.rows]), () => undefined), 250);
     return () => {
       clearTimeout(timer);
       c.abort();

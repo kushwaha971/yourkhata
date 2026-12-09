@@ -12,7 +12,7 @@ import { rupees } from '../../../utils/money';
 import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
-import { listParties } from '../../parties/api/partyService';
+import { searchParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import { newKey } from '../api/salesService';
 import { createSite, getSite, listSites, type ContractorSite, type SiteDetail, type SiteList } from '../api/siteService';
@@ -63,7 +63,7 @@ export function SitesScreen(): React.JSX.Element {
   useEffect(() => {
     if (sheet !== 'party') return;
     const c = new AbortController();
-    const timer = setTimeout(() => listParties({ q: find.trim(), type: 'customer', balance: 'all', sort: 'name', page: 1, pageSize: 20 }, c.signal).then((p) => setParties([...p.rows]), () => undefined), 250);
+    const timer = setTimeout(() => searchParties('customer', find, c.signal).then((p) => setParties([...p.rows]), () => undefined), 250);
     return () => { clearTimeout(timer); c.abort(); };
   }, [find, sheet]);
 

@@ -1,5 +1,5 @@
 import { api } from '../../../api/client';
-import type { LedgerLine, LedgerPage, PartyDetail, PartyPage, PartyQuery, PartyRow } from '../types';
+import type { LedgerLine, LedgerPage, PartyDetail, PartyPage, PartyQuery, PartyRow, PartyType } from '../types';
 
 /**
  * The Business app's parties — the web's `partyService.ts`, the same calls:
@@ -20,42 +20,94 @@ export const PARTY_PATHS = {
   ONE: (id: string) => `/parties/${id}`,
   ENTRIES: (id: string) => `/parties/${id}/ledger-entries`,
   PAYMENTS: '/payments',
+  TAGS: '/parties/tags',
+  REMINDERS: '/reminders',
+  REMINDER_PREVIEW: '/reminders/preview',
+  REMINDER_SEND: (id: string) => `/reminders/${id}/send`,
 } as const;
 const BOOK = 'shop';
 
-const ORDERING = { recent: '-last_activity_at', name: 'name', amount: '-balance' } as const;
 
-const toRow = (w: Wire): PartyRow => ({
-  id: str(w.id),
-  name: str(w.name),
-  mobile: str(w.mobile),
-  balance: str(w.balance) || '0.00',
-  lastActivityAt: strOrNull(((w.shop ?? {}) as Wire).last_activity_at) ?? strOrNull(w.last_activity_at),
-  collectionDate: strOrNull(w.collection_date),
+const toRow = (w: Wire): PartyRow => {
+  const shop = w.shop as Wire | undefined;
+  return {
+    id: str(w.id),
+    name: str(w.name),
+    mobile: str(w.mobile),
+    balance: str(w.balance) || '0.00',
+    lastActivityAt: strOrNull(shop?.last_activity_at) ?? strOrNull(w.last_activity_at),
+    collectionDate: strOrNull(w.collection_date),
+    isCustomer: w.is_customer !== false,
+    isSupplier: w.is_supplier === true,
+    status: w.status === 'archived' ? 'archived' : 'active',
+    shop: shop
+      ? {
+          customerBalance: str(shop.customer_balance) || '0.00',
+          supplierBalance: str(shop.supplier_balance) || '0.00',
+          daysOverdue: typeof shop.days_overdue === 'number' ? shop.days_overdue : null,
+          lastActivityAt: strOrNull(shop.last_activity_at),
+          lastActivityKind: strOrNull(shop.last_activity_kind),
+        }
+      : null,
+  };
+};
+
+/** The web's `partyFilterQuery` for a Shop list: blanks travel as absent. */
+const listParams = (type: PartyType | null, q: PartyQuery) => ({
+  book: BOOK,
+  type: type ?? undefined,
+  q: q.q || undefined,
+  status: q.status,
+  balance: q.balance || undefined,
+  late: q.late || undefined,
+  tag: q.tag || undefined,
+  ordering: q.ordering,
 });
 
-export const listParties = async (query: PartyQuery & { page: number; pageSize: number }, signal?: AbortSignal): Promise<PartyPage> => {
-  const { data } = await api.get(PARTY_PATHS.LIST, {
-    signal,
-    params: {
-      book: BOOK,
-      q: query.q || undefined,
-      type: query.type,
-      balance: query.balance === 'all' ? undefined : query.balance,
-      ordering: ORDERING[query.sort],
-      page: query.page,
-      page_size: query.pageSize,
-    },
-  });
+export const listParties = async (type: PartyType | null, query: PartyQuery & { page: number; pageSize: number }, signal?: AbortSignal): Promise<PartyPage> => {
+  const { data } = await api.get(PARTY_PATHS.LIST, { signal, params: { ...listParams(type, query), page: query.page, page_size: query.pageSize } });
   const meta = (data.meta ?? {}) as Wire;
   const totals = meta.totals as Wire | undefined;
+  const counts = meta.shop_counts as Wire | undefined;
   return {
     rows: ((data.data ?? []) as Wire[]).map(toRow),
     total: Number(meta.total) || 0,
     page: Number(meta.page) || query.page,
     totalPages: Number(meta.total_pages) || 1,
     totals: totals ? { receivable: str(totals.receivable) || '0.00', payable: str(totals.payable) || '0.00', count: Number(totals.count) || 0 } : null,
+    counts: counts ? { all: Number(counts.all) || 0, owes: Number(counts.owes) || 0, advance: Number(counts.advance) || 0, late: Number(counts.late) || 0 } : null,
   };
+};
+
+/** A picker's search (bill, purchase, expense…): active people by name, or most recent first with no words. `null` is anyone. */
+export const searchParties = (type: PartyType | null, q: string, signal?: AbortSignal): Promise<PartyPage> =>
+  listParties(type, { q: q.trim(), balance: '', late: '', tag: '', status: 'active', ordering: q.trim() ? 'name' : '-last_activity_at', page: 1, pageSize: 20 }, signal);
+
+/** How many a filter DRAFT would show — the web's `usePartyFilterCount`: one-row page, its `meta.total`. */
+export const countParties = async (type: PartyType, query: PartyQuery, signal?: AbortSignal): Promise<number> => {
+  const { data } = await api.get(PARTY_PATHS.LIST, { signal, params: { ...listParams(type, query), page: 1, page_size: 1 } });
+  return Number((data.meta ?? {}).total) || 0;
+};
+
+/** The business's tags, by name, for the filter sheet (`GET /parties/tags`). */
+export const listTagNames = async (signal?: AbortSignal): Promise<string[]> => {
+  const { data } = await api.get(PARTY_PATHS.TAGS, { signal });
+  return ((data.data ?? []) as Wire[]).map((t) => str(t.name)).filter(Boolean);
+};
+
+/**
+ * Remind on WhatsApp, the web's Shop reminder (`PartyReminderSheet book="shop"`):
+ * the server writes the text from the Shop balance, the reminder row is made,
+ * and the tap is recorded with the words sent. WhatsApp opens on the caller's side.
+ */
+export const reminderPreview = async (partyId: string): Promise<{ text: string; hasMobile: boolean }> => {
+  const { data } = await api.post(PARTY_PATHS.REMINDER_PREVIEW, { party_id: partyId, book: BOOK });
+  const w = data.data as Wire;
+  return { text: str(w.text), hasMobile: w.has_mobile !== false };
+};
+export const logReminder = async (partyId: string, text: string): Promise<void> => {
+  const { data } = await api.post(PARTY_PATHS.REMINDERS, { party_id: partyId, channel: 'whatsapp_manual', book: BOOK });
+  await api.post(PARTY_PATHS.REMINDER_SEND(str((data.data as Wire).id)), { text });
 };
 
 export const getParty = async (id: string, signal?: AbortSignal): Promise<PartyDetail> => {
@@ -100,11 +152,11 @@ export const listLines = async (id: string, cursor: string | null, signal?: Abor
  * party's oldest open bills (`allocations: "auto"`), in the Shop's bucket —
  * the web's khata payment, not a Money Book line.
  */
-export const postReceipt = async (input: { partyId: string; amount: string; note: string; entryDate: string; key: string }): Promise<void> => {
+export const postReceipt = async (input: { partyId: string; amount: string; note: string; entryDate: string; key: string; direction?: 'in' | 'out' }): Promise<void> => {
   await api.post(
     PARTY_PATHS.PAYMENTS,
     {
-      direction: 'in',
+      direction: input.direction ?? 'in',
       party_id: input.partyId,
       payment_date: input.entryDate,
       amount: input.amount,

@@ -4,6 +4,7 @@ export { UbAvatar } from './UbAvatar';
 export { UbBadge } from './UbBadge';
 export { UbButton, type UbButtonVariant } from './UbButton';
 export { UbChips, type UbChip } from './UbChips';
+export { UbRowAction } from './UbRowAction';
 export { UbEmptyState } from './UbEmptyState';
 export { UbFab } from './UbFab';
 export { UbField } from './UbField';

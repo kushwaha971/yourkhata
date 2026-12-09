@@ -1,6 +1,6 @@
 import type { Tone } from '../../../theme';
 import { isNegativeAmount } from '../../../utils/money';
-import type { PartyType } from '../types';
+import type { PartyQuery, PartyRow, PartyType } from '../types';
 
 /**
  * Which side a party's balance is on, in the shop's words. + they owe the
@@ -24,5 +24,46 @@ export const PARTY_SIDE_WORD: Readonly<Record<PartySide, string>> = {
   settled: 'app.party.side.settled',
 };
 
-/** Filters on, for the count on the search's filter icon. */
-export const partyFilterCount = (balance: string, sort: string): number => (balance !== 'all' ? 1 : 0) + (sort !== 'recent' ? 1 : 0);
+
+/**
+ * The row's age word — the web's `shopAgeView`: settled, an advance, or how
+ * late the oldest bill is (the server's business-date figure, never counted
+ * here). On a Suppliers list the sign is turned round, as the web's is.
+ */
+export const shopAgeView = (row: PartyRow, type: PartyType): { key: string; count?: number; tone: Tone } => {
+  const side = sideOfParty(row.balance, type);
+  if (side === 'settled') return { key: 'parties.list.balance.settled', tone: 'muted' };
+  const owed = type === 'supplier' ? side === 'pay' : side === 'collect';
+  if (!owed) return { key: type === 'supplier' ? 'parties.list.supplier.advance' : 'parties.list.shop.credit', tone: 'teal' };
+  const days = row.shop?.daysOverdue;
+  if (days == null) return { key: row.shop ? 'parties.list.shop.noDueDate' : 'parties.list.shop.activityUnavailable', tone: 'muted' };
+  if (days === 0) return { key: 'parties.list.shop.notDue', tone: 'muted' };
+  return { key: 'parties.list.shop.daysLate', count: days, tone: days > 30 ? 'give' : 'warn' };
+};
+
+const ACTIVITY_KEYS: Readonly<Record<string, string>> = {
+  invoice: 'bill',
+  bill_of_supply: 'bill',
+  credit_note: 'return',
+  sales_order: 'order',
+  delivery_challan: 'delivery',
+  purchase_bill: 'purchase',
+  purchase_order: 'purchaseOrder',
+  debit_note: 'supplierReturn',
+  payment_in: 'receipt',
+  payment_out: 'payment',
+  reversal: 'correction',
+  correction: 'correction',
+};
+/** The web's `shopActivityLabel`: what the last Business activity was. */
+export const shopActivityKey = (kind: string | null | undefined): string => `parties.list.shop.activity.${ACTIVITY_KEYS[kind ?? ''] ?? 'entry'}`;
+
+/** The web's `ShopPartyFilters` count: everything the sheet narrows, Archived included; sort is not a filter. */
+export const partyFilterCount = (q: PartyQuery): number => [q.balance, q.late, q.tag, q.status !== 'active'].filter(Boolean).length;
+
+/** Which one action a row offers — the web's `ShopPartyRowActions` on a phone (View bills is the row itself there). */
+export const rowAction = (row: PartyRow, type: PartyType, can: { remind: boolean; pay: boolean }): 'remind' | 'pay' | null => {
+  if (row.status === 'archived') return null;
+  if (type === 'customer') return can.remind && !!row.shop && !!row.mobile && sideOfParty(row.balance, type) === 'collect' ? 'remind' : null;
+  return can.pay && sideOfParty(row.balance, type) === 'pay' ? 'pay' : null;
+};

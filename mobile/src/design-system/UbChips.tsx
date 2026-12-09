@@ -21,18 +21,18 @@ function UbChipsBase<T extends string>({
   selected,
   onSelect,
   testID,
-}: Readonly<{ chips: readonly UbChip<T>[]; selected: T; onSelect: (value: T) => void; testID?: string }>) {
+}: Readonly<{ chips: readonly UbChip<T>[]; /** One value, or several for a pick-many row (tags). */ selected: T | readonly T[]; onSelect: (value: T) => void; testID?: string }>) {
   const colours = useColours();
   return (
     <ScrollView testID={testID} horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.row} keyboardShouldPersistTaps="handled">
       {chips.map((chip) => {
-        const on = chip.value === selected;
+        const on = Array.isArray(selected) ? selected.includes(chip.value) : chip.value === selected;
         return (
           <Pressable
             key={chip.value}
             testID={testID && `${testID}-${chip.value}`}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
+            accessibilityRole={Array.isArray(selected) ? 'checkbox' : 'radio'}
+            accessibilityState={Array.isArray(selected) ? { checked: on } : { selected: on }}
             onPress={() => onSelect(chip.value)}
             style={[styles.chip, { backgroundColor: on ? BRAND.teal : colours.fill }]}
           >

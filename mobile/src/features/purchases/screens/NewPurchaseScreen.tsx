@@ -11,7 +11,7 @@ import { useColours } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
 import { formatInr } from '../../../utils/money';
 import { useBusinessNav } from '../../business/navigation';
-import { listParties } from '../../parties/api/partyService';
+import { searchParties } from '../../parties/api/partyService';
 import type { PartyRow } from '../../parties/types';
 import { newKey } from '../../sales/api/salesService';
 import { qtyText } from '../../sales/view-model/billDisplay';
@@ -330,7 +330,7 @@ function SupplierSheet({ open, current, onClose, onPick }: Readonly<{ open: bool
     if (!open) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      listParties({ q: q.trim(), type: 'supplier', balance: 'all', sort: q ? 'name' : 'recent', page: 1, pageSize: 20 }, controller.signal)
+      searchParties('supplier', q, controller.signal)
         .then((page) => setRows(page.rows))
         .catch(() => undefined);
     }, q ? 300 : 0);

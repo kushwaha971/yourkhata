@@ -38,7 +38,8 @@ export function PartyScreen({ id }: Readonly<{ id: string }>): React.JSX.Element
   const dispatch = useAppDispatch();
   const colours = useColours();
   const nav = useBusinessNav();
-  const { party, lines, nextCursor, partyStatus, stale } = useAppSelector(selectParties);
+  const { party, lines, nextCursor, partyStatus, lists } = useAppSelector(selectParties);
+  const stale = lists.customer.stale || lists.supplier.stale;
   const today = useMemo(() => todayIst(), []);
   const shown = party?.id === id ? party : null;
 
