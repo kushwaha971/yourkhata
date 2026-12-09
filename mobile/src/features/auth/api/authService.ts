@@ -65,6 +65,8 @@ export const toSession = (data: Wire): Session => {
       return { words: (a.words ?? {}) as Record<string, Record<string, string>>, features: Array.isArray(a.features) ? (a.features as string[]) : [], messages: (a.messages ?? {}) as Record<string, Record<string, string>> };
     })(),
     landing: toLanding(data.landing),
+    permissions: Array.isArray(data.permissions) ? (data.permissions as string[]) : null,
+    modules: Array.isArray((data.active_tenant as Wire | null | undefined)?.enabled_modules) ? ((data.active_tenant as Wire).enabled_modules as string[]) : null,
   };
 };
 

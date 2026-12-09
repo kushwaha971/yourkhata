@@ -126,6 +126,25 @@ describe('Business · Home', () => {
     expect(await screen.findByTestId('screen-my-profile')).toBeTruthy();
   });
 
+  /**
+   * From the Money Book the server's active business is NOT open on screen:
+   * it must be one tap to open, not a tick that closes the sheet and leaves
+   * the person where they were (emulator, 9 Dec: a staff member could not
+   * reach the shop they were added to).
+   */
+  it('from the Money Book, the active business is offered to open, and opens', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('greeting-title'));
+    await fireEvent.press(await screen.findByTestId('switch-all'));
+    await fireEvent.press(await screen.findByTestId('hub-moneybook'));
+    await fireEvent.press(await screen.findByTestId('greeting-title'));
+    expect(screen.queryByTestId('switch-current')).toBeNull();
+    const rows = await screen.findAllByTestId('switch-business');
+    await fireEvent.press(rows[0]);
+    expect(await screen.findByTestId('screen-business-home')).toBeTruthy();
+  });
+
   /** A ▾ promises a pick in place: it opened a whole page instead (owner, 8 Dec). */
   it('opens the businesses in a sheet from ▾, the open one ticked, and the full page from its last row', async () => {
     server();

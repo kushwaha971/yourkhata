@@ -39,6 +39,14 @@ export interface Session {
    * features that are on (`active_tenant.words`, `.features`). Screens never
    * read the kind of business; they read these, as the web does.
    */
+  /**
+   * What this person may do in the active business (`/auth/me` `permissions`,
+   * `active_tenant.enabled_modules`), as the website's `usePermissions` reads
+   * them. `null` when the server sent no list: the screen then shows the
+   * action and the server, which enforces every request, decides.
+   */
+  readonly permissions?: string[] | null;
+  readonly modules?: string[] | null;
   readonly business: { readonly words: Readonly<Record<string, Readonly<Record<string, string>>>>; readonly features: string[]; readonly messages?: Readonly<Record<string, Readonly<Record<string, string>>>> } | null;
 }
 

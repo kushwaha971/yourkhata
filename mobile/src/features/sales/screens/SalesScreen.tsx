@@ -13,6 +13,7 @@ import { markReady } from '../../../utils/perf';
 import { BusinessTabs } from '../../business/components/BusinessTabs';
 import { useBusinessNav } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { fetchBills, salesQueryChanged, selectSales } from '../redux/salesSlice';
 import type { BillPreset, BillRow } from '../types';
 import { BILL_PRESETS, billBadge, billDays, billHow, billWho, DEFAULT_BILL_PRESET } from '../view-model/billDisplay';
@@ -34,9 +35,14 @@ export function SalesScreen(): React.JSX.Element {
   const [sheet, setSheet] = useState(false);
   const today = useMemo(() => todayIst(), []);
   const inFlight = useRef<{ abort: () => void } | null>(null);
+  // The website's gates (`useInvoiceList`): no read → the page says so; no write → no New bill.
+  const { can, hasModule } = usePermissions();
+  const canRead = hasModule('sales') && can('sales.invoice.read');
+  const canWrite = hasModule('sales') && can('sales.invoice.write');
 
   const load = useCallback(
     (n = 1) => {
+      if (!canRead) return;
       if (n === 1) inFlight.current?.abort();
       const request = dispatch(fetchBills({ page: n }));
       if (n === 1) inFlight.current = request;
@@ -45,7 +51,7 @@ export function SalesScreen(): React.JSX.Element {
           dispatch(snackbarShown({ message: t(result.payload.status === 0 ? 'common.network.offline' : 'app.common.errorBody') }));
       });
     },
-    [dispatch, page, t]
+    [dispatch, page, t, canRead]
   );
 
   // Typing settles for 300 ms before it asks the server (`INVOICE_SEARCH_DEBOUNCE_MS`).
@@ -161,9 +167,11 @@ export function SalesScreen(): React.JSX.Element {
           title={t('sales.empty.first')}
           description={t('sales.empty.firstBody')}
           action={
-            <UbButton testID="sales-new-first" fullWidth onPress={newBill}>
-              {t('sales.newBill')}
-            </UbButton>
+            canWrite ? (
+              <UbButton testID="sales-new-first" fullWidth onPress={newBill}>
+                {t('sales.newBill')}
+              </UbButton>
+            ) : undefined
           }
         />
       );
@@ -179,11 +187,11 @@ export function SalesScreen(): React.JSX.Element {
             <UbButton testID="sales-clear" variant="outline" fullWidth onPress={clear}>
               {t('common.action.clearFilters')}
             </UbButton>
-          ) : (
+          ) : canWrite ? (
             <UbButton testID="sales-new-first" fullWidth onPress={newBill}>
               {t('sales.newBill')}
             </UbButton>
-          )
+          ) : undefined
         }
       />
     );
@@ -191,6 +199,14 @@ export function SalesScreen(): React.JSX.Element {
 
   // Every tab's top row: the person's avatar (profile) and the bell, as on Home (owner, 8 Dec).
   const { greeting } = useGreeting({ title: '', onProfile: () => nav.push({ name: 'myProfile' }), onBell: () => nav.push({ name: 'notifications' }) });
+  if (!canRead)
+    return (
+      <UbScreen testID="screen-sales" title={t('sales.list.title')} account={greeting} footer={<BusinessTabs />}>
+        <View style={[styles.content, styles.fill]}>
+          <UbEmptyState testID="sales-no-access" icon="bill" tone="muted" title={t('sales.noAccess.title')} description={t('sales.noAccess.body')} />
+        </View>
+      </UbScreen>
+    );
   return (
     <UbScreen
       testID="screen-sales"
@@ -198,7 +214,7 @@ export function SalesScreen(): React.JSX.Element {
       account={greeting}
       header={header}
       footer={<BusinessTabs />}
-      overlay={rows.length ? <UbFab testID="sales-new" label={t('sales.newBill')} aboveTabs onPress={newBill} /> : null}
+      overlay={rows.length && canWrite ? <UbFab testID="sales-new" label={t('sales.newBill')} aboveTabs onPress={newBill} /> : null}
     >
       <SectionList
         overScrollMode="never"

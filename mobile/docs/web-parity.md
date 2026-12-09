@@ -25,7 +25,7 @@ does not have, and branding was saved but never shown. This table replaces it.
 | Sign-ins | Devices list; end one session | Devices screen | to check | Both devices listed; ending one does not end the other |
 | Notifications | Bell, unread count, read state on server | Bell, same API | matches (8 Dec) | Read on one is read on the other |
 | Branding (WLB-01) | Brand colour ramp, app name, logo applied to the running app | Editable on Branding; never applied | missing | The business's colour, name and logo show on the phone too |
-| Roles | Hidden actions and figures by permission | Per screen | to check per screen | Staff see and do on the phone exactly what they can on the website |
+| Roles | Hidden actions and figures by permission | `usePermissions`, the server's list; Customers, Suppliers, Bills gated | partly fixed (9 Dec) — Home's quick actions and the other screens still to gate | Staff see and do on the phone exactly what they can on the website |
 | Switch business | Account menu | Header ▾ sheet | matches (8 Dec) | — |
 | Sign out | Account menu, profile | More | to check | Same places and words |
 
@@ -71,7 +71,7 @@ per page with its type FIXED (DEC-019).
 | Row | Name, figure with its word, days late (server's business date), last Business activity and its kind, "Also a supplier"/"Also a customer" | same | fixed |
 | Row action | Remind (customer owing, with a mobile), Pay (supplier you owe); View bills is the row itself on a phone | same; Remind: server's text (`/reminders/preview`, Shop book) → WhatsApp → logged (`/reminders`, `/send`); Pay: money out, Shop bucket | fixed — the website's sheet lets the text be edited before sending; on the phone it is edited in WhatsApp |
 | Settle… | a person in both lists owing both ways, from either list: two balances, amount capped at the smaller, After this, which bills, then a message to send (`SettleBalancesDialog`, `/payments/shop-settlements`) | same, as a sheet from the row; a stale figure is refused by the server and the new one shown; one key per attempt; the message opens WhatsApp | fixed (9 Dec) — the website's message can be edited in its share sheet; on the phone it is edited in WhatsApp. The person page has no ⋯ menu yet, so Settle is on the list rows only |
-| Roles | Remind/Pay hidden without `ledger.reminder.write` / `payments.payment.write` | shown; the server refuses | **missing** — the phone has no permission list yet |
+| Roles | Remind/Pay/Settle/Add hidden without their permissions (`PartyListPageContent`) | same: the phone now carries `/auth/me` `permissions` and `enabled_modules` (`usePermissions`) | fixed (9 Dec) — e2e/roles.mjs signs in an Accountant and compares the screen with the server's list |
 | Add | Add customer / Add supplier, type fixed | same | fixed |
 | Empty states | first use, search no-match with Add "name", filters no-match with Clear filters, archived | same | fixed |
 | Error | in-page with retry | same | matches |
@@ -101,7 +101,7 @@ page has no tab row on dev, so the phone has none either.
 | Empty | no bill ever: one sentence, one button; filtered: "No bills match" + Clear filters | same; an empty period without a search offers New bill | fixed |
 | Error | in-page, Retry | same words | fixed |
 | Export | Export button (`reports.export`) | not on phone | not on phone |
-| Roles | no read → "Bills are not available"; New hidden without `sales.invoice.write` | not gated | **missing** — same permission-list gap as Customers |
+| Roles | no read → "Bills are not available"; New hidden without `sales.invoice.write` | same | fixed (9 Dec) |
 
 ## 4 · Design conflicts for the owner
 

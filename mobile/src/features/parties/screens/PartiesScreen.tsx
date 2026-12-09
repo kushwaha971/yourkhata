@@ -50,6 +50,7 @@ import {
   sideOfParty,
 } from '../view-model/partyDisplay';
 
+import { usePermissions } from '../../../hooks/usePermissions';
 import { SettleSheet } from './SettleSheet';
 import { PartyFilterSheet } from './PartyFilterSheet';
 
@@ -83,6 +84,22 @@ export function PartiesScreen({
   const [sheet, setSheet] = useState(false);
   const [reminding, setReminding] = useState<string | null>(null);
   const [settling, setSettling] = useState<string | null>(null);
+  // The website's gates (`PartyListPageContent`): hidden, not disabled; the server still enforces.
+  const { can, hasModule } = usePermissions();
+  const canWrite = can('parties.party.write');
+  const allowed = useMemo(
+    () => ({
+      remind: can('ledger.entry.read') && can('ledger.reminder.write'),
+      pay: can('payments.payment.write'),
+      settle:
+        can('payments.payment.write') &&
+        can('parties.party.read') &&
+        hasModule('payments') &&
+        hasModule('sales') &&
+        hasModule('purchases'),
+    }),
+    [can, hasModule],
+  );
   const today = useMemo(() => todayIst(), []);
   const inFlight = useRef<{ abort: () => void } | null>(null);
   const change = useCallback(
@@ -199,7 +216,7 @@ export function PartiesScreen({
           )}`
         : t('parties.list.shop.noActivity');
       const both = supplier ? item.isCustomer : item.isSupplier;
-      const action = rowAction(item, type, { remind: true, pay: true });
+      const action = rowAction(item, type, allowed);
       const actionLabel =
         action === 'settle'
           ? t('parties.list.shop.settle')
@@ -274,7 +291,18 @@ export function PartiesScreen({
         />
       );
     },
-    [type, supplier, today, t, rows.length, open, nav, remind, reminding],
+    [
+      type,
+      supplier,
+      today,
+      t,
+      rows.length,
+      open,
+      nav,
+      remind,
+      reminding,
+      allowed,
+    ],
   );
 
   const counts = page?.counts;
@@ -446,9 +474,11 @@ export function PartiesScreen({
           )}
           description={t('parties.list.empty.filtered.searchBody')}
           action={
-            <UbButton testID="parties-add-searched" fullWidth onPress={add}>
-              {t('parties.list.empty.filtered.add', { name: query.q })}
-            </UbButton>
+            canWrite ? (
+              <UbButton testID="parties-add-searched" fullWidth onPress={add}>
+                {t('parties.list.empty.filtered.add', { name: query.q })}
+              </UbButton>
+            ) : undefined
           }
         />
       );
@@ -491,13 +521,15 @@ export function PartiesScreen({
             : 'parties.list.shop.empty.body',
         )}
         action={
-          <UbButton testID="parties-add-first" fullWidth onPress={add}>
-            {t(
-              supplier
-                ? 'parties.list.supplier.add'
-                : 'parties.list.customer.add',
-            )}
-          </UbButton>
+          canWrite ? (
+            <UbButton testID="parties-add-first" fullWidth onPress={add}>
+              {t(
+                supplier
+                  ? 'parties.list.supplier.add'
+                  : 'parties.list.customer.add',
+              )}
+            </UbButton>
+          ) : undefined
         }
       />
     );
@@ -530,7 +562,7 @@ export function PartiesScreen({
       header={header}
       footer={onBack ? undefined : <BusinessTabs />}
       overlay={
-        rows.length ? (
+        rows.length && canWrite ? (
           <UbFab
             testID="parties-add"
             label={t(

@@ -6,7 +6,7 @@ import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { switchBusiness } from '../../auth/redux/authThunks';
-import { placeChanged } from '../redux/businessesSlice';
+import { placeChanged, selectBusinesses } from '../redux/businessesSlice';
 
 /**
  * The header's ▾ (owner, 8 Dec): a ▾ promises a quick pick in place, so the
@@ -21,9 +21,14 @@ export function BusinessSwitchSheet({ open, onClose }: Readonly<{ open: boolean;
   const [busy, setBusy] = useState<string | null>(null);
   const switching = useRef(false);
   const tenants = session?.tenants ?? [];
+  // The server's active business is only OPEN when its app is on screen: from the
+  // Money Book (a person's own, not a business's) it is one more tap to open, not
+  // a tick that closes the sheet and leaves the person where they were (emulator, 9 Dec).
+  const { place } = useAppSelector(selectBusinesses);
+  const openId = place?.screen === 'moneybook' || place?.screen === 'hub' ? null : session?.activeTenantId;
 
   const pick = async (id: string, name: string) => {
-    if (id === session?.activeTenantId) return onClose();
+    if (id === openId) return onClose();
     if (switching.current) return;
     switching.current = true;
     setBusy(id);
@@ -45,7 +50,7 @@ export function BusinessSwitchSheet({ open, onClose }: Readonly<{ open: boolean;
   return (
     <UbActionSheet open={open} onClose={onClose} title={t('app.home.switchBusiness')} closeLabel={t('moneybook.common.close')}>
       {tenants.map((tenant, i) => {
-        const current = tenant.id === session?.activeTenantId;
+        const current = tenant.id === openId;
         return (
           <UbListRow
             key={tenant.id}
