@@ -1,4 +1,4 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, type Draft, type PayloadAction } from '@reduxjs/toolkit';
 
 import type { ApiError } from '../../../api/client';
 import type { RootState } from '../../../store';
@@ -6,7 +6,7 @@ import { sessionExpired } from '../../auth/redux/authSlice';
 import { signOut } from '../../auth/redux/authThunks';
 import type { BalanceFilter, Entry, PeoplePage, PeopleSort, Person, ReminderLog, ReportPage } from '../types';
 
-import { createEntry, createPerson, fetchOldDues, fetchPeople, fetchPersonBook, fetchReminders, fetchReport } from './moneybookThunks';
+import { changeEntry, createEntry, createPerson, fetchOldDues, fetchPeople, fetchPersonBook, fetchReminders, fetchReport, takeBackEntry } from './moneybookThunks';
 
 /**
  * The Money Book's list state — the web's `moneybookSlice` for the People
@@ -29,6 +29,8 @@ export interface MoneyBookState {
   readonly person: Person | null;
   readonly entries: Entry[];
   readonly entriesTotal: number;
+  /** The person page's Show removed switch. */
+  readonly showRemoved: boolean;
   readonly personStatus: RequestStatus;
   readonly report: ReportPage | null;
   readonly reportStatus: RequestStatus;
@@ -37,6 +39,15 @@ export interface MoneyBookState {
   readonly reminders: { readonly owing: Person[]; readonly logs: ReminderLog[] } | null;
   readonly remindersStatus: RequestStatus;
 }
+
+/** After a remove or change: the person as the server left them; the page refetches the entries, since every "balance after" moved. */
+const personMoved = (state: Draft<MoneyBookState>, person: Person): void => {
+  if (state.person?.id === person.id) state.person = person;
+  state.peopleStale = true;
+  state.report = null;
+  state.oldDues = null;
+  state.reminders = null;
+};
 
 const initialState: MoneyBookState = {
   people: null,
@@ -48,6 +59,7 @@ const initialState: MoneyBookState = {
   person: null,
   entries: [],
   entriesTotal: 0,
+  showRemoved: false,
   personStatus: 'idle',
   report: null,
   reportStatus: 'idle',
@@ -61,6 +73,9 @@ const moneybookSlice = createSlice({
   name: 'moneybook',
   initialState,
   reducers: {
+    showRemovedSet(state, action: PayloadAction<boolean>) {
+      state.showRemoved = action.payload;
+    },
     setQuery(state, action: PayloadAction<Partial<MoneyBookState['query']>>) {
       state.query = { ...state.query, ...action.payload };
     },
@@ -108,6 +123,8 @@ const moneybookSlice = createSlice({
       .addCase(fetchPersonBook.rejected, (state, action) => {
         if (!action.meta.aborted) state.personStatus = 'failed';
       })
+      .addCase(takeBackEntry.fulfilled, (state, action) => personMoved(state, action.payload))
+      .addCase(changeEntry.fulfilled, (state, action) => personMoved(state, action.payload))
       .addCase(createPerson.fulfilled, (state) => {
         state.peopleStale = true;
       })
@@ -160,7 +177,7 @@ const moneybookSlice = createSlice({
   },
 });
 
-export const { setQuery, refreshStarted } = moneybookSlice.actions;
+export const { setQuery, refreshStarted, showRemovedSet } = moneybookSlice.actions;
 export default moneybookSlice.reducer;
 
 export const selectMoneyBook = (state: RootState): MoneyBookState => state.moneybook;

@@ -63,6 +63,78 @@ describe('Money Book flows', () => {
     expect(screen.getByText('2:40 pm · Balance ₹1,200')).toBeTruthy();
   });
 
+  /** The phone had no way out of a wrong entry; the website removes it with a reason and keeps it, marked. */
+  it('removes an entry with a reason, keyed once, and reads the book again', async () => {
+    let removed = false;
+    book((call) => {
+      if (call.url === '/moneybook/entries/e1/remove') {
+        removed = true;
+        return ok(ENTRY({ id: 'r1', status: 'removed' }), { person: person('p1', 'Ramesh Kumar', '0.00') });
+      }
+      if (removed && call.url === '/moneybook/people/p1') return ok(person('p1', 'Ramesh Kumar', '0.00'));
+      if (removed && call.url === '/moneybook/people/p1/entries') return ok([], { page: 1, page_size: 50, total: 0 });
+      return undefined;
+    });
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByText('Ramesh Kumar'));
+    await fireEvent.press(await screen.findByText('Cement bags'));
+    expect(screen.getAllByText('The old entry stays in the book, marked removed.').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId('entry-remove'));
+    await fireEvent.changeText(await screen.findByTestId('entry-reason'), '  typed twice ');
+    await fireEvent.press(screen.getByTestId('entry-remove-confirm'));
+    await waitFor(() => expect(calls.some((c) => c.url === '/moneybook/entries/e1/remove')).toBe(true));
+    const post = calls.find((c) => c.url === '/moneybook/entries/e1/remove');
+    expect(post?.data).toEqual({ reason: 'typed twice' });
+    expect(post?.headers['Idempotency-Key']).toBeTruthy();
+    expect(await screen.findByTestId('snackbar')).toHaveTextContent('Removed. Settled.');
+    await waitFor(() => expect(screen.queryByText('Cement bags')).toBeNull());
+  });
+
+  /** Change opens the entry as it was and replaces it; the server keeps the old one. */
+  it('changes an entry, starting from its own amount and note', async () => {
+    book((call) =>
+      call.url === '/moneybook/entries/e1/replace' ? ok(ENTRY({ id: 'e9' }), { person: person('p1', 'Ramesh Kumar', '1500.00') }) : undefined
+    );
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByText('Ramesh Kumar'));
+    await fireEvent.press(await screen.findByText('Cement bags'));
+    await fireEvent.press(screen.getByTestId('entry-change'));
+    expect(await screen.findByText('Change entry')).toBeTruthy();
+    expect(screen.getByTestId('entry-amount')).toHaveTextContent('₹1200');
+    expect(screen.getByDisplayValue('Cement bags')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('key-del'));
+    await fireEvent.press(screen.getByTestId('key-del'));
+    await fireEvent.press(screen.getByTestId('key-5'));
+    await fireEvent.press(screen.getByTestId('key-0'));
+    // The old ₹1,200 comes off before the new ₹1,250 goes on.
+    expect(screen.getByText('After this: you will get ₹1,250')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    await waitFor(() => expect(calls.some((c) => c.url === '/moneybook/entries/e1/replace')).toBe(true));
+    expect(calls.find((c) => c.url === '/moneybook/entries/e1/replace')?.data).toMatchObject({ kind: 'gave', amount: '1250.00', note: 'Cement bags', entry_date: todayIst() });
+    expect(await screen.findByTestId('snackbar')).toHaveTextContent('Changed. ₹1,500 to get.');
+    expect(calls.some((c) => c.method === 'POST' && c.url === '/moneybook/people/p1/entries')).toBe(false);
+  });
+
+  /** Show removed asks the server for them; they are struck and cannot be acted on. */
+  it('shows removed entries only when asked, with the reason, and offers no actions on them', async () => {
+    book((call) =>
+      call.url === '/moneybook/people/p1/entries' && call.params?.include_removed === 'true'
+        ? ok([ENTRY(), ENTRY({ id: 'r0', kind: 'got', status: 'removed', reason: 'typed twice', note: '' }), ENTRY({ id: 'e0', status: 'removed', note: 'Old cement' })], { page: 1, page_size: 50, total: 3 })
+        : undefined
+    );
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByText('Ramesh Kumar'));
+    await screen.findByText('Cement bags');
+    expect(screen.queryByText('Old cement')).toBeNull();
+    await fireEvent.press(screen.getByTestId('person-show-removed'));
+    expect(await screen.findByText('Old cement')).toBeTruthy();
+    // The row that took it back is titled by its reason, never by a bare time over a "You got".
+    expect(screen.getByText('typed twice')).toBeTruthy();
+    expect(screen.getAllByText(/Removed$/)).toHaveLength(2);
+    await fireEvent.press(screen.getByText('Old cement'));
+    expect(screen.queryByTestId('entry-remove')).toBeNull();
+  });
+
   /** The amount is typed on the screen's own pad; the POST carries exactly what was typed. */
   it('writes a You got entry and returns to the person with the new balance', async () => {
     book((call) =>

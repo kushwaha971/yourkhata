@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler } from 'react-native';
 
-import type { EntryKind } from './types';
+import type { Entry, EntryKind } from './types';
 
 /**
  * The Money Book's own navigation: five tabs (the canvas's Money Book bar)
@@ -13,7 +13,7 @@ import type { EntryKind } from './types';
 export type MoneyBookTab = 'people' | 'reminders' | 'report' | 'oldDues' | 'more';
 export type MoneyBookRoute =
   | { readonly name: 'person'; readonly id: string }
-  | { readonly name: 'entry'; readonly personId: string; readonly kind: EntryKind }
+  | { readonly name: 'entry'; readonly personId: string; readonly kind: EntryKind; /** Change this entry (the website's replace) instead of adding one. */ readonly replace?: Entry }
   | { readonly name: 'addPerson'; readonly name0?: string }
   /** The greeting header's avatar and bell (owner, 8 Dec). */
   | { readonly name: 'profile' }

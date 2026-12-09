@@ -17,7 +17,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'profile') return <MyProfileScreen onBack={pop} />;
   if (top?.name === 'notifications') return <NotificationsScreen onBack={pop} />;
   if (top?.name === 'person') return <PersonScreen key={top.id} id={top.id} />;
-  if (top?.name === 'entry') return <EntryScreen personId={top.personId} kind={top.kind} />;
+  if (top?.name === 'entry') return <EntryScreen personId={top.personId} kind={top.kind} replace={top.replace} />;
   if (top?.name === 'addPerson') return <AddPersonScreen initialName={top.name0} />;
   if (tab === 'reminders') return <RemindersScreen />;
   if (tab === 'report') return <ReportScreen />;

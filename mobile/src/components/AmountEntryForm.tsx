@@ -33,6 +33,8 @@ export const yesterdayOf = (iso: string): string => new Date(Date.parse(`${iso}T
 export function AmountEntryForm({
   tone,
   initialAmount,
+  initialNote,
+  initialDate,
   afterLine,
   error,
   saving,
@@ -42,6 +44,9 @@ export function AmountEntryForm({
   tone: 'give' | 'get';
   /** Typed in already — what a bill still owes, say; the merchant changes it for part of it. */
   initialAmount?: string;
+  /** Changing an entry: its note and day as they were. A day older than yesterday is kept, with neither chip lit. */
+  initialNote?: string;
+  initialDate?: string;
   afterLine?: (amount: string) => string | undefined;
   error: string | null;
   saving: boolean;
@@ -51,9 +56,11 @@ export function AmountEntryForm({
   const { t } = useTranslation();
   const colours = useColours();
   const [amount, setAmount] = useState(initialAmount ?? '');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(initialNote ?? '');
   const today = useMemo(() => todayIst(), []);
-  const [day, setDay] = useState<'today' | 'yesterday'>('today');
+  const [day, setDay] = useState<'today' | 'yesterday' | ''>(
+    !initialDate || initialDate === today ? 'today' : initialDate === yesterdayOf(today) ? 'yesterday' : ''
+  );
   const [own, setOwn] = useState<string | null>(null);
   const shownError = own ?? error;
   const after = Number(amount) > 0 ? afterLine?.(amount) : undefined;
@@ -63,7 +70,7 @@ export function AmountEntryForm({
       setOwn(t('app.entry.enterAmount'));
       return;
     }
-    onSave({ amount: Number(amount).toFixed(2), note: note.trim(), entryDate: day === 'today' ? today : yesterdayOf(today) });
+    onSave({ amount: Number(amount).toFixed(2), note: note.trim(), entryDate: day === 'today' ? today : day === 'yesterday' ? yesterdayOf(today) : initialDate ?? today });
   };
 
   return (
@@ -96,7 +103,7 @@ export function AmountEntryForm({
               { value: 'today', label: t('app.entry.today', { date: shortDate(today, today) }) },
               { value: 'yesterday', label: t('app.entry.yesterday', { date: shortDate(yesterdayOf(today), today) }) },
             ]}
-            selected={day}
+            selected={day as 'today' | 'yesterday'}
             onSelect={setDay}
           />
         </View>

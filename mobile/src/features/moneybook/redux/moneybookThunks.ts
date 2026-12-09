@@ -1,8 +1,8 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
 import { toApiError, type ApiError } from '../../../api/client';
-import { addEntry, addPerson, getPerson, getReport, listEntries, listOldDues, listPeople, listReminders } from '../api/moneybookService';
-import type { NewEntry, PeoplePage, PeopleQuery } from '../types';
+import { addEntry, addPerson, getPerson, getReport, listEntries, listOldDues, listPeople, listReminders, removeEntry, replaceEntry } from '../api/moneybookService';
+import type { EntriesPage, EntryKind, NewEntry, PeoplePage, PeopleQuery, Person } from '../types';
 
 /**
  * The Money Book's thunks — one service call each, rejecting with the
@@ -31,10 +31,27 @@ const run = <R, A>(type: string, call: (arg: A, signal: AbortSignal) => Promise<
   });
 
 /** A person and their first page of entries, together, for the person's page. */
-export const fetchPersonBook = run('moneybook/personBook', async (id: string, signal) => {
-  const [person, entries] = await Promise.all([getPerson(id, signal), listEntries(id, 1, signal)]);
-  return { person, entries };
+// Show removed is the page's switch (the website's `showRemoved`): the server sends removed rows only when asked.
+export const fetchPersonBook = createAsyncThunk<
+  { person: Person; entries: EntriesPage },
+  string,
+  { rejectValue: ApiError; state: { moneybook: { showRemoved: boolean } } }
+>('moneybook/personBook', async (id, { signal, rejectWithValue, getState }) => {
+  try {
+    const removed = getState().moneybook.showRemoved;
+    const [person, entries] = await Promise.all([getPerson(id, signal), listEntries(id, 1, signal, removed)]);
+    return { person, entries };
+  } catch (thrown) {
+    return rejectWithValue(toApiError(thrown));
+  }
 });
+
+export const takeBackEntry = run('moneybook/removeEntry', (input: { entryId: string; reason: string; key: string }) => removeEntry(input));
+
+export const changeEntry = run(
+  'moneybook/replaceEntry',
+  (input: { entryId: string; kind: EntryKind; amount: string; note: string; entryDate: string; key: string }) => replaceEntry(input)
+);
 
 export const createPerson = run('moneybook/addPerson', (input: { name: string; mobile: string }) => addPerson(input));
 

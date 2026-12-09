@@ -1,5 +1,5 @@
 import { api } from '../../../api/client';
-import type { Entry, EntriesPage, NewEntry, PeoplePage, PeopleQuery, Person, ReminderLog, ReportPage } from '../types';
+import type { Entry, EntriesPage, EntryKind, NewEntry, PeoplePage, PeopleQuery, Person, ReminderLog, ReportPage } from '../types';
 
 /** The Money Book's API (`/moneybook/…`) — the web's `moneybookService.ts`, same paths and mapping. */
 type Wire = Readonly<Record<string, unknown>>;
@@ -12,6 +12,8 @@ export const MONEYBOOK_PATHS = {
   OLD_DUES: '/moneybook/old-dues',
   REMINDERS: '/moneybook/reminders',
   REMINDER_TEXT: '/moneybook/reminders/text',
+  REMOVE: (id: string) => `/moneybook/entries/${id}/remove`,
+  REPLACE: (id: string) => `/moneybook/entries/${id}/replace`,
 } as const;
 
 /** Every write carries an idempotency key, so a retry after a dropped answer cannot save twice. */
@@ -72,6 +74,8 @@ export const toEntry = (r: Wire): Entry => ({
   createdAt: str(r.created_at),
   balanceAfter: strOrNull(r.balance_after),
   personName: str(r.person_name),
+  status: r.status === 'removed' ? 'removed' : 'live',
+  reason: str(r.reason),
 });
 
 export async function getPerson(id: string, signal?: AbortSignal): Promise<Person> {
@@ -79,8 +83,9 @@ export async function getPerson(id: string, signal?: AbortSignal): Promise<Perso
   return toPerson(data.data as Wire);
 }
 
-export async function listEntries(id: string, page: number, signal?: AbortSignal): Promise<EntriesPage> {
-  const { data } = await api.get(MONEYBOOK_PATHS.ENTRIES(id), { params: { page, page_size: 50 }, signal });
+export async function listEntries(id: string, page: number, signal?: AbortSignal, includeRemoved = false): Promise<EntriesPage> {
+  const params = { page, page_size: 50, ...(includeRemoved ? { include_removed: 'true' } : {}) };
+  const { data } = await api.get(MONEYBOOK_PATHS.ENTRIES(id), { params, signal });
   const meta = data.meta as Wire;
   return { rows: (data.data as Wire[]).map(toEntry), total: Number(meta.total), page: Number(meta.page) };
 }
@@ -96,6 +101,21 @@ export async function addEntry(input: NewEntry): Promise<{ entry: Entry; person:
   const { data } = await api.post(MONEYBOOK_PATHS.ENTRIES(input.personId), body, { headers: { 'Idempotency-Key': key() } });
   return { entry: toEntry(data.data as Wire), person: toPerson((data.meta as Wire).person as Wire) };
 }
+
+/** Takes an entry back (the website's Remove): the server keeps it, marked removed, and returns the person after. */
+export async function removeEntry(input: { entryId: string; reason: string; key: string }): Promise<Person> {
+  const { data } = await api.post(MONEYBOOK_PATHS.REMOVE(input.entryId), { reason: input.reason }, { headers: { 'Idempotency-Key': input.key } });
+  return toPerson((data.meta as Wire).person as Wire);
+}
+
+/** Changes an entry (the website's Change): the old one is kept, marked removed, and a new one takes its place. */
+export async function replaceEntry(input: { entryId: string; kind: EntryKind; amount: string; note: string; entryDate: string; key: string }): Promise<Person> {
+  const body = { kind: input.kind, amount: input.amount, note: input.note, entry_date: input.entryDate, reason: '' };
+  const { data } = await api.post(MONEYBOOK_PATHS.REPLACE(input.entryId), body, { headers: { 'Idempotency-Key': input.key } });
+  return toPerson((data.meta as Wire).person as Wire);
+}
+
+export const newEntryKey = key;
 
 export async function getReport(range: { from: string; to: string }, signal?: AbortSignal): Promise<ReportPage> {
   const { data } = await api.get(MONEYBOOK_PATHS.REPORT, { params: { from: range.from, to: range.to, page_size: 100 }, signal });

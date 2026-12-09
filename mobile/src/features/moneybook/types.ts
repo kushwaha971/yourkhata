@@ -56,6 +56,10 @@ export interface Entry {
   /** Signed, as `Person.balance`; absent on report rows. */
   readonly balanceAfter: string | null;
   readonly personName: string;
+  /** `removed` for an entry taken back and for the row that took it back; only shown with Show removed. */
+  readonly status: 'live' | 'removed';
+  /** Why it was removed or changed, as the owner typed it. */
+  readonly reason: string;
 }
 
 export interface EntriesPage {

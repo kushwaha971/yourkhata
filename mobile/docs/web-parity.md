@@ -103,6 +103,25 @@ page has no tab row on dev, so the phone has none either.
 | Export | Export button (`reports.export`) | not on phone | not on phone |
 | Roles | no read → "Bills are not available"; New hidden without `sales.invoice.write` | same | fixed (9 Dec) |
 
+### Money Book (`/khata`)
+
+Website: `features/moneybook` — People, a person's page, the entry sheet, the
+person form, Old dues, Reminders, Report; its own `/moneybook/…` API.
+
+| What | Website | Phone (9 Dec) | Status |
+|---|---|---|---|
+| People | search, Show (balance) and Sort, To get / To give / net, Report link | search, balance chips, sort, tiles | to check figure by figure |
+| Change an entry | ⋯ on an entry → Change: the sheet again, saved by `/entries/{id}/replace` (the old one kept, marked) | tap an entry → Change: the amount screen opens at its own amount, note and day; the after-line takes the old amount off first; one idempotency key per change | fixed (9 Dec) — e2e/moneybook-fix.mjs reads the server's balance back at both sizes |
+| Remove an entry | ⋯ → Remove with a reason; "keeps history"; `/entries/{id}/remove` | tap an entry → Remove: a sheet with the entry, Why, "The old entry stays in the book, marked removed.", then "Removed. Settled." | fixed (9 Dec) — the server keeps it, marked removed, with the reason |
+| Show removed | a switch, `include_removed=true`, struck rows | same switch under the entry count; struck, faded rows that offer no actions; the row that took one back is titled by its reason (not a bare time over a "You got" nobody made) | fixed (9 Dec) — words differ from the website on that one row, on purpose (LED-03's lesson) |
+| Edit person | name and mobile, `PATCH /people/{id}` | not built | **missing** |
+| Call | `tel:` from the person's page | not built | **missing** |
+| After this | the entry sheet shows the server's "After this: ₹8,000 to get" (`?preview=true`) | not built | **missing** |
+| Person's report | link to the report for that person | not built | **missing** |
+| Header lines | "Since 3 Nov" / "Settled with Ramesh" | not built | **missing** |
+| Pick from contacts | in Add person | not built (needs a native contacts module) | **missing**, needs a dependency decision (ADR-021) |
+| Old dues, Reminders, Report | own pages | own screens | to check |
+
 ## 4 · Design conflicts for the owner
 
 1. Day strip on Bills (components v2 item 14) vs the Sales design's full list.

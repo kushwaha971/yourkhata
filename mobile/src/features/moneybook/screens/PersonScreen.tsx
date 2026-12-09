@@ -1,7 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { UbButton, UbEmptyState, UbHeroHeader, UbListRow, UbSkeleton, UbText } from '../../../design-system';
+import { UbActionSheet, UbButton, UbEmptyState, UbField, UbHeroHeader, UbListRow, UbSheetOption, UbSkeleton, UbText, UbToggleRow } from '../../../design-system';
+import { snackbarShown } from '../../../store/snackbarSlice';
+import { newEntryKey } from '../api/moneybookService';
+import type { Entry } from '../types';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { useColours } from '../../../theme';
@@ -9,9 +12,9 @@ import { todayIst } from '../../../utils/dates';
 import { formatMobile } from '../../auth/view-model/authDisplay';
 import { useRemind } from '../hooks/useRemind';
 import { useMoneyBookNav } from '../navigation';
-import { selectMoneyBook } from '../redux/moneybookSlice';
-import { fetchPersonBook } from '../redux/moneybookThunks';
-import { byDay, dayLabel, rupees, sideOf, timeOfDay } from '../view-model/moneybookDisplay';
+import { selectMoneyBook, showRemovedSet } from '../redux/moneybookSlice';
+import { fetchPersonBook, takeBackEntry } from '../redux/moneybookThunks';
+import { balanceWords, byDay, dayLabel, rupees, sideOf, timeOfDay } from '../view-model/moneybookDisplay';
 
 /**
  * One person's book, as the canvas draws it (Money Book screen 6): the teal
@@ -24,14 +27,35 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
   const dispatch = useAppDispatch();
   const colours = useColours();
   const nav = useMoneyBookNav();
-  const { person, entries, personStatus } = useAppSelector(selectMoneyBook);
+  const { person, entries, entriesTotal, personStatus, showRemoved } = useAppSelector(selectMoneyBook);
+  // The website's ⋯ on an entry: Change or Remove, the old one kept, marked removed.
+  const [acting, setActing] = useState<Entry | null>(null);
+  const [removing, setRemoving] = useState<Entry | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const removeKey = useRef(newEntryKey());
   const today = useMemo(() => todayIst(), []);
   const { remind, busyId } = useRemind();
 
   useEffect(() => {
     const request = dispatch(fetchPersonBook(id));
     return () => request.abort();
-  }, [dispatch, id]);
+  }, [dispatch, id, showRemoved]);
+
+  const remove = async (): Promise<void> => {
+    if (!removing) return;
+    setBusy(true);
+    const result = await dispatch(takeBackEntry({ entryId: removing.id, reason: reason.trim(), key: removeKey.current }));
+    setBusy(false);
+    if (takeBackEntry.fulfilled.match(result)) {
+      removeKey.current = newEntryKey();
+      setRemoving(null);
+      setReason('');
+      dispatch(snackbarShown({ message: t('moneybook.entry.removed', { balance: balanceWords(result.payload.balance, t) }) }));
+      void dispatch(fetchPersonBook(id));
+    } else dispatch(snackbarShown({ message: result.payload?.message ?? t('moneybook.entry.error') }));
+  };
+  const entryLine = (e: Entry) => `${e.kind === 'gave' ? t('app.entry.gave') : t('app.entry.got')} · ${rupees(e.amount)}${e.note ? ` · ${e.note}` : ''}`;
 
   const shown = person?.id === id ? person : null;
   const side = shown ? sideOf(shown.balance) : 'settled';
@@ -54,8 +78,17 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
         />
       );
     if (!shown) return <UbSkeleton count={4} label={t('app.common.loading')} />;
+    const toggle = (
+      <View key="toggle" style={styles.toggle}>
+        <UbText variant="fieldLabel" tone="ink2">
+          {t('moneybook.entries.count', { count: entriesTotal })}
+        </UbText>
+        <UbToggleRow testID="person-show-removed" label={t('moneybook.entries.showRemoved')} value={showRemoved} onChange={(next) => dispatch(showRemovedSet(next))} />
+      </View>
+    );
+    if (!entries.length && showRemoved) return toggle;
     if (!entries.length) return <UbEmptyState icon="book" title={t('app.person.empty.title')} description={t('app.person.empty.body')} />;
-    return groups.map((group) => (
+    return [toggle, ...groups.map((group) => (
       <View key={group.day} style={styles.group}>
         <UbText variant="sectionHead" tone="ink2" style={styles.head}>
           {dayLabel(group.day, today, t)}
@@ -64,19 +97,27 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
           {group.rows.map((entry, i) => {
             const word = entry.kind === 'gave' ? t('app.entry.gave') : t('app.entry.got');
             const time = timeOfDay(entry.createdAt);
+            const removed = entry.status === 'removed';
             const balance = entry.balanceAfter ? t('app.entry.balanceAfter', { amount: rupees(entry.balanceAfter) }) : '';
             // With no note the time is the title: "You gave" as title AND as the amount's word read twice (LED-01).
-            const title = entry.note || time;
-            const sub = entry.note ? [time, balance].filter(Boolean).join(' · ') : balance;
+            // A removal row has no note: it is titled by its reason, never by a time over a "You got" nobody made (LED-03).
+            const title = entry.note || (removed && entry.reason) || time;
+            const sub = removed
+              ? [title === time ? '' : time, t('moneybook.entries.removed')].filter(Boolean).join(' · ')
+              : entry.note
+                ? [time, balance].filter(Boolean).join(' · ')
+                : balance;
             return (
               <UbListRow
                 key={entry.id}
                 testID="person-entry"
                 title={title}
                 sub={sub}
-                tone={entry.kind === 'gave' ? 'give' : 'get'}
+                tone={removed ? 'muted' : entry.kind === 'gave' ? 'give' : 'get'}
                 amount={rupees(entry.amount)}
                 amountWord={word}
+                struck={removed}
+                onPress={removed ? undefined : () => setActing(entry)}
                 first={i === 0}
                 last={i === group.rows.length - 1}
               />
@@ -84,7 +125,7 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
           })}
         </View>
       </View>
-    ));
+    ))];
   })();
 
   return (
@@ -114,6 +155,49 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
           </UbButton>
         </View>
       </View>
+      <UbActionSheet open={!!acting} onClose={() => setActing(null)} title={t('moneybook.entry.actions')} closeLabel={t('moneybook.common.close')}>
+        <UbSheetOption
+          testID="entry-change"
+          label={t('moneybook.entry.change')}
+          selected={false}
+          onPress={() => {
+            const e = acting;
+            setActing(null);
+            if (e) nav.push({ name: 'entry', personId: id, kind: e.kind, replace: e });
+          }}
+        />
+        <UbSheetOption
+          testID="entry-remove"
+          label={t('moneybook.entry.remove')}
+          selected={false}
+          onPress={() => {
+            setRemoving(acting);
+            setActing(null);
+          }}
+        />
+        <UbText variant="caption" tone="muted" style={styles.note}>
+          {t('moneybook.entry.keepsHistory')}
+        </UbText>
+      </UbActionSheet>
+      <UbActionSheet
+        open={!!removing}
+        onClose={() => setRemoving(null)}
+        title={t('moneybook.entry.remove')}
+        closeLabel={t('moneybook.common.close')}
+        footer={
+          <UbButton testID="entry-remove-confirm" variant="give" fullWidth busy={busy} onPress={() => void remove()}>
+            {t('moneybook.entry.removeConfirm')}
+          </UbButton>
+        }
+      >
+        <UbText variant="body" tone="ink2">
+          {removing ? entryLine(removing) : ''}
+        </UbText>
+        <UbField testID="entry-reason" label={t('moneybook.entry.reason')} placeholder={t('moneybook.entry.reasonHint')} value={reason} onChangeText={setReason} maxLength={200} />
+        <UbText variant="caption" tone="muted">
+          {t('moneybook.entry.keepsHistory')}
+        </UbText>
+      </UbActionSheet>
     </View>
   );
 }
@@ -127,4 +211,6 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 30, borderTopWidth: 1 },
   dual: { flexDirection: 'row', gap: 10 },
   half: { flex: 1 },
+  toggle: { gap: 8 },
+  note: { paddingHorizontal: 4, paddingTop: 4 },
 });

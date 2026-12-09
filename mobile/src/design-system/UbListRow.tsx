@@ -33,6 +33,8 @@ export interface UbListRowProps {
   /** Under the amount instead of a word — a bill's Paid / Due badge (v2 screen 22). */
   readonly amountBadge?: ReactNode;
   readonly chevron?: boolean;
+  /** Struck through and faded: an entry taken back, still shown so the book keeps its history. */
+  readonly struck?: boolean;
   readonly first?: boolean;
   readonly last?: boolean;
   readonly onPress?: () => void;
@@ -42,7 +44,7 @@ export interface UbListRowProps {
   readonly a11yActions?: readonly { name: string; label: string; run: () => void }[];
 }
 
-function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, amountWord, amountWordMuted, amountBadge, trailing, chevron, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
+function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, amountWord, amountWordMuted, amountBadge, trailing, chevron, struck, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
   const actions = a11yActions?.length
     ? {
         accessibilityActions: a11yActions.map((a) => ({ name: a.name, label: a.label })),
@@ -60,7 +62,7 @@ function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, a
         </View>
       ) : null}
       <View style={styles.text}>
-        <UbText variant="rowTitle" numberOfLines={1}>
+        <UbText variant="rowTitle" numberOfLines={1} style={struck ? styles.struck : undefined}>
           {title}
         </UbText>
         {sub ? (
@@ -76,7 +78,7 @@ function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, a
       </View>
       {amount ? (
         <View style={styles.amount}>
-          <UbText variant="amount" tabular numberOfLines={1} style={{ color: ink }}>
+          <UbText variant="amount" tabular numberOfLines={1} style={[{ color: ink }, struck && styles.struck]}>
             {amount}
           </UbText>
           {amountWord ? (
@@ -97,6 +99,7 @@ function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, a
     { backgroundColor: colours.surface },
     first && styles.first,
     last && styles.last,
+    struck && styles.faded,
   ];
   return onPress ? (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel} {...actions} onPress={onPress} style={({ pressed }) => [style, pressed && { backgroundColor: colours.fill }]}>
@@ -110,6 +113,8 @@ function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, a
 }
 
 const styles = StyleSheet.create({
+  struck: { textDecorationLine: 'line-through' },
+  faded: { opacity: 0.6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 10, paddingHorizontal: 16 },
   first: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
   last: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },

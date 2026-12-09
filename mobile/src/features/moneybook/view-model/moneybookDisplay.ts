@@ -9,7 +9,8 @@ import type { Person } from '../types';
  */
 
 /** ₹4,500 — shared with the Business app; it lives in utils/money. */
-export { rupees } from '../../../utils/money';
+import { rupees } from '../../../utils/money';
+export { rupees };
 
 export type Side = 'get' | 'give' | 'settled';
 
@@ -77,4 +78,11 @@ export const byDay = <T extends { entryDate: string }>(rows: readonly T[]): { da
 export const balanceAfter = (balance: string, kind: 'gave' | 'got', amount: string): string => {
   const paise = Math.round(Number(balance) * 100) + (kind === 'gave' ? 1 : -1) * Math.round(Number(amount || '0') * 100);
   return (paise / 100).toFixed(2);
+};
+
+/** "₹4,500 to get" / "₹300 to give" / "Settled" — the website's `balanceWords`, for the change and remove messages. */
+export const balanceWords = (balance: string, t: TranslateFn): string => {
+  const side = sideOf(balance);
+  if (side === 'settled') return t('app.person.settled');
+  return t(side === 'get' ? 'moneybook.balance.toGet' : 'moneybook.balance.toGive', { amount: rupees(balance) });
 };
