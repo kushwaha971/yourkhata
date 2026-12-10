@@ -13,6 +13,7 @@ const ROUTES: Readonly<Record<string, BusinessRoute>> = {
   '/stock/low': { name: 'lowStock' },
   '/items/masters': { name: 'masters' },
   '/parties/tags': { name: 'tags' },
+  '/sales/vehicles/parts': { name: 'partsFit' },
   '/stock/expiry': { name: 'expiry' },
   '/stock/summary': { name: 'stockSummary' },
   '/payments': { name: 'payments' },

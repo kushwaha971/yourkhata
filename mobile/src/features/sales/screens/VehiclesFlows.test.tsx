@@ -59,4 +59,50 @@ describe('Business · Vehicles', () => {
     await screen.findByTestId('more-team');
     expect(screen.queryByTestId('more-vehicles')).toBeNull();
   });
+
+  /** Dev's /sales/vehicles/parts (G8): from a vehicle, its model already typed; grouped by category; stock words. */
+  describe('Parts that fit', () => {
+    const PARTS = [
+      { id: 'p1', name: 'Brake shoe', sku: 'BS-1', rack: 'A3', part_numbers: ['40540-KTE'], selling_price: '650.00', on_hand: '4.000', stock_status: 'low', track_stock: true, category: { id: 'c1', name: 'Brakes' } },
+      { id: 'p2', name: 'Air filter', sku: 'AF-2', rack: null, part_numbers: [], selling_price: '220.00', on_hand: '0.000', stock_status: 'out', track_stock: true, category: { id: 'c2', name: 'Filters' } },
+    ];
+    const fitServer = () =>
+      installFakeApi((call) => {
+        if (call.url === '/auth/me') return ok(me(['part_numbers']));
+        if (call.url === '/reports/dashboard') return ok(DASH);
+        if (call.url === '/memberships/apps') return ok([]);
+        if (call.url === '/sales/vehicles') return ok({ vehicles: [ROW] });
+        if (call.url === '/sales/vehicles/MH12AB1234') return ok(DETAIL);
+        if (call.url === '/items' && call.params?.fits) return ok(PARTS);
+        return apiError(404, 'not_found');
+      });
+
+    it('opens from a vehicle with its model, and lists what fits by category', async () => {
+      fitServer();
+      await renderApp({ signedIn: true });
+      await open();
+      await fireEvent.press(screen.getByTestId('vehicle-row'));
+      await fireEvent.press(await screen.findByTestId('vehicle-parts'));
+      expect(await screen.findByDisplayValue('Splendor')).toBeTruthy();
+      await screen.findByTestId('fits-parts');
+      expect(calls.find((c) => c.params?.fits)?.params).toMatchObject({ fits: 'Splendor', page_size: 100, ordering: 'name' });
+      expect(screen.getByText('40540-KTE · Rack A3')).toBeTruthy();
+      expect(screen.getByText('4 left')).toBeTruthy();
+      expect(screen.getByText('Out of stock')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Filters'));
+      expect(screen.queryByText('Brake shoe')).toBeNull();
+    });
+
+    it('asks nothing until a make and model is typed, then sends the year', async () => {
+      fitServer();
+      await renderApp({ signedIn: true });
+      await open();
+      await fireEvent.press(screen.getByTestId('vehicles-parts'));
+      expect(await screen.findByTestId('fits-empty')).toBeTruthy();
+      expect(calls.some((c) => c.params?.fits)).toBe(false);
+      await fireEvent.changeText(screen.getByTestId('fits-vehicle'), 'Hero Splendor');
+      await fireEvent.changeText(screen.getByTestId('fits-year'), '20a19');
+      await waitFor(() => expect(calls.some((c) => c.params?.fits === 'Hero Splendor' && c.params?.fits_year === '2019')).toBe(true));
+    });
+  });
 });

@@ -12,6 +12,7 @@ import { MoveStockScreen } from '../stock/screens/MoveStockScreen';
 import { PriceListScreen } from '../stock/screens/PriceListScreen';
 import { MastersScreen } from '../items/screens/MastersScreen';
 import { TagsScreen } from '../parties/screens/TagsScreen';
+import { PartsFitScreen } from '../sales/screens/PartsFitScreen';
 import { PriceListsScreen } from '../stock/screens/PriceListsScreen';
 import { StockCountScreen } from '../stock/screens/StockCountScreen';
 import { StockSummaryScreen } from '../stock/screens/StockSummaryScreen';
@@ -219,6 +220,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'priceLists') return <PriceListsScreen />;
   if (top?.name === 'masters') return <MastersScreen />;
   if (top?.name === 'tags') return <TagsScreen />;
+  if (top?.name === 'partsFit') return <PartsFitScreen fits={top.fits} />;
   if (top?.name === 'priceList') return <PriceListScreen key={top.id} id={top.id} />;
   if (top?.name === 'moveStock') return <MoveStockScreen />;
   if (top?.name === 'stockCount') return <StockCountScreen />;

@@ -201,6 +201,20 @@ while an enabled app reads the business-days calendar (`calendar_readers`),
 and no module on dev registers as a reader, so the link never appears and the
 page itself says no feature uses it. Build it the day a module registers.
 
+### Parts that fit (`/sales/vehicles/parts`)
+
+Website: `PartsFitPageContent` (G8, design pVehicle), linked from Vehicles and
+from a vehicle (its model typed in). Phone: `PartsFitScreen`, the wrench icon on
+both.
+
+| What | Website | Phone (10 Dec) | Status |
+|---|---|---|---|
+| Ask | make · model and a 4-digit year, 300 ms settle; nothing asked until a make is typed | same: `/items?fits=…&fits_year=…&q=…`, 100, by name | fixed |
+| Rows | name; part number (or SKU) · Rack; price; "4 in stock" / "2 left" / "Out of stock" | same | fixed — e2e reads them back |
+| Groups | the categories of what fits, as chips, when more than one | same | fixed |
+| Search | name or part number, once a vehicle is typed | same | fixed |
+| Hint | how fits are typed on an item | same words | fixed |
+
 ## 4 · Design conflicts for the owner
 
 1. Day strip on Bills (components v2 item 14) vs the Sales design's full list.

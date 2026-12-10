@@ -51,7 +51,8 @@ export function VehiclesScreen(): React.JSX.Element {
   })();
 
   return (
-    <UbScreen testID="screen-vehicles" kind="pushed" title={t('sales.vehicle.title')} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'vehicles-back' }}>
+    <UbScreen testID="screen-vehicles" kind="pushed" title={t('sales.vehicle.title')} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'vehicles-back' }}
+      endIcon={{ icon: 'wrench', label: t('sales.vehicle.partsFit'), onPress: () => nav.push({ name: 'partsFit' }), testID: 'vehicles-parts' }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         <UbText variant="body" tone="ink2">{t('sales.vehicle.subtitle')}</UbText>
@@ -87,6 +88,8 @@ export function VehicleScreen({ number }: Readonly<{ number: string }>): React.J
 
   return (
     <UbScreen testID="screen-vehicle" kind="pushed" title={number} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'vehicle-back' }}
+      // Dev's detail: Parts that fit, with this vehicle's model already typed.
+      endIcon={{ icon: 'wrench', label: t('sales.vehicle.partsFit'), onPress: () => nav.push({ name: 'partsFit', fits: v?.model ?? undefined }), testID: 'vehicle-parts' }}
       footer={v && canWrite ? (
         <View style={[styles.foot, { backgroundColor: colours.surface, borderTopColor: colours.line }]}>
           <UbButton testID="vehicle-new-bill" fullWidth
