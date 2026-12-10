@@ -11,6 +11,8 @@ export interface Device {
   readonly os: string | null;
   readonly tenantName: string | null;
   readonly lastUsedAt: string | null;
+  readonly createdAt: string | null;
+  readonly ipMasked: string | null;
   readonly isCurrent: boolean;
 }
 
@@ -18,7 +20,7 @@ export const listDevices = async (signal?: AbortSignal): Promise<Device[]> => {
   const { data } = await api.get('/auth/sessions', { signal });
   return ((data.data ?? []) as Wire[]).map((r) => {
     const sum = (r.user_agent_summary ?? {}) as Wire;
-    return { id: String(r.id), label: s(r.device_label), browser: s(sum.browser), os: s(sum.os), tenantName: s((r.tenant as Wire | null)?.name), lastUsedAt: s(r.last_used_at), isCurrent: Boolean(r.is_current) };
+    return { id: String(r.id), label: s(r.device_label), browser: s(sum.browser), os: s(sum.os), tenantName: s((r.tenant as Wire | null)?.name), lastUsedAt: s(r.last_used_at), createdAt: s(r.created_at), ipMasked: s(r.ip_masked), isCurrent: Boolean(r.is_current) };
   });
 };
 export const renameDevice = async (id: string, label: string): Promise<void> => {

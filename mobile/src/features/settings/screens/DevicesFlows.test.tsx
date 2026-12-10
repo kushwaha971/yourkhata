@@ -7,7 +7,7 @@ const SHOP = { id: 't1', membership_id: 'm1', name: 'Patel Hardware', role: 'own
 const ME = { ...SESSION, tenants: [SHOP], active_tenant_id: 't1', active_tenant: { features: [], words: {} }, landing: { kind: 'app', tenant_id: 't1', app: 'shop', path: '/dashboard' } };
 const DASH = { tiles: { to_collect: { amount: '0.00' } }, recent_activity: [], low_stock_items: [], first_use: { has_party: true, has_item: true, has_document: true } };
 const THIS = { id: 's1', device_label: null, user_agent_summary: { browser: 'App', os: 'Android', device: 'phone' }, tenant: { name: 'Patel Hardware' }, last_used_at: '2026-12-05T10:00:00Z', is_current: true };
-const LAPTOP = { id: 's2', device_label: 'Shop laptop', user_agent_summary: { browser: 'Chrome', os: 'Windows' }, tenant: null, last_used_at: '2026-12-01T10:00:00Z', is_current: false };
+const LAPTOP = { id: 's2', device_label: 'Shop laptop', user_agent_summary: { browser: 'Chrome', os: 'Windows' }, tenant: null, last_used_at: null, created_at: '2026-12-01T18:45:00Z', ip_masked: '49.36.12.x', is_current: false };
 
 const server = () =>
   installFakeApi((call) => {
@@ -43,5 +43,19 @@ describe('Business · Devices', () => {
     await fireEvent.press(await screen.findByText('App on Android'));
     expect(await screen.findByText('To sign out of this device, use Log out in the account menu.')).toBeTruthy();
     expect(screen.queryByTestId('device-logout')).toBeNull();
+  });
+
+  /**
+   * Dev's caption: last used (date AND time, in India), the masked IP, then the
+   * business; a never-used session falls back to when it signed in. The phone
+   * had the UTC date only — 18:45 UTC on 1 Dec is 2 Dec, 12:15 am at the shop.
+   */
+  it('captions a device as the website does', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-more'));
+    await fireEvent.press(await screen.findByTestId('more-devices'));
+    expect(await screen.findByText(/2 Dec.*, 12:15 am · 49\.36\.12\.x$/)).toBeTruthy();
+    expect(screen.getByText(/3:30 pm · Patel Hardware$/)).toBeTruthy();
   });
 });

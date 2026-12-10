@@ -18,7 +18,7 @@ import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { BRAND } from '../../../theme';
-import { todayIst } from '../../../utils/dates';
+import { timeOfDay, todayIst } from '../../../utils/dates';
 import { markReady } from '../../../utils/perf';
 import { signOut } from '../../auth/redux/authThunks';
 import { useBusinessNavOrNull } from '../../business/navigation';
@@ -77,7 +77,13 @@ export function DevicesScreen({ onBack }: Readonly<{ onBack?: () => void }> = {}
     d.label ??
     (d.browser && d.os
       ? t('sessions.device.browserOn', { browser: d.browser, os: d.os })
-      : t('sessions.device.unknown'));
+      : d.browser ?? d.os ?? t('sessions.device.unknown'));
+  // Dev's deviceCaption: when (date and time, in India), the masked IP, the business.
+  const caption = (d: Device) => {
+    const at = d.lastUsedAt ?? d.createdAt;
+    const when = at ? `${shortDate(todayIst(new Date(at)), today)}, ${timeOfDay(at)}` : null;
+    return [when ? t('sessions.lastUsed', { when }) : null, d.ipMasked, d.tenantName].filter(Boolean).join(' · ');
+  };
   const run = async (
     work: () => Promise<void>,
     done: string,
@@ -154,16 +160,7 @@ export function DevicesScreen({ onBack }: Readonly<{ onBack?: () => void }> = {}
                   key={d.id}
                   testID="device-row"
                   title={title(d)}
-                  sub={[
-                    d.tenantName,
-                    d.lastUsedAt
-                      ? t('sessions.lastUsed', {
-                          when: shortDate(d.lastUsedAt.slice(0, 10), today),
-                        })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  sub={caption(d)}
                   trailing={
                     d.isCurrent ? (
                       <UbBadge label={t('sessions.current')} tone="get" />
