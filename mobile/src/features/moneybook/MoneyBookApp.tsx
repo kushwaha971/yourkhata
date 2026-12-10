@@ -28,9 +28,9 @@ function Current(): React.JSX.Element {
 }
 
 /** The Money Book app: its five tabs and the screens pushed over them. */
-export function MoneyBookApp(): React.JSX.Element {
+export function MoneyBookApp({ initialTab }: Readonly<{ initialTab?: 'reminders' }> = {}): React.JSX.Element {
   return (
-    <MoneyBookNavProvider>
+    <MoneyBookNavProvider initialTab={initialTab}>
       <Current />
     </MoneyBookNavProvider>
   );

@@ -13,7 +13,8 @@ import type { Landing, SessionTenant } from '../types';
  * honestly where that person is going rather than dropping them somewhere else.
  */
 export type EntryDestination =
-  | { readonly screen: 'moneybook' }
+  /** `tab`: open on one of its tabs (an alert that names its Reminders). */
+  | { readonly screen: 'moneybook'; readonly tab?: 'reminders' }
   /** The Apps hub — "Your businesses", the web's chooser at `/switch`. */
   | { readonly screen: 'hub' }
   /** The Business app, opening on its Home — the web's `/dashboard`. */

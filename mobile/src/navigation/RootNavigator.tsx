@@ -112,7 +112,7 @@ export function RootNavigator(): React.JSX.Element {
   // Remounted when the language changes: Android keeps a Text's measured width
   // across a font change, so words already on screen in English stayed that
   // wide in Hindi and were cut ("देने हैं" drawn as "देने"), seen on the emulator.
-  return <MoneyBookApp key={locale} />;
+  return <MoneyBookApp key={`${locale}:${destination?.screen === 'moneybook' ? destination.tab ?? '' : ''}`} initialTab={destination?.screen === 'moneybook' ? destination.tab : undefined} />;
 }
 
 function Splash() {

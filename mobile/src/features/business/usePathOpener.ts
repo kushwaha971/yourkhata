@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import { useAppDispatch } from '../../store/hooks';
+import { placeChanged } from '../businesses/redux/businessesSlice';
 import { partyQueryChanged } from '../parties/redux/partiesSlice';
 
 import { useBusinessNav, type BusinessRoute } from './navigation';
@@ -43,9 +44,12 @@ export const usePathOpener = (): ((path: string, part: string) => void) => {
       if (base === '/items') return nav.setTab('items');
       if (base === '/sales/invoices' || base === '/sales') return nav.setTab('sales');
       if (base === '/suppliers') return nav.push({ name: 'suppliers' });
-      if (base === '/parties' || base === '/customers' || base === '/ledger/reminders') {
+      // The ledger's reminders are the udhaar book's (DEC-019, `balance`), never the
+      // Shop's: the owner's call (10 Dec) is the Money Book's Reminders.
+      if (base === '/ledger/reminders' || base === '/money-book/reminders') return dispatch(placeChanged({ screen: 'moneybook', tab: 'reminders' }));
+      if (base === '/parties' || base === '/customers') {
         // Remind / Collect now / a payment due: the customers who owe, the khata a tap away.
-        dispatch(partyQueryChanged({ type: 'customer', change: { balance: search.includes('balance=due') || base === '/ledger/reminders' ? 'owes_me' : '', late: '' } }));
+        dispatch(partyQueryChanged({ type: 'customer', change: { balance: search.includes('balance=due') ? 'owes_me' : '', late: '' } }));
         return nav.setTab('parties');
       }
       const bill = /^\/sales\/invoices\/([^/]+)$/.exec(base);

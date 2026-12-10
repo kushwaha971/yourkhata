@@ -18,6 +18,7 @@ const DASH = {
   first_use: { has_party: true, has_item: true, has_document: true },
 };
 
+let NOTE_ROUTE = '/stock/low';
 const server = (dash: () => ReturnType<typeof ok> | ReturnType<typeof apiError> = () => ok(DASH)) =>
   installFakeApi((call) => {
     if (call.url === '/auth/me') return ok(ME);
@@ -27,7 +28,7 @@ const server = (dash: () => ReturnType<typeof ok> | ReturnType<typeof apiError> 
     if (call.url === '/notifications' && call.method === 'GET')
       return ok(
         [
-          { id: 'n1', type: 'low_stock', category: 'stock', severity: 'warning', title: '6 items are low on stock', body: 'Reorder before they run out.', count: 6, route: '/stock/low', params: {}, is_read: false, created_at: new Date(Date.now() - 5 * 60000).toISOString() },
+          { id: 'n1', type: 'low_stock', category: 'stock', severity: 'warning', title: '6 items are low on stock', body: 'Reorder before they run out.', count: 6, route: NOTE_ROUTE, params: {}, is_read: false, created_at: new Date(Date.now() - 5 * 60000).toISOString() },
           { id: 'n2', type: 'data_export_ready', category: 'system', severity: 'info', title: 'Your data download is ready', body: '', count: 1, route: '/settings/data', params: {}, is_read: true, created_at: '2026-12-01T09:00:00Z' },
         ],
         { next_cursor: null, has_more: false, unread_count: 1 }
@@ -117,6 +118,25 @@ describe('Business · Home', () => {
     await fireEvent.press(screen.getByTestId('notification-row-unread'));
     expect(calls.some((c) => c.url === '/notifications/n1/read' && c.method === 'POST')).toBe(true);
     expect(await screen.findByTestId('screen-low-stock')).toBeTruthy();
+  });
+
+  /**
+   * "Payment due today" / "reminders failed" link to /ledger/reminders — the
+   * udhaar book's (`balance`), never the Shop's customers who owe (DEC-019).
+   * Owner, 10 Dec: the Money Book's Reminders.
+   */
+  it('opens a ledger-reminders alert in the Money Book\'s Reminders, not the Shop\'s customers', async () => {
+    NOTE_ROUTE = '/ledger/reminders?bucket=today';
+    try {
+      server();
+      await renderApp({ signedIn: true });
+      await fireEvent.press(await screen.findByTestId('home-bell'));
+      await fireEvent.press(await screen.findByTestId('notification-row-unread'));
+      expect(await screen.findByTestId('screen-reminders')).toBeTruthy();
+      expect(screen.queryByTestId('screen-parties')).toBeNull();
+    } finally {
+      NOTE_ROUTE = '/stock/low';
+    }
   });
 
   it('opens your profile from the avatar', async () => {

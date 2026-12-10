@@ -215,20 +215,23 @@ both.
 | Search | name or part number, once a vehicle is typed | same | fixed |
 | Hint | how fits are typed on an item | same words | fixed |
 
-### Reminders (`/ledger/reminders`) — needs the owner's decision
+### Reminders (`/ledger/reminders`) — owner, 10 Dec: in the Money Book
 
 Website: `RemindersPageContent` (LED-05/06/07), reached only from two
-notifications ("payment due today", "reminders failed"). It lists parties by
-the party's `balance` and promised `collection_date` (the Udhaar ledger's
-book, `collection.py` TRADE = `balance`), with Due today / Overdue / Upcoming /
-Sent tabs, Remind all, and the automatic-SMS settings.
+notifications ("payment due today", "reminders failed"); it lists parties by
+the party's `balance` and promised `collection_date` (the udhaar book).
 
-Phone today: those two notifications open the SHOP's customers who owe
-(`shop_balance`), which is the other book — the mixing DEC-019 forbids. The
-Money Book has its own tables and its own Reminders screen, so it is not the
-same list either. Not built and not re-pointed until the owner says which app
-owns the `balance` ledger now: build this page inside that app, or retire the
-two notifications' links.
+Phone: those links opened the SHOP's customers who owe (`shop_balance`), the
+other book. The owner chose the Money Book: both now open the Money Book's
+Reminders tab (`placeChanged({ screen: 'moneybook', tab: 'reminders' })`),
+its own people who owe, those not yet reminded first, each with Send — fixed,
+unit test in BusinessHomeFlows.
+
+Not on the phone, because the Money Book's data has no place for it (server
+work, outside `mobile/`): the Due today / Overdue / Upcoming buckets (a Money
+Book person has no promised collection date), the failed-sends history (its
+reminders are WhatsApp opened by hand, never an automatic SMS that can fail),
+and the automatic-SMS settings.
 
 ## 4 · Design conflicts for the owner
 

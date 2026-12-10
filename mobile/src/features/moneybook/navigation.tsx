@@ -31,8 +31,8 @@ interface Nav {
 
 const NavContext = createContext<Nav | null>(null);
 
-export function MoneyBookNavProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const [tab, setTab] = useState<MoneyBookTab>('people');
+export function MoneyBookNavProvider({ children, initialTab }: Readonly<{ children: ReactNode; initialTab?: MoneyBookTab }>) {
+  const [tab, setTab] = useState<MoneyBookTab>(initialTab ?? 'people');
   const [stack, setStack] = useState<readonly MoneyBookRoute[]>([]);
   const push = useCallback((route: MoneyBookRoute) => setStack((s) => [...s, route]), []);
   const pop = useCallback(() => setStack((s) => s.slice(0, -1)), []);
