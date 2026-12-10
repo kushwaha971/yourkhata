@@ -66,7 +66,8 @@ function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, a
           {title}
         </UbText>
         {sub ? (
-          <UbText variant="caption" tone="muted" numberOfLines={1}>
+          // Two lines, not one: a sub line often carries a figure ("Balance ₹9,87,65,432"), and an amount is never cut.
+          <UbText variant="caption" tone="muted" numberOfLines={2}>
             {sub}
           </UbText>
         ) : null}
@@ -78,7 +79,7 @@ function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, a
       </View>
       {amount ? (
         <View style={styles.amount}>
-          <UbText variant="amount" tabular numberOfLines={1} style={[{ color: ink }, struck && styles.struck]}>
+          <UbText variant="amount" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ color: ink }, struck && styles.struck]}>
             {amount}
           </UbText>
           {amountWord ? (
@@ -123,7 +124,8 @@ const styles = StyleSheet.create({
   dividerFlush: { left: 16 },
   text: { flex: 1, minWidth: 0 },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  amount: { alignItems: 'flex-end', gap: 2 },
+  // An amount is never cut (owner, 10 Dec): the title gives way, the figure keeps its full width.
+  amount: { alignItems: 'flex-end', gap: 2, flexShrink: 0, maxWidth: '60%' },
 });
 
 export const UbListRow = memo(UbListRowBase);

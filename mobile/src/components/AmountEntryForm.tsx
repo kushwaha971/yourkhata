@@ -81,7 +81,7 @@ export function AmountEntryForm({
           <UbText variant="fieldLabel" tone="muted">
             {t('app.entry.amount')}
           </UbText>
-          <UbText testID="entry-amount" variant="amountBig" tone={tone} tabular>
+          <UbText testID="entry-amount" variant="amountBig" tone={tone} tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4}>
             {`₹${amount || '0'}`}
           </UbText>
           {shownError ? (

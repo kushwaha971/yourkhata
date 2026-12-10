@@ -48,7 +48,7 @@ function UbBalanceCardBase({
             <UbText variant="caption" align="right" style={{ color: BRAND.tealHeaderSub }}>
               {side.label}
             </UbText>
-            <UbText variant="tileFigureSm" tone="white" tabular align="right" numberOfLines={1}>
+            <UbText variant="tileFigureSm" tone="white" tabular align="right" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {side.value}
             </UbText>
             {side.sub ? (
