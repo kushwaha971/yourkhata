@@ -131,6 +131,36 @@ for (const { size, density, hi } of SIZES) {
   fits(`Library home ${at}`, width);
   if (SHOTS) shot(`library-home-${size}`);
 
+  // Counter (the website's desk screen): find the student, In, read it back; then Out from "In the library now".
+  tap((await waitId('library-home-counter', 8000)).hit);
+  await waitId('library-counter-search', 8000);
+  tap(byId('library-counter-search', dump()));
+  type(who.replace(/ /g, '%s')); // the full name: an earlier run's Asha is in the same library
+  r = await waitFor((n) => !!byId('library-counter-mark', n), { timeout: 10000 });
+  fits(`Counter results ${at}`, width);
+  if (SHOTS) shot(`library-counter-find-${size}`);
+  tap(r.hit ? byId('library-counter-mark', r.nodes) : null);
+  await sleep(2500);
+  const dayNow = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  let att = (await http('GET', `/library/attendance?day=${dayNow}`, { token })).json.data ?? [];
+  const mine = att.find((a) => a.student_id === st.id);
+  check(`In on the Counter marks ${who} in on the server ${at}`, !!mine && !mine.out_at, JSON.stringify(att).slice(0, 200));
+  shell('input keyevent 4'); // keyboard away
+  await sleep(500);
+  tap(byId('library-counter-search', dump()));
+  for (let i = 0; i < 8; i++) shell('input keyevent 67');
+  shell('input keyevent 4');
+  r = await waitFor((n) => !!byId('library-counter-out', n), { timeout: 10000 });
+  const insideNow = att.filter((a) => !a.out_at).length;
+  check(`"In the library now" counts the server's ${insideNow} and lists ${who} ${at}`, !!r.hit && texts(r.nodes).includes(who) && (byId('library-counter-in-now', r.nodes)?.text ?? '').endsWith(`· ${insideNow}`), byId('library-counter-in-now', r.nodes ?? [])?.text);
+  fits(`Counter inside ${at}`, width);
+  if (SHOTS) shot(`library-counter-inside-${size}`);
+  tap(byId('library-counter-out', r.nodes));
+  await sleep(2500);
+  att = (await http('GET', `/library/attendance?day=${dayNow}`, { token })).json.data ?? [];
+  check(`Out marks ${who} out on the server ${at}`, !!att.find((a) => a.student_id === st.id)?.out_at, JSON.stringify(att).slice(0, 200));
+  tap((await waitId('screen-library-counter-back', 5000)).hit);
+
   // Seats: the student's seat shows them; Fees: the month's collected is the server's; an expense added.
   tap((await waitId('tab-seats', 8000)).hit);
   const mySeat = hi ? 4 : 3;

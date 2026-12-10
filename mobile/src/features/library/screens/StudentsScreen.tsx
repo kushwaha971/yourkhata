@@ -295,7 +295,8 @@ export function StudentScreen({ id }: Readonly<{ id: string }>): React.JSX.Eleme
           </View>
           <UbText variant="caption" tone="muted">{t('library.student.paidYear')} · <UbText testID="student-paid-year" variant="caption">{rupees(s.paidThisYear)}</UbText></UbText>
         </View>
-        {canManage && !left ? (
+        {/* For a student who left too: More is where they join again (the website's Join again). */}
+        {canManage ? (
           <View style={styles.row}>
             <UbButton testID="student-more" variant="text" onPress={() => setSheet('more')}>{t('library.common.more')}</UbButton>
           </View>
@@ -320,10 +321,10 @@ export function StudentScreen({ id }: Readonly<{ id: string }>): React.JSX.Eleme
         {sheet === 'more' ? (
           <>
             {last ? <UbSheetOption testID="student-remove-last" label={t('library.payment.removeLatest')} selected={false} onPress={() => { setWhy(''); setError(null); setSheet('remove'); }} /> : null}
-            {s.status === 'hold'
-              ? <UbSheetOption testID="student-resume" label={t('library.student.resume')} selected={false} onPress={() => void act(() => setStudentStatus(s.id, 'resume', key.current), t('library.student.resumeDone', { name: s.name }))} />
+            {s.status === 'hold' || left
+              ? <UbSheetOption testID="student-resume" label={t(left ? 'library.student.rejoin' : 'library.student.resume')} selected={false} onPress={() => void act(() => setStudentStatus(s.id, 'resume', key.current), t('library.student.resumeDone', { name: s.name }))} />
               : <UbSheetOption testID="student-hold" label={t('library.student.hold')} selected={false} onPress={() => { setError(null); setSheet('hold'); }} />}
-            <UbSheetOption testID="student-leave" label={t('library.student.leave')} selected={false} onPress={() => { setError(null); setSheet('leave'); }} />
+            {!left ? <UbSheetOption testID="student-leave" label={t('library.student.leave')} selected={false} onPress={() => { setError(null); setSheet('leave'); }} /> : null}
           </>
         ) : sheet === 'remove' && last ? (
           <View style={styles.pad}>

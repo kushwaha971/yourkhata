@@ -143,6 +143,24 @@ against the phone's), then by what each phone layout draws.
 | Pick borrower from contacts | where the browser can | no | open — needs a dependency decision, as Money Book's |
 | Borrowers, a borrower, Routes, Messages, Settings | — | same words, same actions | matches |
 
+### Library (`/library`)
+
+Website: `features/library` — Home, Counter, Students, a student, Seats, Fees,
+Attendance, Messages, Money, Expenses, Books, Settings; its own `/library/…`
+API. Compared 10 Dec the same way as Lending: every word each screen uses,
+then what each phone layout draws.
+
+| What | Website | Phone (10 Dec) | Status |
+|---|---|---|---|
+| Endpoints | home, students, seats, shifts, fees, attendance, messages, money, expenses, books, settings | all the same | matches |
+| Counter | the desk screen: search by name, mobile or seat → In / Out / Collect; with nothing typed, "In the library now · N" with Out; opened from Home and the menu | missing — nothing on the phone could mark a student in or out | **fixed** (10 Dec) — new Counter screen, from Home's Counter button and More; one key per student, day and direction; `e2e/library.mjs` marks in and out and reads both back |
+| Home | Counter and Enrol buttons under the fees card | not there | **fixed** (10 Dec) |
+| A student who left | More → Join again (and no Hold or Leave) | More was hidden for them: no way back | **fixed** (10 Dec) — unit test |
+| Money | This month / Last month / This year | same | matches |
+| Fees | chips, remind the late ones one by one | same; picking your own set of students to remind is website-only | open |
+| Fee poster | a printable poster with the UPI QR | not on the phone | open — needs the QR on the phone |
+| Books scan, Import students | desktop/camera extras | not on the phone | open (scan needs a dependency decision; import is desktop only) |
+
 ## 4 · Design conflicts for the owner
 
 1. Day strip on Bills (components v2 item 14) vs the Sales design's full list.

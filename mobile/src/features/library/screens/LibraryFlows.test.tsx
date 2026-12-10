@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { apiError, calls, installFakeApi, ok } from '../../../test/fakeApi';
 import { renderApp, SESSION } from '../../../test/renderApp';
+import { todayIst } from '../../../utils/dates';
 
 const ME = { ...SESSION, tenants: [{ id: 't3', membership_id: 'm3', name: 'Vidya Library', role: 'owner', is_default: true, status: 'active', tenant_status: 'active', onboarding_step: 5, primary_app: 'library' }], active_tenant_id: 't3', active_tenant: { features: [], words: {} }, landing: { kind: 'app', tenant_id: 't3', app: 'library', path: '/library' } };
 const SHIFT = { id: 's1', name: 'Morning', full_day: false, monthly_fee: '800.00', filled: 1, seats: 40, starts_at: null, ends_at: null };
@@ -16,7 +17,7 @@ const server = () =>
     if (call.url?.startsWith('/library/seats')) return ok({ shift_id: 's1', seats: [{ number: 14, student: STUDENT }, { number: 15, student: null }], filled: 1, empty: 1, shifts: [SHIFT] });
     if (call.url?.startsWith('/library/students?')) return ok([STUDENT], { total: 1, page: 1, counts: COUNTS, due: '800.00' });
     if (call.url === '/library/students' && call.method === 'POST') return { status: 201, body: { data: { ...STUDENT, id: 'st2', name: (call.data as { name: string }).name } } };
-    if (call.url === '/library/students/st1') return ok({ ...STUDENT, paid_this_year: '4000.00', payments_this_year: 5, attendance: ['2026-12-02'], attendance_month: 'December', last_in: '2026-12-02T09:00:00', messages: 2 });
+    if (call.url === '/library/students/st1') return ok({ ...STUDENT, ...studentOver, paid_this_year: '4000.00', payments_this_year: 5, attendance: ['2026-12-02'], attendance_month: 'December', last_in: '2026-12-02T09:00:00', messages: 2 });
     if (call.url?.startsWith('/library/students/st1/payments?preview')) return ok({ months: 1, paid_to: '2027-01-01', credit: '0.00' });
     if (call.url === '/library/students/st1/payments' && call.method === 'POST') return { status: 201, body: { data: { id: 'p9', amount: '800.00', mode: 'cash', paid_on: '2026-12-06', months: 1, from_date: '2026-12-01', to_date: '2027-01-01', status: 'live', reason: '' }, meta: { student: { ...STUDENT, fee: 'paid', due: '0.00', paid_to: '2027-01-01' }, receipt: 'Received 800' } } };
     if (call.url?.startsWith('/library/students/st1/payments')) return ok([]);
@@ -31,11 +32,63 @@ const server = () =>
     if (call.url === '/library/shifts/s1') return ok({});
     if (call.url === '/library/settings' && call.method === 'GET') return ok({ sign_as: '', name: 'Vidya Library', upi_id: '', due_soon_days: 3, seats: 40, shifts: 1 });
     if (call.url === '/library/settings' && call.method === 'PATCH') return ok({ sign_as: '', name: 'Vidya Library', upi_id: '', due_soon_days: 5, seats: 40, shifts: 1 });
+    if (call.url === '/library/students/st1/resume') return ok({ ...STUDENT });
     if (call.url === '/library/students/st1/hold') return ok({ ...STUDENT, status: 'hold', fee: 'hold' });
+    if (call.url?.startsWith('/library/attendance') && call.method === 'GET') return ok(attendance);
+    if (call.url === '/library/attendance' && call.method === 'POST') {
+      const body = call.data as { student_id: string; out: boolean };
+      attendance = body.out ? attendance.map((a) => ({ ...a, out_at: '2026-12-06T11:00:00+05:30' })) : [{ id: 'a1', student_id: body.student_id, student: 'Asha', seat: 14, in_at: '2026-12-06T09:05:00+05:30', out_at: null }];
+      return { status: 201, body: { data: {} } };
+    }
     return apiError(404, 'not_found');
   });
+let attendance: Record<string, unknown>[] = [];
+let studentOver: Record<string, unknown> = {};
+beforeEach(() => {
+  attendance = [];
+  studentOver = {};
+});
 
 describe('Library', () => {
+  /**
+   * The website's Counter was missing on the phone, and with it any way to mark
+   * a student in or out. Found by name, In marks them (one key per student, day
+   * and direction), they show under "In the library now", and Out from there
+   * marks them out.
+   */
+  /** A student who left had no way back on the phone: More was hidden for them. The website's Join again brings them back. */
+  it('offers Join again to a student who left, and not Hold or Leave', async () => {
+    server();
+    studentOver = { status: 'left', fee: 'over' };
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByText('Asha'));
+    await fireEvent.press(await screen.findByTestId('student-more'));
+    expect(await screen.findByText('Join again')).toBeTruthy();
+    expect(screen.queryByTestId('student-hold')).toBeNull();
+    expect(screen.queryByTestId('student-leave')).toBeNull();
+    await fireEvent.press(screen.getByText('Join again'));
+    await waitFor(() => expect(calls.some((c) => c.url === '/library/students/st1/resume' && c.method === 'POST')).toBe(true));
+  });
+
+  it('Counter finds a student, marks them in, lists them inside, then marks them out', async () => {
+    server();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('library-home-counter'));
+    expect(await screen.findByText('Nobody is marked in yet today.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('library-counter-search'), 'Asha');
+    await fireEvent.press(await screen.findByTestId('library-counter-mark'));
+    await waitFor(() => expect(calls.find((c) => c.url === '/library/attendance' && c.method === 'POST')?.data).toEqual({ student_id: 'st1', out: false }));
+    expect(calls.find((c) => c.url === '/library/attendance' && c.method === 'POST')?.headers?.['Idempotency-Key']).toBe(`st1-${todayIst()}-in`);
+    expect(await screen.findByText('Out')).toBeTruthy();
+    expect(screen.getByTestId('library-counter-collect')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('library-counter-search'), '');
+    expect(await screen.findByText('In the library now · 1')).toBeTruthy();
+    expect(screen.getByText(/^Seat 14 · in since 9:05 am$/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('library-counter-out'));
+    await waitFor(() => expect(calls.filter((c) => c.url === '/library/attendance' && c.method === 'POST').at(-1)?.data).toEqual({ student_id: 'st1', out: true }));
+    expect(await screen.findByText('In the library now · 0')).toBeTruthy();
+  });
+
   it("Home shows the server's seats, fees and today's students", async () => {
     server();
     await renderApp({ signedIn: true });

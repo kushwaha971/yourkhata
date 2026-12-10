@@ -10,6 +10,7 @@ import { LibraryNavProvider, useLibraryNav } from './navigation';
 import { AttendanceScreen, BooksScreen, LibraryExpensesScreen, LibraryMessagesScreen, LibrarySettingsScreen, MoneyScreen } from './screens/LibraryMoreScreens';
 import { FeesScreen, SeatsScreen } from './screens/SeatsFeesScreens';
 import { StudentScreen, StudentsScreen } from './screens/StudentsScreen';
+import { CounterScreen } from './screens/CounterScreen';
 import { LibraryHomeScreen } from './screens/LibraryHomeScreen';
 
 /** Dev's Library menu rows that are not tabs. */
@@ -17,6 +18,7 @@ function LibraryParts(): React.JSX.Element {
   const { t } = useTranslation();
   const nav = useLibraryNav();
   const rows = [
+    { id: 'counter', title: t('library.nav.counter'), icon: 'search' as const },
     { id: 'attendance', title: t('library.nav.attendance'), icon: 'today' as const },
     { id: 'messages', title: t('library.nav.messages'), icon: 'bell' as const },
     { id: 'money', title: t('library.nav.money'), icon: 'chart' as const },
@@ -38,6 +40,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'profile') return <MyProfileScreen onBack={pop} />;
   if (top?.name === 'notifications') return <NotificationsScreen onBack={pop} />;
   if (top?.name === 'student') return <StudentScreen key={top.id} id={top.id} />;
+  if (top?.name === 'counter') return <CounterScreen />;
   if (top?.name === 'attendance') return <AttendanceScreen />;
   if (top?.name === 'messages') return <LibraryMessagesScreen />;
   if (top?.name === 'money') return <MoneyScreen />;

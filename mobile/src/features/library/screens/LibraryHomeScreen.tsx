@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { UbBadge, UbButton, UbEmptyState, UbListRow, UbScreen, UbSkeleton, UbText } from '../../../design-system';
 import { useGreeting } from '../../businesses/components/useGreeting';
 import { useAppSelector } from '../../../store/hooks';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { useTranslation } from '../../../i18n/useTranslation';
 
 import { BRAND, useColours } from '../../../theme';
@@ -35,6 +36,7 @@ export function LibraryHomeScreen(): React.JSX.Element {
   const colours = useColours();
   const nav = useLibraryNav();
   const today = todayIst();
+  const canWrite = usePermissions().can('library.member.write');
   const [home, setHome] = useState<Home | null>(null);
   const [failed, setFailed] = useState(false);
   const [nonce, setNonce] = useState(0);
@@ -82,6 +84,11 @@ export function LibraryHomeScreen(): React.JSX.Element {
             <View style={styles.fig}><UbText variant="caption" tone="muted">{t('library.home.overdue')}</UbText><UbText testID="library-home-overdue" variant="rowTitle" tone="give">{rupees(home.overdue)}</UbText></View>
           </View>
           {home.overdueStudents > 0 ? <UbButton testID="library-home-remind" variant="outlineGive" onPress={() => nav.push({ name: 'messages' })}>{t('library.home.remindOverdue', { count: home.overdueStudents })}</UbButton> : null}
+        </View>
+        {/* The website's two buttons under the fees card: the desk screen, and Enrol for who may. */}
+        <View style={styles.figs}>
+          <UbButton testID="library-home-counter" variant="outline" style={styles.grow} onPress={() => nav.push({ name: 'counter' })}>{t('library.home.counter')}</UbButton>
+          {canWrite ? <UbButton testID="library-home-enrol-now" style={styles.grow} onPress={() => nav.setTab('students')}>{t('library.home.enrol')}</UbButton> : null}
         </View>
         <UbText variant="sectionHead">{t('library.home.today')}</UbText>
         {!home.today.length ? <UbText variant="body" tone="ink2">{t('library.home.todayNone')}</UbText> : (
