@@ -12,6 +12,7 @@ import { useBusinessNav } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { getGstSummary, type GstRate, type GstSummary } from '../api/gstService';
 import { resolveTaxPeriod, TAX_PRESETS, type TaxPreset } from '../api/registerService';
+import { useListExport } from '../../exports/useListExport';
 
 /**
  * GST summary, dev's `/reports/gst-summary`: Net GST to pay (or credit
@@ -29,6 +30,8 @@ export function GstScreen(): React.JSX.Element {
   const [gst, setGst] = useState<GstSummary | null>(null);
   const [failed, setFailed] = useState<'offline' | 'error' | 'noAccess' | 'unregistered' | null>(null);
   const [loading, setLoading] = useState(false);
+  const period = resolveTaxPeriod(preset, today);
+  const exportIcon = useListExport('/reports/gst-summary', { date_from: period.dateFrom, date_to: period.dateTo }, { permission: 'reports.export', empty: gst !== null && gst.documentCount === 0 });
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -179,7 +182,7 @@ export function GstScreen(): React.JSX.Element {
   })();
 
   return (
-    <UbScreen testID="screen-gst" kind="pushed" title={t('reports.gst.title')} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'gst-back' }}>
+    <UbScreen testID="screen-gst" kind="pushed" title={t('reports.gst.title')} endIcon={exportIcon} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'gst-back' }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={!!gst && loading} onRefresh={() => load()} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         <UbChips<TaxPreset> testID="gst-period" chips={TAX_PRESETS.map((p) => ({ value: p, label: t(`reports.period.${p}`) }))} selected={preset} onSelect={setPreset} />
         {body}

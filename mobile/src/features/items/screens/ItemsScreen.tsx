@@ -33,6 +33,8 @@ import { useBusinessNav } from '../../business/navigation';
 import { fetchItems, itemQueryChanged, selectItems } from '../redux/itemsSlice';
 import type { ItemRow, StockTab } from '../types';
 import { qtyText, stockBadge } from '../view-model/itemDisplay';
+import { useListExport } from '../../exports/useListExport';
+import { ITEM_PATHS, itemListParams } from '../api/itemService';
 
 const TABS: readonly StockTab[] = ['all', 'in', 'low', 'out'];
 
@@ -227,6 +229,7 @@ export function ItemsScreen(): React.JSX.Element {
     );
   })();
 
+  const exportIcon = useListExport(ITEM_PATHS.LIST, itemListParams({ ...query, page: 1 }), { permission: 'reports.export', empty: listStatus === 'loaded' && !rows.length });
   // Every tab's top row: the person's avatar (profile) and the bell, as on Home (owner, 8 Dec).
   const { greeting } = useGreeting({
     title: '',
@@ -237,7 +240,7 @@ export function ItemsScreen(): React.JSX.Element {
     <UbScreen
       testID="screen-items"
       title={t('items.list.title')}
-      account={greeting}
+      account={greeting && { ...greeting, icons: exportIcon ? [exportIcon] : [] }}
       footer={<BusinessTabs />}
       overlay={
         canAdd && rows.length ? (

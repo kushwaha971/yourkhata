@@ -11,6 +11,8 @@ import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { getRegister, resolveTaxPeriod, TAX_PRESETS, type Register, type RegisterBook, type StatusFilter, type TaxPreset } from '../api/registerService';
+import { useListExport } from '../../exports/useListExport';
+import { registerParams, registerPath } from '../api/registerService';
 
 const STATUSES: readonly StatusFilter[] = ['all', 'unpaid', 'paid'];
 
@@ -30,6 +32,7 @@ export function RegisterScreen({ book }: Readonly<{ book: RegisterBook }>): Reac
   const [reg, setReg] = useState<Register | null>(null);
   const [failed, setFailed] = useState<'offline' | 'error' | 'noAccess' | null>(null);
   const [loading, setLoading] = useState(false);
+  const exportIcon = useListExport(registerPath(book), registerParams(book, { ...resolveTaxPeriod(preset, today), status, includeVoid }), { permission: 'reports.export', empty: reg !== null && !reg.rows.length });
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -125,7 +128,7 @@ export function RegisterScreen({ book }: Readonly<{ book: RegisterBook }>): Reac
   })();
 
   return (
-    <UbScreen testID={`screen-register-${book}`} kind="pushed" title={t(`reports.shell.hub.${book === 'sales' ? 'salesRegister' : 'purchaseRegister'}.title`)} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'register-back' }}>
+    <UbScreen testID={`screen-register-${book}`} kind="pushed" title={t(`reports.shell.hub.${book === 'sales' ? 'salesRegister' : 'purchaseRegister'}.title`)} endIcon={exportIcon} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'register-back' }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={!!reg && loading} onRefresh={() => load()} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         <UbChips<TaxPreset> testID="register-period" chips={TAX_PRESETS.map((p) => ({ value: p, label: t(`reports.period.${p}`) }))} selected={preset} onSelect={setPreset} />
         <UbChips<StatusFilter> testID="register-status" chips={STATUSES.map((x) => ({ value: x, label: t(`reports.register.status.${x}`) }))} selected={status} onSelect={setStatus} />

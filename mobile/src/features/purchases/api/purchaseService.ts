@@ -90,6 +90,9 @@ const toRow = (w: Wire): PurchaseRow => {
   };
 };
 
+/** The list's query string — also what Export sends (IMP-02). */
+export const purchaseListParams = (q: { tab: string; dateFrom: string; dateTo: string; q: string; page: number }) => ({ tab: q.tab !== 'all' ? q.tab : undefined, date_from: q.dateFrom || undefined, date_to: q.dateTo || undefined, q: q.q.trim() || undefined, page: q.page > 1 ? q.page : undefined });
+
 export const listPurchases = async (
   kind: PurchaseKind,
   q: { tab: string; dateFrom: string; dateTo: string; q: string; page: number },
@@ -97,7 +100,7 @@ export const listPurchases = async (
 ): Promise<PurchasePage> => {
   const { data } = await api.get(PURCHASE_PATH[kind], {
     signal,
-    params: { tab: q.tab !== 'all' ? q.tab : undefined, date_from: q.dateFrom || undefined, date_to: q.dateTo || undefined, q: q.q.trim() || undefined, page: q.page > 1 ? q.page : undefined },
+    params: purchaseListParams(q),
   });
   const meta = (data.meta ?? {}) as Wire;
   const totals = (meta.totals ?? {}) as Wire;

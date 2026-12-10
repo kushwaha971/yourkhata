@@ -33,6 +33,8 @@ import {
   type FlowKind,
   type FlowPage,
 } from '../api/flowService';
+import { useListExport } from '../../exports/useListExport';
+import { FLOW_PATH, flowListParams } from '../api/flowService';
 
 // Dev's INVOICE_PRESETS (the bills lists' periods): no "Last month", and both financial years.
 type Preset = Exclude<ExpensePreset, 'lastMonth'> | 'lastFy';
@@ -82,6 +84,8 @@ export function FlowListScreen({
     null,
   );
   const [loading, setLoading] = useState(false);
+  // Dev's flowExportPath: estimates and credit notes export; orders and challans have none.
+  const exportIcon = useListExport(FLOW_PATH[kind], flowListParams({ tab, q, page: 1, ...resolve(preset, today) }), { permission: kind === 'estimate' || kind === 'credit_note' ? 'reports.export' : null, empty: !!page && !page.rows.length });
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -222,6 +226,7 @@ export function FlowListScreen({
       testID={`screen-flow-${kind}`}
       kind="pushed"
       title={t(NAV[kind])}
+      endIcon={exportIcon}
       back={{
         label: t('app.common.back'),
         onPress: nav.pop,

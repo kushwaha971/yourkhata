@@ -58,19 +58,22 @@ const toRow = (w: Wire): PaymentRow => {
   };
 };
 
+/** The list's query string — also what Export sends (IMP-02). */
+export const paymentListParams = (f: { tab: PaymentTab; mode: string | null; q: string; dateFrom: string; dateTo: string; page: number }) => ({
+  bucket: 'shop',
+  date_from: f.dateFrom || undefined,
+  date_to: f.dateTo || undefined,
+  direction: f.tab === 'in' || f.tab === 'out' ? f.tab : undefined,
+  status: f.tab === 'void' ? 'void' : undefined,
+  mode: f.mode || undefined,
+  q: f.q.trim() || undefined,
+  page: f.page > 1 ? f.page : undefined,
+});
+
 export const listPayments = async (f: { tab: PaymentTab; mode: string | null; q: string; dateFrom: string; dateTo: string; page: number }, signal?: AbortSignal): Promise<PaymentPage> => {
   const { data } = await api.get('/payments', {
     signal,
-    params: {
-      bucket: 'shop',
-      date_from: f.dateFrom || undefined,
-      date_to: f.dateTo || undefined,
-      direction: f.tab === 'in' || f.tab === 'out' ? f.tab : undefined,
-      status: f.tab === 'void' ? 'void' : undefined,
-      mode: f.mode || undefined,
-      q: f.q.trim() || undefined,
-      page: f.page > 1 ? f.page : undefined,
-    },
+    params: paymentListParams(f),
   });
   const meta = (data.meta ?? {}) as Wire;
   const t = (meta.totals ?? {}) as Wire;

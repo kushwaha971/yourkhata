@@ -63,7 +63,7 @@ const toRow = (w: Wire): PartyRow => {
 };
 
 /** The web's `partyFilterQuery` for a Shop list: blanks travel as absent. */
-const listParams = (type: PartyType | null, q: PartyQuery) => ({
+export const listParams = (type: PartyType | null, q: PartyQuery) => ({
   book: BOOK,
   type: type ?? undefined,
   q: q.q || undefined,

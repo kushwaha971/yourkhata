@@ -10,6 +10,7 @@ import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
 import { qtyText } from '../../sales/view-model/billDisplay';
 import { getLowStock, type LowRow } from '../api/stockService';
+import { useListExport } from '../../exports/useListExport';
 
 /**
  * Low stock, dev's `/stock/low`: what is at or below its reorder point, low
@@ -23,6 +24,8 @@ export function LowStockScreen(): React.JSX.Element {
   const [data, setData] = useState<{ rows: LowRow[]; total: number; low: number; out: number } | null>(null);
   const [failed, setFailed] = useState<'offline' | 'error' | null>(null);
   const [loading, setLoading] = useState(false);
+  // Dev's lowStockExportPath: the stock report narrowed to low and out.
+  const exportIcon = useListExport('/reports/stock-summary', { status: 'short', hide_zero: 'false' }, { permission: 'reports.export', empty: !data?.rows.length });
 
   const load = useCallback((signal?: AbortSignal) => {
     setLoading(true);
@@ -100,7 +103,7 @@ export function LowStockScreen(): React.JSX.Element {
   })();
 
   return (
-    <UbScreen testID="screen-low-stock" kind="pushed" title={t('stock.low.title')} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'low-stock-back' }}>
+    <UbScreen testID="screen-low-stock" kind="pushed" title={t('stock.low.title')} endIcon={exportIcon} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'low-stock-back' }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={() => load()} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         {body}
       </ScrollView>

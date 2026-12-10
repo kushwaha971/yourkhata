@@ -13,6 +13,8 @@ import type { ExpensePreset } from '../../expenses/types';
 import { resolvePreset } from '../../expenses/view-model/expenseDisplay';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { listPayments, PAYMENT_MODES, PAYMENT_TABS, type PaymentPage, type PaymentTab } from '../api/paymentService';
+import { useListExport } from '../../exports/useListExport';
+import { paymentListParams } from '../api/paymentService';
 
 const PRESETS: readonly ExpensePreset[] = ['today', 'thisWeek', 'thisMonth', 'lastMonth'];
 
@@ -33,6 +35,7 @@ export function PaymentsScreen(): React.JSX.Element {
   const [page, setPage] = useState<PaymentPage | null>(null);
   const [failed, setFailed] = useState<'offline' | 'error' | null>(null);
   const [loading, setLoading] = useState(false);
+  const exportIcon = useListExport('/payments', paymentListParams({ tab, mode: mode || null, q, page: 1, ...resolvePreset(preset, today) }), { permission: 'reports.export', empty: !!page && !page.rows.length });
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -120,7 +123,7 @@ export function PaymentsScreen(): React.JSX.Element {
   })();
 
   return (
-    <UbScreen testID="screen-payments" kind="pushed" title={t('nav.payments')} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'payments-back' }}>
+    <UbScreen testID="screen-payments" kind="pushed" title={t('nav.payments')} endIcon={exportIcon} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'payments-back' }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={!!page && loading} onRefresh={() => load()} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         <UbSearchInput testID="payments-search" value={q} onChange={setQ} placeholder={t('payments.search.placeholder')} clearLabel={t('moneybook.common.close')} />
         <UbChips<ExpensePreset> testID="payments-period" chips={PRESETS.map((p) => ({ value: p, label: t(`expenses.period.${p}`) }))} selected={preset} onSelect={setPreset} />

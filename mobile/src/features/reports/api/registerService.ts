@@ -63,11 +63,18 @@ export const resolveTaxPeriod = (p: TaxPreset, today: string): { dateFrom: strin
   return { dateFrom: iso(m >= 4 ? y : y - 1, 4, 1), dateTo: today };
 };
 
+/** The report's path and query string — also what Export sends (RPT-08). */
+export const registerPath = (book: RegisterBook): string => (book === 'sales' ? '/reports/sales-register' : '/reports/purchase-register');
+export const registerParams = (book: RegisterBook, f: { dateFrom: string; dateTo: string; status: StatusFilter; includeVoid: boolean }) => ({
+  date_from: f.dateFrom,
+  date_to: f.dateTo,
+  ...(STATUSES[book][f.status] ? { status: STATUSES[book][f.status] } : {}),
+  ...(f.includeVoid ? { include_void: true } : {}),
+  page: 1,
+});
+
 export const getRegister = async (book: RegisterBook, f: { dateFrom: string; dateTo: string; status: StatusFilter; includeVoid: boolean }, signal?: AbortSignal): Promise<Register> => {
-  const { data } = await api.get(book === 'sales' ? '/reports/sales-register' : '/reports/purchase-register', {
-    signal,
-    params: { date_from: f.dateFrom, date_to: f.dateTo, ...(STATUSES[book][f.status] ? { status: STATUSES[book][f.status] } : {}), ...(f.includeVoid ? { include_void: true } : {}), page: 1 },
-  });
+  const { data } = await api.get(registerPath(book), { signal, params: registerParams(book, f) });
   const meta = (data.meta ?? {}) as Wire;
   const t = (meta.totals ?? {}) as Wire;
   return {

@@ -37,7 +37,9 @@ import {
   selectExpenses,
 } from '../redux/expensesSlice';
 import type { Expense, ExpensePreset, ExpenseTab } from '../types';
-import { modeKey } from '../view-model/expenseDisplay';
+import { modeKey, resolvePreset } from '../view-model/expenseDisplay';
+import { useListExport } from '../../exports/useListExport';
+import { EXPENSE_PATHS, expenseListParams } from '../api/expenseService';
 
 const PRESETS: readonly ExpensePreset[] = [
   'today',
@@ -62,6 +64,7 @@ export function ExpensesScreen(): React.JSX.Element {
   const [search, setSearch] = useState(query.search);
   const inFlight = useRef<{ abort: () => void } | null>(null);
   const today = todayIst();
+  const exportIcon = useListExport(EXPENSE_PATHS.LIST, expenseListParams({ ...resolvePreset(query.preset, today), tab: query.tab, search: query.search, page: 1 }), { permission: 'reports.export', empty: listStatus === 'loaded' && !rows.length });
 
   const load = useCallback(
     (n = 1) => {
@@ -232,6 +235,7 @@ export function ExpensesScreen(): React.JSX.Element {
   return (
     <UbScreen
       testID="screen-expenses"
+      endIcon={exportIcon}
       kind="pushed"
       title={t('expenses.title')}
       back={{

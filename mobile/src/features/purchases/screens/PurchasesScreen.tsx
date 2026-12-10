@@ -31,6 +31,8 @@ import {
   type PurchaseKind,
   type PurchasePage,
 } from '../api/purchaseService';
+import { useListExport } from '../../exports/useListExport';
+import { PURCHASE_PATH, purchaseListParams } from '../api/purchaseService';
 
 const PRESETS: readonly ExpensePreset[] = [
   'today',
@@ -67,6 +69,8 @@ export function PurchasesScreen({
     null,
   );
   const [loading, setLoading] = useState(false);
+  // Dev exports bills and debit notes, not orders.
+  const exportIcon = useListExport(PURCHASE_PATH[kind], purchaseListParams({ tab, q, page: 1, ...resolvePreset(preset, today) }), { permission: kind === 'purchase_order' ? null : 'reports.export', empty: !!page && !page.rows.length });
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -240,6 +244,7 @@ export function PurchasesScreen({
       testID={`screen-purchases-${kind}`}
       kind="pushed"
       title={t(TITLE[kind])}
+      endIcon={exportIcon}
       back={{
         label: t('app.common.back'),
         onPress: nav.pop,

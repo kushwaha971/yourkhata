@@ -100,7 +100,7 @@ page has no tab row on dev, so the phone has none either.
 | Drafts | not on Bills: the server's default list (`tab=all`) leaves drafts and cancelled bills out (SAL-08 BR-1), and dev draws no tab row to reach `tab=draft` | same — the server leaves them out; if a draft row ever arrives it shows a grey Draft badge with no number line and opens in the editor, as the website's `openRow` does | same (9 Dec) — e2e/sales.mjs saves a draft and checks it is absent at both sizes. The earlier "missing" was wrong: the phone's own filter only hid what the server never sends |
 | Empty | no bill ever: one sentence, one button; filtered: "No bills match" + Clear filters | same; an empty period without a search offers New bill | fixed |
 | Error | in-page, Retry | same words | fixed |
-| Export | Export button (`reports.export`) | not on phone | not on phone |
+| Export | Export button (`reports.export`) | the share icon in the header: the list's own filters with `?format=csv` → the share sheet (WhatsApp, Drive, Save); over 5,000 rows "Preparing your file…", polled, then shared; hidden without the permission; an empty list says "Nothing to export" | **fixed** (10 Dec) — see Export below |
 | Roles | no read → "Bills are not available"; New hidden without `sales.invoice.write` | same | fixed (9 Dec) |
 
 ### Money Book (`/khata`)
@@ -176,3 +176,29 @@ then what each phone layout draws.
    has both: search + Filters, then the quick chips.
 4. Money tiles on Customers (v2 canvas) vs the website's count line. Built as
    the website (owner, 8 Dec: "same as that web application").
+
+### Export (IMP-02 / RPT-08)
+
+The website's Export button sits on twelve lists; the phone has it on every
+one of them that the phone has, as a share icon in the header (next to the
+bell on a tab, on the right of a pushed screen). The request is the screen's
+own — each service's list query is one function the list AND the export call —
+plus `format=csv` and an Accept naming `text/csv` (dev's 406 lesson).
+
+| List | Path | Permission | Status |
+|---|---|---|---|
+| Bills | `/sales/invoices` | `reports.export` | fixed (10 Dec) — e2e |
+| Items | `/items` | `reports.export` | fixed (10 Dec) — e2e |
+| Customers / Suppliers | `/parties` | `parties.party.export` | fixed (10 Dec) — e2e, including the server's 429 sentence |
+| Stock summary, Low stock | `/reports/stock-summary` (low: `status=short`) | `reports.export` | fixed (10 Dec) |
+| Payments | `/payments` | `reports.export` | fixed (10 Dec) |
+| Expenses | `/expenses` | `reports.export` | fixed (10 Dec) |
+| Purchase bills, Debit notes (not orders) | `/purchases/bills`, `/purchases/debit-notes` | `reports.export` | fixed (10 Dec) |
+| Estimates, Credit notes (not orders, challans) | `/sales/estimates`, `/sales/credit-notes` | `reports.export` | fixed (10 Dec) |
+| Day book, GST summary, Profit, Sales and Purchase registers | `/reports/…` | `reports.export` | fixed (10 Dec) |
+
+**Conflict for the owner:** the website saves a `.csv` file; the phone hands
+the CSV to Android's share sheet as text (Drive and Save keep it, WhatsApp
+sends it), because writing a file needs a file-system package (ADR-021). The
+content is the server's file byte for byte.
+

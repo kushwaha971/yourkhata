@@ -41,17 +41,20 @@ export const toExpense = (w: Wire): Expense => {
   };
 };
 
+/** The list's query string — also what Export sends (IMP-02). */
+export const expenseListParams = (q: { dateFrom: string; dateTo: string; tab: ExpenseTab; search: string; page: number }) => ({
+  date_from: q.dateFrom,
+  date_to: q.dateTo,
+  status: q.tab === 'void' ? 'void' : undefined,
+  paid: q.tab === 'unpaid' ? 'false' : undefined,
+  q: q.search.trim() || undefined,
+  page: q.page > 1 ? q.page : undefined,
+});
+
 export const listExpenses = async (q: { dateFrom: string; dateTo: string; tab: ExpenseTab; search: string; page: number }, signal?: AbortSignal): Promise<ExpensePage> => {
   const { data } = await api.get(EXPENSE_PATHS.LIST, {
     signal,
-    params: {
-      date_from: q.dateFrom,
-      date_to: q.dateTo,
-      status: q.tab === 'void' ? 'void' : undefined,
-      paid: q.tab === 'unpaid' ? 'false' : undefined,
-      q: q.search.trim() || undefined,
-      page: q.page > 1 ? q.page : undefined,
-    },
+    params: expenseListParams(q),
   });
   const meta = (data.meta ?? {}) as Wire;
   const totals = (meta.totals ?? {}) as Wire;

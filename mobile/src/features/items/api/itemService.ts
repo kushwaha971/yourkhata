@@ -39,10 +39,13 @@ const toRow = (w: Wire): ItemRow => {
   };
 };
 
+/** The list's query string — also what Export sends (IMP-02). */
+export const itemListParams = (query: { q: string; tab: StockTab; page: number }) => ({ q: query.q || undefined, stock: STOCK_PARAM[query.tab], status: 'active', ordering: 'name', page: query.page, page_size: 25 });
+
 export const listItems = async (query: { q: string; tab: StockTab; page: number }, signal?: AbortSignal): Promise<ItemPage> => {
   const { data } = await api.get(ITEM_PATHS.LIST, {
     signal,
-    params: { q: query.q || undefined, stock: STOCK_PARAM[query.tab], status: 'active', ordering: 'name', page: query.page, page_size: 25 },
+    params: itemListParams(query),
   });
   const meta = (data.meta ?? {}) as Wire;
   const totals = (meta.totals ?? {}) as Wire;

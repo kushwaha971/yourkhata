@@ -28,11 +28,14 @@ export interface ProfitTotals {
   readonly uncostedLines: number;
 }
 
+/** The report's query string — also what Export sends (RPT-08). */
+export const profitParams = (f: { group: ProfitGroup; dateFrom: string; dateTo: string; q: string }) => ({ group: f.group, date_from: f.dateFrom, date_to: f.dateTo, ordering: '-profit', ...(f.q.trim() ? { q: f.q.trim() } : {}), page: 1 });
+
 export const getProfit = async (f: { group: ProfitGroup; dateFrom: string; dateTo: string; q: string }, signal?: AbortSignal): Promise<{ rows: ProfitRow[]; totals: ProfitTotals; hasAny: boolean | null }> => {
   const { data } = await api.get('/reports/profit', {
     signal,
     // Dev's default order: the most profit first.
-    params: { group: f.group, date_from: f.dateFrom, date_to: f.dateTo, ordering: '-profit', ...(f.q.trim() ? { q: f.q.trim() } : {}), page: 1 },
+    params: profitParams(f),
   });
   const meta = (data.meta ?? {}) as Wire;
   const t = (meta.totals ?? {}) as Wire;

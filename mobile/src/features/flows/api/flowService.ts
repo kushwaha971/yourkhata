@@ -46,6 +46,9 @@ export interface FlowPage {
   readonly tabs: Readonly<Record<string, number>>;
 }
 
+/** The list's query string — also what Export sends (IMP-02). */
+export const flowListParams = (q: { tab: string; dateFrom: string; dateTo: string; q: string; page: number }) => ({ tab: q.tab !== 'all' ? q.tab : undefined, date_from: q.dateFrom || undefined, date_to: q.dateTo || undefined, q: q.q.trim() || undefined, page: q.page > 1 ? q.page : undefined });
+
 export const listFlow = async (
   kind: FlowKind,
   q: { tab: string; dateFrom: string; dateTo: string; q: string; page: number },
@@ -53,7 +56,7 @@ export const listFlow = async (
 ): Promise<FlowPage> => {
   const { data } = await api.get(FLOW_PATH[kind], {
     signal,
-    params: { tab: q.tab !== 'all' ? q.tab : undefined, date_from: q.dateFrom || undefined, date_to: q.dateTo || undefined, q: q.q.trim() || undefined, page: q.page > 1 ? q.page : undefined },
+    params: flowListParams(q),
   });
   const meta = (data.meta ?? {}) as Wire;
   const totals = (meta.totals ?? {}) as Wire;

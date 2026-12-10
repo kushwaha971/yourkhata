@@ -10,6 +10,7 @@ import { markReady } from '../../../utils/perf';
 import { useBusinessNav } from '../../business/navigation';
 import { qtyText } from '../../sales/view-model/billDisplay';
 import { getStockSummary, type StockStatus, type Summary } from '../api/stockService';
+import { useListExport } from '../../exports/useListExport';
 
 const STATUSES: readonly (StockStatus | '')[] = ['', 'in', 'low', 'out', 'negative'];
 const statusWord = (s: StockStatus | ''): string => (s === '' ? 'stock.summary.filter.any' : s === 'negative' ? 'stock.summary.filter.negative' : `items.stock.${s}`);
@@ -27,6 +28,8 @@ export function StockSummaryScreen(): React.JSX.Element {
   const [status, setStatus] = useState<StockStatus | ''>('');
   const [hideZero, setHideZero] = useState(true);
   const [data, setData] = useState<Summary | null>(null);
+  // Dev's stockSummaryExportPath: the stock REPORT with the screen's own filters.
+  const exportIcon = useListExport('/reports/stock-summary', { q: q.trim() || undefined, status: status || undefined, hide_zero: hideZero ? undefined : 'false', ordering: 'name' }, { permission: 'reports.export', empty: data ? data.total === 0 : true });
   const [failed, setFailed] = useState<'offline' | 'error' | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -128,7 +131,7 @@ export function StockSummaryScreen(): React.JSX.Element {
   })();
 
   return (
-    <UbScreen testID="screen-stock-summary" kind="pushed" title={t('stock.summary.title')} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'stock-summary-back' }}>
+    <UbScreen testID="screen-stock-summary" kind="pushed" title={t('stock.summary.title')} endIcon={exportIcon} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'stock-summary-back' }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={() => load()} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         <UbSearchInput testID="stock-summary-search" value={q} onChange={setQ} placeholder={t('items.list.searchPlaceholder')} clearLabel={t('moneybook.common.close')} />
         <UbChips<StockStatus | ''> testID="stock-summary-status" chips={STATUSES.map((x) => ({ value: x, label: t(statusWord(x)) }))} selected={status} onSelect={setStatus} />

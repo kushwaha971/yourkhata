@@ -79,7 +79,7 @@ export interface UbScreenProps {
    * A tab's other screens (Bills, Items, Customers): their own title stays, and
    * the top row carries the same avatar (profile) and bell as the greeting.
    */
-  readonly account?: Pick<UbGreeting, 'person' | 'personLabel' | 'onPerson' | 'bell'>;
+  readonly account?: Pick<UbGreeting, 'person' | 'personLabel' | 'onPerson' | 'bell'> & { readonly icons?: readonly UbRoundIcon[] };
   /** Drawn inside the header, under the title: tiles, search, chips. */
   readonly header?: ReactNode;
   /** Kept for callers; v2 headers have no rule under them, so every header is seamless. */
@@ -141,6 +141,9 @@ function UbScreenBase({
             <UbText testID={titleTestID} variant="pageTitle" accessibilityRole="header" numberOfLines={1} style={styles.accountTitle}>
               {title}
             </UbText>
+            {(account.icons ?? []).map((b) => (
+              <RoundButton key={b.label} {...b} />
+            ))}
             {account.bell ? <BellButton {...account.bell} /> : <View style={styles.balance} />}
           </View>
         ) : null}

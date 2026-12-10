@@ -42,16 +42,19 @@ export interface DayBook {
 
 const cb = (w: unknown) => (w ? { cash: String((w as Wire).cash ?? '0.00'), bank: String((w as Wire).bank ?? '0.00') } : null);
 
+/** The report's query string — also what Export sends (RPT-08). */
+export const dayBookParams = (f: { dateFrom: string; dateTo: string; types: TypeFilter[]; includeVoid: boolean }) => ({
+  date_from: f.dateFrom,
+  date_to: f.dateTo,
+  ...(f.types.length ? { type: f.types.flatMap((g) => TYPE_GROUPS[g]).join(',') } : {}),
+  ...(f.includeVoid ? { include_void: 'true' } : {}),
+  page_size: 100,
+});
+
 export const getDayBook = async (f: { dateFrom: string; dateTo: string; types: TypeFilter[]; includeVoid: boolean }, signal?: AbortSignal): Promise<DayBook> => {
   const { data } = await api.get('/reports/day-book', {
     signal,
-    params: {
-      date_from: f.dateFrom,
-      date_to: f.dateTo,
-      ...(f.types.length ? { type: f.types.flatMap((g) => TYPE_GROUPS[g]).join(',') } : {}),
-      ...(f.includeVoid ? { include_void: 'true' } : {}),
-      page_size: 100,
-    },
+    params: dayBookParams(f),
   });
   const d = data.data as Wire;
   const totals = (d.totals ?? {}) as Wire;

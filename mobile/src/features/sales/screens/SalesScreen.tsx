@@ -16,7 +16,9 @@ import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { fetchBills, salesQueryChanged, selectSales } from '../redux/salesSlice';
 import type { BillPreset, BillRow } from '../types';
-import { BILL_PRESETS, billBadge, billDays, billHow, billWho, dayInputOf, DEFAULT_BILL_PRESET, parseDayInput } from '../view-model/billDisplay';
+import { useListExport } from '../../exports/useListExport';
+import { billListParams, SALES_PATHS } from '../api/salesService';
+import { BILL_PRESETS, queryRange, billBadge, billDays, billHow, billWho, dayInputOf, DEFAULT_BILL_PRESET, parseDayInput } from '../view-model/billDisplay';
 
 /**
  * Bills, as the website's phone draws `/sales/invoices`: a search (number,
@@ -202,10 +204,14 @@ export function SalesScreen(): React.JSX.Element {
   })();
 
   // Every tab's top row: the person's avatar (profile) and the bell, as on Home (owner, 8 Dec).
+  const exportIcon = useListExport(SALES_PATHS.LIST, billListParams({ ...queryRange(query, today), q: query.q, page: 1 }), {
+    permission: 'reports.export',
+    empty: listStatus === 'loaded' && !rows.length,
+  });
   const { greeting } = useGreeting({ title: '', onProfile: () => nav.push({ name: 'myProfile' }), onBell: () => nav.push({ name: 'notifications' }) });
   if (!canRead)
     return (
-      <UbScreen testID="screen-sales" title={t('sales.list.title')} account={greeting} footer={<BusinessTabs />}>
+      <UbScreen testID="screen-sales" title={t('sales.list.title')} account={greeting && { ...greeting, icons: exportIcon ? [exportIcon] : [] }} footer={<BusinessTabs />}>
         <View style={[styles.content, styles.fill]}>
           <UbEmptyState testID="sales-no-access" icon="bill" tone="muted" title={t('sales.noAccess.title')} description={t('sales.noAccess.body')} />
         </View>
@@ -215,7 +221,7 @@ export function SalesScreen(): React.JSX.Element {
     <UbScreen
       testID="screen-sales"
       title={t('sales.list.title')}
-      account={greeting}
+      account={greeting && { ...greeting, icons: exportIcon ? [exportIcon] : [] }}
       header={header}
       footer={<BusinessTabs />}
       overlay={rows.length && canWrite ? <UbFab testID="sales-new" label={t('sales.newBill')} aboveTabs onPress={newBill} /> : null}

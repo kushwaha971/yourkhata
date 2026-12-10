@@ -40,6 +40,15 @@ export const toRow = (w: Wire): BillRow => {
   };
 };
 
+/** The list's query string — also what Export sends, so the file is the screen (IMP-02). */
+export const billListParams = (query: { dateFrom: string; dateTo: string; q: string; page: number }) => ({
+  book: 'shop',
+  date_from: query.dateFrom,
+  date_to: query.dateTo,
+  q: query.q.trim() || undefined,
+  page: query.page > 1 ? query.page : undefined,
+});
+
 /**
  * The Shop's bills (`book=shop`) for a period and a search, as the website's
  * `invoiceListQuery` asks: no ordering of its own (the server's, newest
@@ -49,10 +58,7 @@ export const listBills = async (
   query: { dateFrom: string; dateTo: string; q: string; page: number },
   signal?: AbortSignal
 ): Promise<BillPage> => {
-  const { data } = await api.get(SALES_PATHS.LIST, {
-    signal,
-    params: { book: 'shop', date_from: query.dateFrom, date_to: query.dateTo, q: query.q.trim() || undefined, page: query.page > 1 ? query.page : undefined },
-  });
+  const { data } = await api.get(SALES_PATHS.LIST, { signal, params: billListParams(query) });
   const meta = (data.meta ?? {}) as Wire;
   const totals = meta.totals as Wire | undefined;
   return {

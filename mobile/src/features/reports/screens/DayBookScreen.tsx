@@ -13,6 +13,8 @@ import type { ExpensePreset } from '../../expenses/types';
 import { resolvePreset } from '../../expenses/view-model/expenseDisplay';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import { getDayBook, rowAmount, rowWhat, rowWhich, TYPE_FILTERS, type DayBook, type TypeFilter } from '../api/dayBookService';
+import { useListExport } from '../../exports/useListExport';
+import { dayBookParams } from '../api/dayBookService';
 
 const PRESETS: readonly ExpensePreset[] = ['today', 'yesterday', 'thisWeek', 'thisMonth', 'lastMonth'];
 
@@ -33,6 +35,7 @@ export function DayBookScreen(): React.JSX.Element {
   const [book, setBook] = useState<DayBook | null>(null);
   const [failed, setFailed] = useState<'offline' | 'error' | null>(null);
   const [loading, setLoading] = useState(false);
+  const exportIcon = useListExport('/reports/day-book', dayBookParams({ ...resolvePreset(preset, today), types, includeVoid }), { permission: 'reports.export', empty: book ? !book.rows.length : true });
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -142,7 +145,7 @@ export function DayBookScreen(): React.JSX.Element {
   })();
 
   return (
-    <UbScreen testID="screen-day-book" kind="pushed" title={t('reports.daybook.title')} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'day-book-back' }}>
+    <UbScreen testID="screen-day-book" kind="pushed" title={t('reports.daybook.title')} endIcon={exportIcon} back={{ label: t('app.common.back'), onPress: nav.pop, testID: 'day-book-back' }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={!!book && loading} onRefresh={() => load()} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         <UbChips<ExpensePreset> testID="day-book-period" chips={PRESETS.map((p) => ({ value: p, label: t(`expenses.period.${p}`) }))} selected={preset} onSelect={setPreset} />
         <UbChips<TypeFilter | ''>

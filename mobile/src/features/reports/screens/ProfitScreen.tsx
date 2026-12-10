@@ -32,6 +32,8 @@ import {
   TAX_PRESETS,
   type TaxPreset,
 } from '../api/registerService';
+import { useListExport } from '../../exports/useListExport';
+import { profitParams } from '../api/profitService';
 
 const neg = (v: string | null) => v !== null && Number(v) < 0;
 const abs = (v: string) => v.replace(/^-/, '');
@@ -58,6 +60,7 @@ export function ProfitScreen(): React.JSX.Element {
     null,
   );
   const [loading, setLoading] = useState(false);
+  const exportIcon = useListExport('/reports/profit', profitParams({ group, q, ...resolveTaxPeriod(preset, today) }), { permission: 'reports.export', empty: data !== null && !data.rows.length });
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -274,6 +277,7 @@ export function ProfitScreen(): React.JSX.Element {
       testID="screen-profit"
       kind="pushed"
       title={t('reports.profit.title')}
+      endIcon={exportIcon}
       back={{
         label: t('app.common.back'),
         onPress: nav.pop,

@@ -53,6 +53,8 @@ import {
 import { usePermissions } from '../../../hooks/usePermissions';
 import { SettleSheet } from './SettleSheet';
 import { PartyFilterSheet } from './PartyFilterSheet';
+import { useListExport } from '../../exports/useListExport';
+import { listParams, PARTY_PATHS } from '../api/partyService';
 
 type Quick = '' | 'owes' | 'late' | 'advance' | 'settled';
 
@@ -535,6 +537,8 @@ export function PartiesScreen({
     );
   })();
 
+  // Dev's party list: Export with the list's own filters, `parties.party.export`.
+  const exportIcon = useListExport(PARTY_PATHS.LIST, listParams(type, query), { permission: 'parties.party.export', empty: listStatus === 'loaded' && !rows.length });
   // A tab's top row: the person's avatar (profile) and the bell, as on Home (owner, 8 Dec).
   const { greeting } = useGreeting({
     title: '',
@@ -558,7 +562,8 @@ export function PartiesScreen({
             }
           : undefined
       }
-      account={onBack ? undefined : greeting}
+      account={onBack || !greeting ? undefined : { ...greeting, icons: exportIcon ? [exportIcon] : [] }}
+      endIcon={onBack ? exportIcon : undefined}
       header={header}
       footer={onBack ? undefined : <BusinessTabs />}
       overlay={
