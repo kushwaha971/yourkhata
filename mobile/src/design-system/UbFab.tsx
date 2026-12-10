@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useScript } from '../i18n/useFont';
 import { BRAND } from '../theme';
 
 import { UbIcon } from './UbIcon';
@@ -12,6 +13,7 @@ import { UbText } from './UbText';
  * (`aboveTabs`) or 28 pt above the bottom on a screen without tabs.
  */
 function UbFabBase({ label, onPress, aboveTabs, testID }: Readonly<{ label: string; onPress: () => void; aboveTabs?: boolean; testID?: string }>) {
+  const script = useScript();
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,7 +25,11 @@ function UbFabBase({ label, onPress, aboveTabs, testID }: Readonly<{ label: stri
       <View style={styles.plus}>
         <UbIcon name="plus" size={24} strokeWidth={2.6} color={BRAND.teal} />
       </View>
-      <UbText variant="button" tone="white">
+      {/* One line, never cut. Mukta Bold is laid out narrower than it draws (its own
+          layout agrees with the wrong measure, so onTextLayout cannot see it): "श्रेणी
+          जोड़ें" was drawn as "श्रेणी" (720 px, 10 Dec). A Hindi label therefore keeps a
+          floor of half the font size per character, which covers the drawn width. */}
+      <UbText variant="button" tone="white" numberOfLines={1} ellipsizeMode="clip" style={script === 'deva' ? { minWidth: Math.ceil(label.length * 8) } : undefined}>
         {label}
       </UbText>
     </Pressable>
