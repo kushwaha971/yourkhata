@@ -37,6 +37,8 @@ export function LoanScreen({ id }: Readonly<{ id: string }>): React.JSX.Element 
   const canManage = tenant?.role === 'owner' || tenant?.role === 'admin';
   const [loan, setLoan] = useState<LoanDetail | null>(null);
   const [failed, setFailed] = useState(false);
+  // A loan that does not exist (a stale link, removed elsewhere) is told apart from a failed load, as on the website.
+  const [missing, setMissing] = useState(false);
   const [nonce, setNonce] = useState(0);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [all, setAll] = useState(false);
@@ -47,7 +49,7 @@ export function LoanScreen({ id }: Readonly<{ id: string }>): React.JSX.Element 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   useEffect(() => {
     const c = new AbortController();
-    getLoan(id, c.signal).then((l) => { setLoan(l); setFailed(false); }, () => !c.signal.aborted && setFailed(true));
+    getLoan(id, c.signal).then((l) => { setLoan(l); setFailed(false); setMissing(false); }, (e: unknown) => { if (c.signal.aborted) return; setMissing(toApiError(e).status === 404); setFailed(true); });
     return () => c.abort();
   }, [id, nonce]);
   useEffect(() => {
@@ -88,7 +90,7 @@ export function LoanScreen({ id }: Readonly<{ id: string }>): React.JSX.Element 
     return (
       <UbScreen testID="screen-lending-loan" kind="pushed" title={t('lending.loans.title')} back={{ label: t('lending.loan.back'), onPress: nav.pop, testID: 'loan-back' }}>
         <View style={styles.list}>
-          {failed ? <UbEmptyState testID="loan-error" icon="wifi" tone="give" alert title={t('lending.loan.error')} description="" action={<UbButton testID="loan-retry" fullWidth onPress={reload}>{t('lending.common.tryAgain')}</UbButton>} /> : <UbSkeleton count={5} label={t('lending.common.loading')} />}
+          {failed && missing ? <UbEmptyState testID="loan-not-found" icon="search" title={t('lending.loan.notFound')} description="" action={<UbButton variant="outline" fullWidth onPress={nav.pop}>{t('lending.loan.back')}</UbButton>} /> : failed ? <UbEmptyState testID="loan-error" icon="wifi" tone="give" alert title={t('lending.loan.error')} description="" action={<UbButton testID="loan-retry" fullWidth onPress={reload}>{t('lending.common.tryAgain')}</UbButton>} /> : <UbSkeleton count={5} label={t('lending.common.loading')} />}
         </View>
       </UbScreen>
     );

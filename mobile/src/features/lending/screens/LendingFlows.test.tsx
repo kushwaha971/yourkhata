@@ -94,6 +94,24 @@ describe('Lending · Loans and a loan', () => {
     expect(screen.getAllByTestId('loan-schedule-row')).toHaveLength(2);
   });
 
+  /** A loan that no longer exists says so and offers the way back, as on the website, instead of a Try again that can never work. */
+  it('says a missing loan was not found, with a way back to loans', async () => {
+    installFakeApi((call) => {
+      if (call.url === '/auth/me') return ok(ME);
+      if (call.url === '/memberships/apps') return ok([{ tenant_id: 't2', apps: ['lending'] }]);
+      if (call.url?.startsWith('/lending/today')) return ok(ROUND);
+      if (call.url?.startsWith('/lending/loans?')) return ok([{ ...STOP, id: 'gone' }]);
+      return apiError(404, 'not_found');
+    });
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-loans'));
+    await fireEvent.press(await screen.findByTestId('loan-row'));
+    expect(await screen.findByText('This loan was not found.')).toBeTruthy();
+    expect(screen.queryByTestId('loan-retry')).toBeNull();
+    await fireEvent.press(screen.getByText('Back to loans'));
+    expect(await screen.findByTestId('loan-row')).toBeTruthy();
+  });
+
   /** A wrong collection is removed, never edited: the reason is asked for and sent. */
   it('removes the last collection with a reason', async () => {
     server();
@@ -142,7 +160,10 @@ describe('Lending · Borrowers and a new loan', () => {
     await fireEvent.changeText(await screen.findByTestId('new-loan-lent'), '10000');
     await fireEvent.changeText(screen.getByTestId('new-loan-each'), '300');
     expect(await screen.findByText('₹8,000')).toBeTruthy();
-    expect(screen.getByText('40 collections · Sundays skipped')).toBeTruthy();
+    // The website's phone preview: the rule line, charges at start even at ₹0, and the borrower as the subtitle.
+    expect(screen.getByTestId('new-loan-rule').props.children).toBe('40 collections of ₹300. Sundays skipped.');
+    expect(screen.getByText('Charges taken at start')).toBeTruthy();
+    expect(screen.getAllByText('Ramu').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByTestId('new-loan-save'));
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url === '/lending/loans')?.data).toMatchObject({ borrower_id: 'b1', lent: '10000', frequency: 'daily', count: 40, each: '300' }));
   });

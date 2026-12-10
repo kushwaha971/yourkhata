@@ -113,9 +113,12 @@ export function NewLoanScreen({ borrowerId }: Readonly<{ borrowerId?: string }>)
           {!preview ? <UbText variant="caption" tone="muted">{t('lending.newLoan.previewHint')}</UbText> : (
             <>
               <UbListRow title={t('lending.newLoan.toCollect')} amount={rupees(preview.toCollect)} first />
-              {Number(v.charges) > 0 ? <UbListRow title={t('lending.newLoan.chargesAtStart')} amount={rupees(v.charges)} /> : null}
+              {/* Always drawn, ₹0 included, as on the website: the gap between "to collect" and "in hand" is explained either way. */}
+              <UbListRow testID="new-loan-charges-line" title={t('lending.newLoan.chargesAtStart')} amount={rupees(Number(v.charges) > 0 ? v.charges : '0')} />
               <UbListRow title={t('lending.newLoan.inHand')} amount={rupees(preview.inHand)} />
-              <UbListRow title={t('lending.newLoan.lastDay')} amount={shortDate(preview.lastDay, today)} sub={[t('lending.newLoan.collections', { count: preview.schedule.length }), v.frequency === 'daily' ? t('lending.newLoan.sundaysSkipped') : null].filter(Boolean).join(' · ')} last />
+              <UbListRow title={t('lending.newLoan.lastDay')} amount={shortDate(preview.lastDay, today)} last />
+              {/* The website's rule line: "40 collections of ₹300. Sundays skipped." */}
+              <UbText testID="new-loan-rule" variant="caption" tone="muted">{t(v.frequency === 'daily' ? 'lending.newLoan.ruleDaily' : 'lending.newLoan.rule', { count: preview.schedule.length, amount: rupees(v.each) })}</UbText>
             </>
           )}
         </View>
@@ -132,7 +135,7 @@ export function NewLoanScreen({ borrowerId }: Readonly<{ borrowerId?: string }>)
         </View>
       )}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-        <UbText variant="body" tone="ink2">{t('lending.newLoan.subtitle')}</UbText>
+        <UbText variant="body" tone="ink2">{who?.name ?? t('lending.newLoan.subtitle')}</UbText>
         {body}
       </ScrollView>
       <UbActionSheet open={picking} onClose={() => setPicking(false)} title={t('lending.newLoan.chooseBorrower')} closeLabel={t('lending.common.close')}>

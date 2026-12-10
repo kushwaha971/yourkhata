@@ -124,6 +124,25 @@ person form, Old dues, Reminders, Report; its own `/moneybook/…` API.
 | Reminders | the log: name, when · WhatsApp/SMS · the words sent, Remind again | the canvas's Not reminded / Reminded lists; a Reminded row now says when · WhatsApp · the words, as the website's log | **fixed** (10 Dec) — `e2e/moneybook-dues.mjs` |
 | Report | own page | own screen, with the person's report | matches |
 
+### Lending (`/lending`)
+
+Website: `features/lending` — Today, Loans, a loan, Borrowers, a borrower, New
+loan, Collect, Not paid, Routes, Messages, Settings; its own `/lending/…` API.
+Compared 10 Dec by every word each screen uses (the website's catalogue keys
+against the phone's), then by what each phone layout draws.
+
+| What | Website | Phone (10 Dec) | Status |
+|---|---|---|---|
+| Endpoints | today, routes, borrowers, loans, preview, collect (+preview), not paid, remove, close, remind, messages, settings | all the same | matches |
+| Today | phone: one card (collected of due, stops done, short), Show chips, stops with Not paid / Collect; four figures and a table only on desktop | same as the website's phone layout | matches |
+| Collect | today / today + late / other, cash or UPI, "change date", After this from the server | same | matches |
+| Loans | Running / Closed, search, route | same | matches |
+| A loan that does not exist | "This loan was not found." with Back to loans | said "could not load" with a Try again that can never work | **fixed** (10 Dec) — unit test |
+| New loan preview | To collect, Charges taken at start (₹0 too), In hand, Last day, then "40 collections of ₹300. Sundays skipped."; subtitle is the borrower | charges only when above ₹0; "40 collections · Sundays skipped"; a fixed subtitle | **fixed** (10 Dec) — `e2e/lending.mjs` compares the line with the server's own schedule |
+| Import running loans | a desktop-only button to the file import | not on the phone | matches (desktop only) |
+| Pick borrower from contacts | where the browser can | no | open — needs a dependency decision, as Money Book's |
+| Borrowers, a borrower, Routes, Messages, Settings | — | same words, same actions | matches |
+
 ## 4 · Design conflicts for the owner
 
 1. Day strip on Bills (components v2 item 14) vs the Sales design's full list.

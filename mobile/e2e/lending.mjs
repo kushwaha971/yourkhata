@@ -30,7 +30,7 @@ for (const step of [2, 3, 4]) await http('PATCH', '/tenants/current', { token, b
 const me = (await http('GET', '/auth/me', { token })).json.data;
 await http('PATCH', `/memberships/${me.tenants[0].membership_id}`, { token, body: { is_default: true, primary_app: 'lending' } });
 // One borrower and loan per size: a stop collected at the first size is Done at the second, as it should be.
-const today = new Date(Date.now() + 5.5 * 3600000 - 86400000).toISOString().slice(0, 10); // started yesterday: a daily loan's first collection is the day after
+const today = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10); // the server's first collection is the start day itself (services.py: starts_on defaults to tomorrow), so a loan starting today is due ₹300 today with nothing late
 const loans = [];
 for (const [name, phone] of [['Ramu', '9876543210'], ['Shyam', '9876543211']]) {
   const b = (await http('POST', '/lending/borrowers', { token, key: `b-${name}-${mobile}`, body: { name, mobile: phone, work: 'Tea stall' } })).json.data;
@@ -165,6 +165,13 @@ for (const { size, density, hi } of SIZES) {
   await sleep(1500);
   fits(`New loan ${at}`, width);
   if (SHOTS) shot(`lending-new-loan-${size}`);
+  // The website's phone preview: "N collections of ₹150." with N the server's own schedule, and charges at start shown at ₹0.
+  const pv = (await http('POST', '/lending/loans?preview=true', { token, body: { borrower_id: added?.id, lent: '5000', frequency: 'daily', count: 40, each: '150' } })).json.data;
+  const rule = (await scrollToId('new-loan-rule')).hit;
+  const ruleWant = hi ? `₹150 की ${pv?.schedule?.length} किस्तें। रविवार छोड़कर।` : `${pv?.schedule?.length} collections of ₹150. Sundays skipped.`;
+  check(`New loan says the server's ${pv?.schedule?.length} collections of ₹150, as the website ${at}`, rule?.text === ruleWant, rule?.text);
+  check(`…and Charges taken at start, at ₹0 ${at}`, !!byId('new-loan-charges-line', dump()));
+  if (SHOTS) shot(`lending-new-loan-rule-${size}`);
   tap((await waitId('new-loan-save', 8000)).hit);
   await waitId('loan-left', 15000);
   const theirs = (await http('GET', `/lending/borrowers/${added?.id}`, { token })).json.data;
