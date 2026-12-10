@@ -62,10 +62,14 @@ export const editPerson = run('moneybook/editPerson', (input: { id: string; name
 /** Everyone's report, or one person's (the website's `?person=`). */
 export const fetchReport = run('moneybook/report', (range: { from: string; to: string; person?: string }, signal) => getReport(range, signal));
 
-/** Old dues in two bands: over `days` and over twice that, as the Old dues tab shows them. */
-export const fetchOldDues = run('moneybook/oldDues', async (days: number, signal) => {
-  const [recent, older] = await Promise.all([listOldDues(days, signal), listOldDues(days * 2, signal)]);
-  return { days, overDays: recent.rows, overDouble: older.rows };
+/**
+ * Old dues in two bands: over the owner's own number of days (the server's
+ * setting, `meta.days`, as on the website) and over twice that.
+ */
+export const fetchOldDues = run('moneybook/oldDues', async (_: void, signal) => {
+  const recent = await listOldDues(undefined, signal);
+  const older = await listOldDues(recent.days * 2, signal);
+  return { days: recent.days, overDays: recent.rows, overDouble: older.rows };
 });
 
 export const fetchReminders = run('moneybook/reminders', async (_: void, signal) => {

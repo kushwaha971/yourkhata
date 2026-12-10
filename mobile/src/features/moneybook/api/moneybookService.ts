@@ -147,14 +147,16 @@ export async function getReport(range: { from: string; to: string; person?: stri
   };
 }
 
-export async function listOldDues(days: number, signal?: AbortSignal): Promise<{ rows: Person[]; total: number }> {
-  const { data } = await api.get(MONEYBOOK_PATHS.OLD_DUES, { params: { days, page_size: 100 }, signal });
-  return { rows: (data.data as Wire[]).map(toPerson), total: Number((data.meta as Wire).total) };
+/** No `days` asks for the owner's own setting (`meta.days`), as the website does. */
+export async function listOldDues(days: number | undefined, signal?: AbortSignal): Promise<{ rows: Person[]; total: number; days: number }> {
+  const { data } = await api.get(MONEYBOOK_PATHS.OLD_DUES, { params: { ...(days ? { days } : {}), page_size: 100 }, signal });
+  const meta = data.meta as Wire;
+  return { rows: (data.data as Wire[]).map(toPerson), total: Number(meta.total), days: Number(meta.days) || days || 30 };
 }
 
 export async function listReminders(signal?: AbortSignal): Promise<ReminderLog[]> {
   const { data } = await api.get(MONEYBOOK_PATHS.REMINDERS, { params: { page_size: 100 }, signal });
-  return (data.data as Wire[]).map((r) => ({ id: str(r.id), personId: str(r.person_id), openedAt: str(r.opened_at) }));
+  return (data.data as Wire[]).map((r) => ({ id: str(r.id), personId: str(r.person_id), openedAt: str(r.opened_at), channel: str(r.channel) === 'sms' ? 'sms' : 'whatsapp', text: str(r.text) }));
 }
 
 /** The server writes the reminder, in the owner's language, from the person's own balance. */

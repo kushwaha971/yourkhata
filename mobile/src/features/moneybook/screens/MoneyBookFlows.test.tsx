@@ -264,6 +264,42 @@ describe('Money Book flows', () => {
     open.mockRestore();
   });
 
+  /**
+   * Old dues used the owner's own number of days on the website (the server's
+   * setting, `meta.days`) and a fixed 30 on the phone: an owner who set 45 saw
+   * different people on each. The phone now asks without `days` first.
+   */
+  it('takes the Old dues days from the owner\'s setting on the server', async () => {
+    book((call) => {
+      if (call.url !== '/moneybook/old-dues') return undefined;
+      const days = call.params?.days;
+      if (days === 90) return ok([person('p1', 'Ramesh Kumar', '1200.00', { last_entry_date: '2026-01-01' })], { page: 1, page_size: 100, total: 1, days: 90 });
+      return ok([], { page: 1, page_size: 100, total: 0, days: 45 });
+    });
+    await renderApp({ signedIn: true });
+    await screen.findByText('Ramesh Kumar');
+    await fireEvent.press(screen.getByTestId('tab-oldDues'));
+    expect(await screen.findByTestId('old-due-row')).toBeTruthy();
+    expect(screen.getAllByText('Over 90 days').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Over 45 days').length).toBeGreaterThan(0);
+    const asked = calls.filter((c) => c.url === '/moneybook/old-dues').map((c) => c.params?.days);
+    expect(asked).toEqual([undefined, 90]);
+  });
+
+  /** The website's Reminders log says which way a reminder went and what it said; the phone's Reminded rows now do too. */
+  it('shows how a reminder went and its words on a Reminded row', async () => {
+    book((call) => {
+      if (call.url === '/moneybook/reminders' && call.method === 'GET')
+        return ok([{ id: 'r1', person_id: 'p1', person_name: 'Ramesh Kumar', tone: 'polite', channel: 'whatsapp', text: 'Hi Ramesh, ₹1,200 is pending.', opened_at: `${todayIst()}T09:00:00+00:00` }], { page: 1, page_size: 100, total: 1 });
+      return undefined;
+    });
+    await renderApp({ signedIn: true });
+    await screen.findByText('Ramesh Kumar');
+    await fireEvent.press(screen.getByTestId('tab-reminders'));
+    await fireEvent.press(await screen.findByText('Reminded'));
+    expect(await screen.findByText(/WhatsApp · Hi Ramesh, ₹1,200 is pending\./)).toBeTruthy();
+  });
+
   it('moves between the five tabs', async () => {
     book((call) => {
       if (call.url === '/moneybook/report') return ok([], { page: 1, page_size: 100, total: 0, summary: { you_gave: '0.00', you_got: '0.00', to_get_now: '0', to_give_now: '0', people_to_get: 0, people_to_give: 0 } });

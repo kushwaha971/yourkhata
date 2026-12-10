@@ -11,6 +11,7 @@ import { useRemind } from '../hooks/useRemind';
 import { useMoneyBookNav } from '../navigation';
 import { selectMoneyBook } from '../redux/moneybookSlice';
 import { fetchReminders } from '../redux/moneybookThunks';
+import type { ReminderLog } from '../types';
 import { dayLabel, rupees } from '../view-model/moneybookDisplay';
 
 type Show = 'not' | 'done';
@@ -37,8 +38,8 @@ export function RemindersScreen(): React.JSX.Element {
   }, [load]);
 
   const lastFor = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const log of reminders?.logs ?? []) if (!map.has(log.personId)) map.set(log.personId, log.openedAt);
+    const map = new Map<string, ReminderLog>();
+    for (const log of reminders?.logs ?? []) if (!map.has(log.personId)) map.set(log.personId, log);
     return map;
   }, [reminders]);
   const weekAgo = Date.now() - 7 * 86_400_000;
@@ -62,7 +63,8 @@ export function RemindersScreen(): React.JSX.Element {
               key={p.id}
               testID="reminder-row"
               title={p.name}
-              sub={last ? t('app.rem.when', { when: dayLabel(last.slice(0, 10), today, t) }) : p.mobile ? t('app.rem.never') : t('app.rem.noMobile')}
+              // The website's log line: when, which way, and the words that went.
+              sub={last ? [t('app.rem.when', { when: dayLabel(last.openedAt.slice(0, 10), today, t) }), t(`moneybook.remind.${last.channel}`), last.text].filter(Boolean).join(' · ') : p.mobile ? t('app.rem.never') : t('app.rem.noMobile')}
               avatar={p.name}
               tone="get"
               amount={rupees(p.balance)}

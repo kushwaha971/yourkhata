@@ -4946,5 +4946,7 @@
   "moneybook.person.settledWith": "Settled with {name}",
   "moneybook.person.since": "since {date}",
   "moneybook.person.toGetFrom": "To get from {name}",
-  "moneybook.person.toGiveTo": "To give to {name}"
+  "moneybook.person.toGiveTo": "To give to {name}",
+  "moneybook.remind.whatsapp": "WhatsApp",
+  "moneybook.remind.sms": "SMS"
 }

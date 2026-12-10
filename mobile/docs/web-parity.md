@@ -110,7 +110,7 @@ person form, Old dues, Reminders, Report; its own `/moneybook/…` API.
 
 | What | Website | Phone (9 Dec) | Status |
 |---|---|---|---|
-| People | search, Show (balance) and Sort, To get / To give / net, Report link | search, balance chips, sort, tiles | to check figure by figure |
+| People | search, Show (balance) and Sort, To get / To give / net, Report link | search; Filter sheet with Show and Sort (same values: all/get/give/settled, last entry/name/amount); To get / To give tiles with people counts from the server's `totals`; Report is a tab | **matches** (10 Dec) — compared line by line; Net is desktop-only on the website. Pick from contacts still open (needs a dependency decision) |
 | Change an entry | ⋯ on an entry → Change: the sheet again, saved by `/entries/{id}/replace` (the old one kept, marked) | tap an entry → Change: the amount screen opens at its own amount, note and day; the after-line takes the old amount off first; one idempotency key per change | fixed (9 Dec) — e2e/moneybook-fix.mjs reads the server's balance back at both sizes |
 | Remove an entry | ⋯ → Remove with a reason; "keeps history"; `/entries/{id}/remove` | tap an entry → Remove: a sheet with the entry, Why, "The old entry stays in the book, marked removed.", then "Removed. Settled." | fixed (9 Dec) — the server keeps it, marked removed, with the reason |
 | Show removed | a switch, `include_removed=true`, struck rows | same switch under the entry count; struck, faded rows that offer no actions; the row that took one back is titled by its reason (not a bare time over a "You got" nobody made) | fixed (9 Dec) — words differ from the website on that one row, on purpose (LED-03's lesson) |
@@ -120,7 +120,9 @@ person form, Old dues, Reminders, Report; its own `/moneybook/…` API.
 | Person's report | link to the report for that person | Report (and More → Report): the server's `?person=` gave/got and that person's entries | **fixed** |
 | Header lines | "Since 3 Nov" / "Settled with Ramesh" | "+91 … · since 10 Dec" under the name; "To get from / To give to / Settled with Ramesh" over the figure | **fixed** |
 | Pick from contacts | in Add person | not built (needs a native contacts module) | **missing**, needs a dependency decision (ADR-021) |
-| Old dues, Reminders, Report | own pages | own screens | to check |
+| Old dues | the owner's own number of days (`/moneybook/old-dues` with no `days`, `meta.days`, set in Settings), quietest first, "quiet for N days" | was a fixed 30; now asks the server without `days`, takes `meta.days`, and shows the canvas's two bands at that and twice that | **fixed** (10 Dec) — `e2e/moneybook-dues.mjs` sets 45 days on the server and checks each person lands in the server's band |
+| Reminders | the log: name, when · WhatsApp/SMS · the words sent, Remind again | the canvas's Not reminded / Reminded lists; a Reminded row now says when · WhatsApp · the words, as the website's log | **fixed** (10 Dec) — `e2e/moneybook-dues.mjs` |
+| Report | own page | own screen, with the person's report | matches |
 
 ## 4 · Design conflicts for the owner
 

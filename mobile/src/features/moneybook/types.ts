@@ -87,6 +87,9 @@ export interface ReminderLog {
   readonly id: string;
   readonly personId: string;
   readonly openedAt: string;
+  /** How it went and what it said, as the website's Reminders log shows it. */
+  readonly channel: 'whatsapp' | 'sms';
+  readonly text: string;
 }
 
 export interface NewEntry {

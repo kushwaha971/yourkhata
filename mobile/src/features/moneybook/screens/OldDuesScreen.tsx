@@ -14,8 +14,6 @@ import { fetchOldDues } from '../redux/moneybookThunks';
 import type { Person } from '../types';
 import { rupees } from '../view-model/moneybookDisplay';
 
-/** The owner's own setting on the server is the default; 30 days, as the web. */
-const DAYS = 30;
 type Band = 'double' | 'days';
 
 /**
@@ -31,13 +29,15 @@ export function OldDuesScreen(): React.JSX.Element {
   const { oldDues, oldDuesStatus } = useAppSelector(selectMoneyBook);
   const today = useMemo(() => todayIst(), []);
   const [band, setBand] = useState<Band>('double');
-  const load = useCallback(() => dispatch(fetchOldDues(DAYS)), [dispatch]);
+  const load = useCallback(() => dispatch(fetchOldDues()), [dispatch]);
   const { remind, busyId } = useRemind();
   useEffect(() => {
     const request = load();
     return () => request.abort();
   }, [load]);
 
+  // The owner's own number of days, from the server; 30 until it answers.
+  const DAYS = oldDues?.days ?? 30;
   const sum = (rows: readonly Person[]) => (rows.reduce((s, p) => s + Math.round(Number(p.balance) * 100), 0) / 100).toFixed(2);
   const older = oldDues?.overDouble ?? [];
   const olderIds = new Set(older.map((p) => p.id));

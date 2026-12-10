@@ -4946,5 +4946,7 @@
   "moneybook.person.settledWith": "{name} के साथ हिसाब बराबर",
   "moneybook.person.since": "{date} से",
   "moneybook.person.toGetFrom": "{name} से लेने हैं",
-  "moneybook.person.toGiveTo": "{name} को देने हैं"
+  "moneybook.person.toGiveTo": "{name} को देने हैं",
+  "moneybook.remind.whatsapp": "WhatsApp",
+  "moneybook.remind.sms": "SMS"
 }
