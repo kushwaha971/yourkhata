@@ -116,9 +116,9 @@ person form, Old dues, Reminders, Report; its own `/moneybook/…` API.
 | Show removed | a switch, `include_removed=true`, struck rows | same switch under the entry count; struck, faded rows that offer no actions; the row that took one back is titled by its reason (not a bare time over a "You got" nobody made) | fixed (9 Dec) — words differ from the website on that one row, on purpose (LED-03's lesson) |
 | Edit person | name and mobile, `PATCH /people/{id}` | More → Edit person: the add form, prefilled, PATCH; page and list show the new name | **fixed** (`e2e/moneybook-person.mjs`) |
 | Call | `tel:` from the person's page | Call button when the person has a mobile; opens the dialer | **fixed** |
-| After this | the entry sheet shows the server's "After this: ₹8,000 to get" (`?preview=true`) | not built | **missing** |
+| After this | the entry sheet shows the server's "After this: ₹8,000 to get" (`?preview=true`) | asked of the server 300 ms after the last key and shown only for the amount it answered; a change is worked out by the replace rule, as on the website | **fixed** (`e2e/moneybook-person.mjs`) |
 | Person's report | link to the report for that person | Report (and More → Report): the server's `?person=` gave/got and that person's entries | **fixed** |
-| Header lines | "Since 3 Nov" / "Settled with Ramesh" | not built | **missing** |
+| Header lines | "Since 3 Nov" / "Settled with Ramesh" | "+91 … · since 10 Dec" under the name; "To get from / To give to / Settled with Ramesh" over the figure | **fixed** |
 | Pick from contacts | in Add person | not built (needs a native contacts module) | **missing**, needs a dependency decision (ADR-021) |
 | Old dues, Reminders, Report | own pages | own screens | to check |
 

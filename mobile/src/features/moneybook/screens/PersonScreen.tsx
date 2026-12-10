@@ -14,7 +14,7 @@ import { useRemind } from '../hooks/useRemind';
 import { useMoneyBookNav } from '../navigation';
 import { selectMoneyBook, showRemovedSet } from '../redux/moneybookSlice';
 import { fetchPersonBook, takeBackEntry } from '../redux/moneybookThunks';
-import { balanceWords, byDay, dayLabel, rupees, sideOf, timeOfDay } from '../view-model/moneybookDisplay';
+import { balanceWords, byDay, shortDate, dayLabel, rupees, sideOf, timeOfDay } from '../view-model/moneybookDisplay';
 
 /**
  * One person's book, as the canvas draws it (Money Book screen 6): the teal
@@ -133,8 +133,10 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
     <View testID="screen-person" style={[styles.fill, { backgroundColor: colours.canvas }]}>
       <UbHeroHeader
         name={shown?.name ?? ''}
-        sub={shown?.mobile ? formatMobile(`+91${shown.mobile.slice(-10)}`) : undefined}
-        label={side === 'get' ? t('app.person.willGet') : side === 'give' ? t('app.person.willGive') : t('app.person.settled')}
+        // The website's line under the name: "+91 98260 44556 · since 3 Nov".
+        sub={shown ? [shown.mobile ? formatMobile(`+91${shown.mobile.slice(-10)}`) : '', shown.since ? t('moneybook.person.since', { date: shortDate(shown.since, today) }) : ''].filter(Boolean).join(' · ') || undefined : undefined}
+        // "To get from Ramesh" / "Settled with Ramesh": the balance in words with the first name (I2).
+        label={shown ? t(side === 'get' ? 'moneybook.person.toGetFrom' : side === 'give' ? 'moneybook.person.toGiveTo' : 'moneybook.person.settledWith', { name: shown.name.split(' ')[0] ?? shown.name }) : ''}
         value={shown ? rupees(shown.balance) : '…'}
         tone={side === 'get' ? 'get' : side === 'give' ? 'give' : 'muted'}
         backLabel={t('moneybook.common.back')}

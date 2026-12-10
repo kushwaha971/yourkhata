@@ -117,6 +117,12 @@ export async function replaceEntry(input: { entryId: string; kind: EntryKind; am
 
 export const newEntryKey = key;
 
+/** "After this: ₹8,000 to get" — the server's own rule, nothing saved (the website's `previewEntry`). */
+export async function previewEntry(personId: string, input: { kind: EntryKind; amount: string }, signal?: AbortSignal): Promise<string> {
+  const { data } = await api.post(`${MONEYBOOK_PATHS.ENTRIES(personId)}?preview=true`, { kind: input.kind, amount: input.amount, note: '', entry_date: '' }, { signal });
+  return str((data.data as Wire).balance_after);
+}
+
 /** Edit person (the website's `PersonFormDrawer` in edit mode): name and mobile, nothing else. */
 export async function updatePerson(input: { id: string; name: string; mobile: string }): Promise<Person> {
   const { data } = await api.patch(MONEYBOOK_PATHS.PERSON(input.id), { name: input.name, mobile: input.mobile });

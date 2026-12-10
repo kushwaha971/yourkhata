@@ -50,7 +50,8 @@ export function AmountEntryForm({
   afterLine?: (amount: string) => string | undefined;
   error: string | null;
   saving: boolean;
-  onAmountChange?: () => void;
+  /** Called with the amount as it now reads, so a screen can ask the server about it. */
+  onAmountChange?: (amount: string) => void;
   onSave: (entry: { amount: string; note: string; entryDate: string }) => void;
 }>): React.JSX.Element {
   const { t } = useTranslation();
@@ -122,8 +123,9 @@ export function AmountEntryForm({
             accessibilityLabel={key === '⌫' ? t('app.entry.delete') : key}
             onPress={() => {
               setOwn(null);
-              onAmountChange?.();
-              setAmount((a) => typeKey(a, key));
+              const next = typeKey(amount, key);
+              onAmountChange?.(next);
+              setAmount(next);
             }}
             style={({ pressed }) => [styles.key, { backgroundColor: pressed ? colours.line : colours.fill }]}
           >

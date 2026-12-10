@@ -57,7 +57,8 @@ describe('Money Book flows', () => {
     await renderApp({ signedIn: true });
     await fireEvent.press(await screen.findByText('Ramesh Kumar'));
     expect(await screen.findByTestId('screen-person')).toBeTruthy();
-    expect(screen.getByText('You will get')).toBeTruthy();
+    expect(screen.getByText('To get from Ramesh')).toBeTruthy();
+    expect(screen.getByText(/\+91 98765 43210 · since /)).toBeTruthy();
     expect(await screen.findByText('Cement bags')).toBeTruthy();
     // The entry's line: its time in India, and the balance after it.
     expect(screen.getByText('2:40 pm · Balance ₹1,200')).toBeTruthy();
@@ -138,7 +139,9 @@ describe('Money Book flows', () => {
   /** The amount is typed on the screen's own pad; the POST carries exactly what was typed. */
   it('writes a You got entry and returns to the person with the new balance', async () => {
     book((call) =>
-      call.url === '/moneybook/people/p1/entries' && call.method === 'POST'
+      call.url.includes('preview=true')
+        ? ok({ balance: '1200.00', balance_after: '700.00' })
+        : call.url === '/moneybook/people/p1/entries' && call.method === 'POST'
         ? { status: 201, body: { data: ENTRY({ id: 'e2', kind: 'got', amount: '500.00', note: '', balance_after: '700.00' }), meta: { person: person('p1', 'Ramesh Kumar', '700.00') } } }
         : undefined
     );
@@ -147,10 +150,14 @@ describe('Money Book flows', () => {
     await fireEvent.press(await screen.findByTestId('person-got'));
     for (const key of ['5', '0', '0']) await fireEvent.press(screen.getByTestId(`key-${key}`));
     expect(screen.getByTestId('entry-amount')).toHaveTextContent('₹500');
-    expect(screen.getByText('After this: you will get ₹700')).toBeTruthy();
+    // The server's own figure, asked once for the settled amount, not once per key.
+    expect(await screen.findByText('After this: you will get ₹700')).toBeTruthy();
+    const asked = calls.filter((c) => c.url.includes('preview=true'));
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.data).toMatchObject({ kind: 'got', amount: '500.00' });
     await fireEvent.press(screen.getByTestId('entry-save'));
     await waitFor(() => expect(screen.getByTestId('screen-person')).toBeTruthy());
-    const post = calls.find((c) => c.method === 'POST');
+    const post = calls.find((c) => c.method === 'POST' && !c.url.includes('preview'));
     expect(post?.data).toMatchObject({ kind: 'got', amount: '500.00', entry_date: todayIst() });
     expect(post?.headers['Idempotency-Key']).toBeTruthy();
     expect(await screen.findByTestId('snackbar')).toHaveTextContent('Saved ₹500 · Ramesh Kumar');

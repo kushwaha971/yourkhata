@@ -52,7 +52,21 @@ for (const { size, density } of SIZES) {
   tap(byText('Ramesh Kumar', dump()));
   let r = await waitFor((n) => !!byId('person-report', n), { timeout: 15000 });
   check(`Ramesh's page offers Report, Call and More ${at}`, !!r.hit && !!byId('person-call', r.nodes) && !!byId('person-more', r.nodes));
+  const head = texts(r.nodes).join(' | ');
+  check(`the header says "To get from Ramesh" and "since" ${at}`, head.includes('To get from Ramesh') && /· since \d+ \w+/.test(head), head.slice(0, 200));
   fits(`person page ${at}`, W);
+
+  // You got ₹300: "After this" is the server's own preview, nothing saved.
+  tap(byId('person-got', dump()));
+  await waitId('key-3', 8000);
+  for (const k of ['3', '0', '0']) tap(byId(`key-${k}`, dump()));
+  const pv = (await http('POST', `/moneybook/people/${ramesh.id}/entries?preview=true`, { token, key: `pv-${mobile}-${size}`, body: { kind: 'got', amount: '300.00', note: '', entry_date: '' } })).json.data;
+  r = await waitFor((n) => texts(n).some((x) => x.startsWith('After this') && x.includes(rupees(pv.balance_after))), { timeout: 8000 });
+  check(`"After this" shows the server's ${rupees(pv.balance_after)} ${at}`, !!r.hit, texts(dump()).join(' | ').slice(0, 200));
+  check(`…and nothing was saved by asking ${at}`, (await http('GET', `/moneybook/people/${ramesh.id}`, { token })).json.data.balance === '1000.00');
+  if (SHOTS) shot(`mbperson-after-${size}`);
+  shell('input keyevent KEYCODE_BACK');
+  await waitId('person-more', 8000);
   if (SHOTS) shot(`mbperson-page-${size}`);
 
   // Report: the server's own figures for Ramesh only.
@@ -106,6 +120,7 @@ for (const { size, density } of SIZES) {
   tap(byText('Sunil Shah', dump()));
   r = await waitFor((n) => !!byId('person-more', n), { timeout: 10000 });
   check(`a person with no number has no Call ${at}`, !!r.hit && !byId('person-call', r.nodes));
+  check(`…and a settled-free page still names him: "To get from Sunil" ${at}`, texts(r.nodes).includes('To get from Sunil'));
   const errors = jsErrors();
   check(`no crash or JS error ${at}`, errors.length === 0, errors.slice(0, 2).join(' | '));
 }
