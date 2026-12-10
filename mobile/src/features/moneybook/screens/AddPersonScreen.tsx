@@ -10,7 +10,8 @@ import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useMoneyBookNav } from '../navigation';
-import { createPerson } from '../redux/moneybookThunks';
+import { createPerson, editPerson } from '../redux/moneybookThunks';
+import type { Person } from '../types';
 
 /**
  * Add person, as the canvas draws it (Money Book screen 5): a form screen
@@ -25,12 +26,13 @@ import { createPerson } from '../redux/moneybookThunks';
  */
 export function AddPersonScreen({
   initialName = '',
-}: Readonly<{ initialName?: string }>): React.JSX.Element {
+  edit,
+}: Readonly<{ initialName?: string; /** Edit person (the website's ⋯ → Edit person): same form, prefilled, PATCH. */ edit?: Person }>): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const nav = useMoneyBookNav();
-  const [name, setName] = useState(initialName);
-  const [mobile, setMobile] = useState('');
+  const [name, setName] = useState(edit?.name ?? initialName);
+  const [mobile, setMobile] = useState(edit?.mobile ? edit.mobile.replace(/\D/g, '').slice(-10) : '');
   const [errors, setErrors] = useState<{ name?: string; mobile?: string }>({});
   const [saving, setSaving] = useState(false);
 
@@ -42,6 +44,17 @@ export function AddPersonScreen({
       return setErrors({ mobile: t('validation.mobile.format') });
     setErrors({});
     setSaving(true);
+    if (edit) {
+      const done = await dispatch(editPerson({ id: edit.id, name: clean, mobile: digits }));
+      setSaving(false);
+      if (editPerson.fulfilled.match(done)) {
+        nav.pop();
+        return;
+      }
+      const f = done.payload?.details as Record<string, string[]> | undefined;
+      setErrors({ name: f?.name?.[0] ?? (f?.mobile ? undefined : done.payload?.message ?? t('moneybook.person.saveError')), mobile: f?.mobile?.[0] });
+      return;
+    }
     const result = await dispatch(
       createPerson({ name: clean, mobile: digits }),
     );
@@ -88,11 +101,11 @@ export function AddPersonScreen({
             busy={saving}
             onPress={() => void save()}
           >
-            {t('app.add.save')}
+            {t(edit ? 'moneybook.person.save' : 'app.add.save')}
           </UbButton>
         }
       >
-        <UbFormTitle title={t('app.add.title')} />
+        <UbFormTitle title={t(edit ? 'moneybook.person.editTitle' : 'app.add.title')} />
         <UbField
           testID="add-name"
           label={t('app.add.name')}

@@ -1,7 +1,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
 import { toApiError, type ApiError } from '../../../api/client';
-import { addEntry, addPerson, getPerson, getReport, listEntries, listOldDues, listPeople, listReminders, removeEntry, replaceEntry } from '../api/moneybookService';
+import { addEntry, addPerson, getPerson, getReport, listEntries, listOldDues, listPeople, listReminders, removeEntry, replaceEntry, updatePerson } from '../api/moneybookService';
 import type { EntriesPage, EntryKind, NewEntry, PeoplePage, PeopleQuery, Person } from '../types';
 
 /**
@@ -57,7 +57,10 @@ export const createPerson = run('moneybook/addPerson', (input: { name: string; m
 
 export const createEntry = run('moneybook/addEntry', (input: NewEntry) => addEntry(input));
 
-export const fetchReport = run('moneybook/report', (range: { from: string; to: string }, signal) => getReport(range, signal));
+export const editPerson = run('moneybook/editPerson', (input: { id: string; name: string; mobile: string }) => updatePerson(input));
+
+/** Everyone's report, or one person's (the website's `?person=`). */
+export const fetchReport = run('moneybook/report', (range: { from: string; to: string; person?: string }, signal) => getReport(range, signal));
 
 /** Old dues in two bands: over `days` and over twice that, as the Old dues tab shows them. */
 export const fetchOldDues = run('moneybook/oldDues', async (days: number, signal) => {

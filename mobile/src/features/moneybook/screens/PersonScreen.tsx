@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { UbActionSheet, UbButton, UbEmptyState, UbField, UbHeroHeader, UbListRow, UbSheetOption, UbSkeleton, UbText, UbToggleRow } from '../../../design-system';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -33,6 +33,7 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
   const [removing, setRemoving] = useState<Entry | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [menu, setMenu] = useState(false);
   const removeKey = useRef(newEntryKey());
   const today = useMemo(() => todayIst(), []);
   const { remind, busyId } = useRemind();
@@ -144,6 +145,28 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
             : undefined
         }
       />
+      {/* The website's phone quick actions (Report, Call) and its ⋯ (Edit person, Report). */}
+      {shown ? (
+        <View style={[styles.quick, { backgroundColor: colours.surface, borderBottomColor: colours.line }]}>
+          <View style={styles.half}>
+            <UbButton testID="person-report" variant="outline" fullWidth onPress={() => nav.push({ name: 'personReport', id, personName: shown.name })}>
+              {t('moneybook.person.report')}
+            </UbButton>
+          </View>
+          {shown.mobile ? (
+            <View style={styles.half}>
+              <UbButton testID="person-call" variant="outline" fullWidth onPress={() => void Linking.openURL(`tel:+91${shown.mobile.replace(/\D/g, '').slice(-10)}`)}>
+                {t('moneybook.person.call')}
+              </UbButton>
+            </View>
+          ) : null}
+          <View style={styles.half}>
+            <UbButton testID="person-more" variant="outline" fullWidth onPress={() => setMenu(true)}>
+              {t('moneybook.person.more')}
+            </UbButton>
+          </View>
+        </View>
+      ) : null}
       <ScrollView contentContainerStyle={[styles.list, !entries.length && styles.grow]}>{body}</ScrollView>
       <View style={[styles.footer, { backgroundColor: colours.surface, borderTopColor: colours.line }]}>
         <View style={styles.dual}>
@@ -155,6 +178,26 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
           </UbButton>
         </View>
       </View>
+      <UbActionSheet open={menu} onClose={() => setMenu(false)} title={shown?.name ?? ''} closeLabel={t('moneybook.common.close')}>
+        <UbSheetOption
+          testID="person-edit"
+          label={t('moneybook.person.edit')}
+          selected={false}
+          onPress={() => {
+            setMenu(false);
+            if (shown) nav.push({ name: 'addPerson', edit: shown });
+          }}
+        />
+        <UbSheetOption
+          testID="person-menu-report"
+          label={t('moneybook.person.report')}
+          selected={false}
+          onPress={() => {
+            setMenu(false);
+            if (shown) nav.push({ name: 'personReport', id, personName: shown.name });
+          }}
+        />
+      </UbActionSheet>
       <UbActionSheet open={!!acting} onClose={() => setActing(null)} title={t('moneybook.entry.actions')} closeLabel={t('moneybook.common.close')}>
         <UbSheetOption
           testID="entry-change"
@@ -212,5 +255,6 @@ const styles = StyleSheet.create({
   dual: { flexDirection: 'row', gap: 10 },
   half: { flex: 1 },
   toggle: { gap: 8 },
+  quick: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1 },
   note: { paddingHorizontal: 4, paddingTop: 4 },
 });

@@ -114,10 +114,10 @@ person form, Old dues, Reminders, Report; its own `/moneybook/…` API.
 | Change an entry | ⋯ on an entry → Change: the sheet again, saved by `/entries/{id}/replace` (the old one kept, marked) | tap an entry → Change: the amount screen opens at its own amount, note and day; the after-line takes the old amount off first; one idempotency key per change | fixed (9 Dec) — e2e/moneybook-fix.mjs reads the server's balance back at both sizes |
 | Remove an entry | ⋯ → Remove with a reason; "keeps history"; `/entries/{id}/remove` | tap an entry → Remove: a sheet with the entry, Why, "The old entry stays in the book, marked removed.", then "Removed. Settled." | fixed (9 Dec) — the server keeps it, marked removed, with the reason |
 | Show removed | a switch, `include_removed=true`, struck rows | same switch under the entry count; struck, faded rows that offer no actions; the row that took one back is titled by its reason (not a bare time over a "You got" nobody made) | fixed (9 Dec) — words differ from the website on that one row, on purpose (LED-03's lesson) |
-| Edit person | name and mobile, `PATCH /people/{id}` | not built | **missing** |
-| Call | `tel:` from the person's page | not built | **missing** |
+| Edit person | name and mobile, `PATCH /people/{id}` | More → Edit person: the add form, prefilled, PATCH; page and list show the new name | **fixed** (`e2e/moneybook-person.mjs`) |
+| Call | `tel:` from the person's page | Call button when the person has a mobile; opens the dialer | **fixed** |
 | After this | the entry sheet shows the server's "After this: ₹8,000 to get" (`?preview=true`) | not built | **missing** |
-| Person's report | link to the report for that person | not built | **missing** |
+| Person's report | link to the report for that person | Report (and More → Report): the server's `?person=` gave/got and that person's entries | **fixed** |
 | Header lines | "Since 3 Nov" / "Settled with Ramesh" | not built | **missing** |
 | Pick from contacts | in Add person | not built (needs a native contacts module) | **missing**, needs a dependency decision (ADR-021) |
 | Old dues, Reminders, Report | own pages | own screens | to check |

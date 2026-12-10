@@ -117,8 +117,14 @@ export async function replaceEntry(input: { entryId: string; kind: EntryKind; am
 
 export const newEntryKey = key;
 
-export async function getReport(range: { from: string; to: string }, signal?: AbortSignal): Promise<ReportPage> {
-  const { data } = await api.get(MONEYBOOK_PATHS.REPORT, { params: { from: range.from, to: range.to, page_size: 100 }, signal });
+/** Edit person (the website's `PersonFormDrawer` in edit mode): name and mobile, nothing else. */
+export async function updatePerson(input: { id: string; name: string; mobile: string }): Promise<Person> {
+  const { data } = await api.patch(MONEYBOOK_PATHS.PERSON(input.id), { name: input.name, mobile: input.mobile });
+  return toPerson(data.data as Wire);
+}
+
+export async function getReport(range: { from: string; to: string; person?: string }, signal?: AbortSignal): Promise<ReportPage> {
+  const { data } = await api.get(MONEYBOOK_PATHS.REPORT, { params: { from: range.from, to: range.to, page_size: 100, ...(range.person ? { person: range.person } : {}) }, signal });
   const meta = data.meta as Wire;
   const s = meta.summary as Wire;
   return {

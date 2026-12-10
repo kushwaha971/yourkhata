@@ -4931,5 +4931,20 @@
   "moneybook.entry.saved.settled": "सेव हो गया। {name} के साथ हिसाब बराबर।",
   "moneybook.entry.sheetTitle.gave": "पैसे दिए",
   "moneybook.entry.sheetTitle.got": "पैसे मिले",
-  "moneybook.entry.todayDate": "आज, {date}"
+  "moneybook.entry.todayDate": "आज, {date}",
+  "moneybook.person.call": "कॉल",
+  "moneybook.person.edit": "व्यक्ति बदलें",
+  "moneybook.person.editTitle": "व्यक्ति बदलें",
+  "moneybook.person.mobile": "मोबाइल नंबर",
+  "moneybook.person.mobileHint": "ज़रूरी नहीं। याद दिलाने और कॉल के लिए।",
+  "moneybook.person.more": "और",
+  "moneybook.person.name": "नाम",
+  "moneybook.person.report": "रिपोर्ट",
+  "moneybook.person.save": "सेव करें",
+  "moneybook.person.saveError": "सेव नहीं हुआ। फिर से कोशिश करें।",
+  "moneybook.person.exists": "{name} पहले से आपकी बुक में हैं",
+  "moneybook.person.settledWith": "{name} के साथ हिसाब बराबर",
+  "moneybook.person.since": "{date} से",
+  "moneybook.person.toGetFrom": "{name} से लेने हैं",
+  "moneybook.person.toGiveTo": "{name} को देने हैं"
 }

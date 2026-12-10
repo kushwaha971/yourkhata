@@ -193,6 +193,55 @@ describe('Money Book flows', () => {
   });
 
   /** Remind never sends by itself: it opens WhatsApp with the server's text, then logs that it did. */
+  /** The website's ⋯ → Edit person: the same form, prefilled, saved with PATCH, the page showing the new name. */
+  it('edits a person from their page and shows the saved name', async () => {
+    let name = 'Ramesh Kumar';
+    book((call) => {
+      if (call.url !== '/moneybook/people/p1') return undefined;
+      if (call.method === 'PATCH') name = String((call.data as { name: string }).name);
+      return ok(person('p1', name, '1200.00', { mobile: '9876543210' }));
+    });
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByText('Ramesh Kumar'));
+    await fireEvent.press(await screen.findByTestId('person-more'));
+    await fireEvent.press(screen.getByTestId('person-edit'));
+    expect(await screen.findByText('Edit person')).toBeTruthy();
+    expect(screen.getByDisplayValue('9876543210')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('add-name'), 'Ramesh Verma');
+    await fireEvent.press(screen.getByTestId('add-save'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.data).toEqual({ name: 'Ramesh Verma', mobile: '9876543210' }));
+    expect(await screen.findByTestId('screen-person')).toBeTruthy();
+    expect(await screen.findByText('Ramesh Verma')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST' && c.url === '/moneybook/people')).toBe(false);
+  });
+
+  it('calls the person on their own number', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    book();
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByText('Ramesh Kumar'));
+    await fireEvent.press(await screen.findByTestId('person-call'));
+    expect(open).toHaveBeenCalledWith('tel:+919876543210');
+    open.mockRestore();
+  });
+
+  /** The person's report asks the server for that person only (the website's `?person=`). */
+  it("opens one person's report, asking for that person only", async () => {
+    book((call) =>
+      call.url === '/moneybook/report'
+        ? ok([{ ...ENTRY(), person_name: 'Ramesh Kumar' }], { total: 1, summary: { you_gave: '1200.00', you_got: '0.00', to_get_now: '1200.00', to_give_now: '0.00', people_to_get: 1, people_to_give: 0 } })
+        : undefined
+    );
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByText('Ramesh Kumar'));
+    await fireEvent.press(await screen.findByTestId('person-report'));
+    expect(await screen.findByText('Report · Ramesh Kumar')).toBeTruthy();
+    await waitFor(() => expect(calls.find((c) => c.url === '/moneybook/report')?.params).toMatchObject({ person: 'p1' }));
+    expect(await screen.findByTestId('report-entry')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('report-back'));
+    expect(await screen.findByTestId('screen-person')).toBeTruthy();
+  });
+
   it('reminds on WhatsApp with the server-written message, and logs it', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     book((call) => {

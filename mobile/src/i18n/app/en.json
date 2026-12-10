@@ -4931,5 +4931,20 @@
   "moneybook.entry.saved.settled": "Saved. Settled with {name}.",
   "moneybook.entry.sheetTitle.gave": "Gave money",
   "moneybook.entry.sheetTitle.got": "Got money",
-  "moneybook.entry.todayDate": "Today, {date}"
+  "moneybook.entry.todayDate": "Today, {date}",
+  "moneybook.person.call": "Call",
+  "moneybook.person.edit": "Edit person",
+  "moneybook.person.editTitle": "Edit person",
+  "moneybook.person.mobile": "Mobile number",
+  "moneybook.person.mobileHint": "Optional. For reminders and calls.",
+  "moneybook.person.more": "More",
+  "moneybook.person.name": "Name",
+  "moneybook.person.report": "Report",
+  "moneybook.person.save": "Save",
+  "moneybook.person.saveError": "Could not save. Try again.",
+  "moneybook.person.exists": "{name} is already in your book",
+  "moneybook.person.settledWith": "Settled with {name}",
+  "moneybook.person.since": "since {date}",
+  "moneybook.person.toGetFrom": "To get from {name}",
+  "moneybook.person.toGiveTo": "To give to {name}"
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { UbActionSheet, UbButton, UbEmptyState, UbIcon, UbListRow, UbScreen, UbSheetOption, UbSkeleton, UbText, UbTiles } from '../../../design-system';
+import { useMoneyBookNav } from '../navigation';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { BRAND, useColours } from '../../../theme';
@@ -9,7 +10,7 @@ import { todayIst } from '../../../utils/dates';
 import { MoneyBookTabs } from '../components/MoneyBookTabs';
 import { selectMoneyBook } from '../redux/moneybookSlice';
 import { fetchReport } from '../redux/moneybookThunks';
-import { monthLabel, rupees } from '../view-model/moneybookDisplay';
+import { monthLabel, rupees, shortDate } from '../view-model/moneybookDisplay';
 
 type Period = 'thisMonth' | 'lastMonth' | 'thisWeek' | 'all';
 const PERIODS: readonly Period[] = ['thisMonth', 'lastMonth', 'thisWeek', 'all'];
@@ -32,7 +33,7 @@ export const rangeOf = (period: Period, today: string): { from: string; to: stri
  * and You got, what you got week by week, and who you gave most to. Share
  * sends the summary as text from the phone's own share sheet.
  */
-export function ReportScreen(): React.JSX.Element {
+export function ReportScreen({ person }: Readonly<{ /** One person's report, pushed from their page. */ person?: { id: string; name: string } }> = {}): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
@@ -40,7 +41,8 @@ export function ReportScreen(): React.JSX.Element {
   const today = useMemo(() => todayIst(), []);
   const [period, setPeriod] = useState<Period>('thisMonth');
   const [picking, setPicking] = useState(false);
-  const range = useMemo(() => rangeOf(period, today), [period, today]);
+  const nav = useMoneyBookNav();
+  const range = useMemo(() => ({ ...rangeOf(period, today), ...(person ? { person: person.id } : {}) }), [period, today, person]);
   const load = useCallback(() => dispatch(fetchReport(range)), [dispatch, range]);
   useEffect(() => {
     const request = load();
@@ -102,7 +104,14 @@ export function ReportScreen(): React.JSX.Element {
             ))}
           </View>
         </View>
-        {mostGiven.length ? (
+        {person && report.rows.length ? (
+          <View testID="report-entries">
+            {report.rows.map((e, i) => (
+              <UbListRow key={e.id} testID="report-entry" title={e.note || shortDate(e.entryDate, today)} sub={e.note ? shortDate(e.entryDate, today) : undefined} tone={e.kind === 'gave' ? 'give' : 'get'} amount={rupees(e.amount)} amountWord={t(e.kind === 'gave' ? 'app.entry.gave' : 'app.entry.got')} first={i === 0} last={i === report.rows.length - 1} />
+            ))}
+          </View>
+        ) : null}
+        {!person && mostGiven.length ? (
           <View style={styles.group}>
             <UbText variant="sectionHead" tone="ink2" style={styles.head}>
               {t('app.rep.mostGiven')}
@@ -121,7 +130,8 @@ export function ReportScreen(): React.JSX.Element {
   return (
     <UbScreen
       testID="screen-report"
-      title={t('app.tab.report')}
+      title={person ? `${t('moneybook.person.report')} · ${person.name}` : t('app.tab.report')}
+      {...(person ? { kind: 'pushed' as const, back: { label: t('moneybook.common.back'), onPress: nav.pop, testID: 'report-back' } } : {})}
       header={
         <>
           <Pressable testID="report-period" accessibilityRole="button" onPress={() => setPicking(true)} style={[styles.period, { backgroundColor: colours.surface }]}>
@@ -140,7 +150,7 @@ export function ReportScreen(): React.JSX.Element {
           ) : null}
         </>
       }
-      footer={<MoneyBookTabs />}
+      footer={person ? undefined : <MoneyBookTabs />}
     >
       <ScrollView contentContainerStyle={[styles.list, !report?.total && styles.grow]}>
         {body}

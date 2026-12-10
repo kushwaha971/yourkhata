@@ -6,7 +6,7 @@ import { sessionExpired } from '../../auth/redux/authSlice';
 import { signOut } from '../../auth/redux/authThunks';
 import type { BalanceFilter, Entry, PeoplePage, PeopleSort, Person, ReminderLog, ReportPage } from '../types';
 
-import { changeEntry, createEntry, createPerson, fetchOldDues, fetchPeople, fetchPersonBook, fetchReminders, fetchReport, takeBackEntry } from './moneybookThunks';
+import { changeEntry, createEntry, editPerson, createPerson, fetchOldDues, fetchPeople, fetchPersonBook, fetchReminders, fetchReport, takeBackEntry } from './moneybookThunks';
 
 /**
  * The Money Book's list state — the web's `moneybookSlice` for the People
@@ -125,6 +125,12 @@ const moneybookSlice = createSlice({
       })
       .addCase(takeBackEntry.fulfilled, (state, action) => personMoved(state, action.payload))
       .addCase(changeEntry.fulfilled, (state, action) => personMoved(state, action.payload))
+      .addCase(editPerson.fulfilled, (state, action) => {
+        if (state.person?.id === action.payload.id) state.person = action.payload;
+        state.peopleStale = true;
+        state.reminders = null;
+        state.oldDues = null;
+      })
       .addCase(createPerson.fulfilled, (state) => {
         state.peopleStale = true;
       })
