@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -9,7 +9,7 @@ import {
 
 import { UbButton, UbEmptyState, UbScreen } from '../design-system';
 import { otpCleared, selectAuth } from '../features/auth/redux/authSlice';
-import { bootstrapSession, signOut } from '../features/auth/redux/authThunks';
+import { bootstrapSession, refreshSession, signOut } from '../features/auth/redux/authThunks';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import {
   placeChanged,
@@ -22,6 +22,7 @@ import { BusinessesScreen } from '../features/businesses/screens/BusinessesScree
 import { MoneyBookApp } from '../features/moneybook/MoneyBookApp';
 import { SetupScreen } from '../features/setup/screens/SetupScreen';
 import { useTranslation } from '../i18n/useTranslation';
+import { useAppActive } from '../hooks/useAppActive';
 import { themeChanged } from '../store/appSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { applyTheme, loadTheme } from '../theme/themeStore';
@@ -37,6 +38,9 @@ import { BRAND, getBrandHex, setBrandHex, space, useColours } from '../theme';
  * the first screen that is pushed ON TOP of another, and React Navigation
  * comes in with it — proposed in mobile/README.md, not slipped in here.
  */
+/** The website's IDLE_RECHECK_MS. */
+export const IDLE_RECHECK_MS = 5 * 60 * 1000;
+
 export function RootNavigator(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const { status, session, otp } = useAppSelector(selectAuth);
@@ -52,6 +56,18 @@ export function RootNavigator(): React.JSX.Element {
   }, [dispatch]);
   const theme = useAppSelector(state => state.app.theme);
   useEffect(() => applyTheme(theme), [theme]);
+
+  // The website's SessionBootstrap: back in front after five minutes or more, the session is read
+  // again — a role changed, a business removed or a sign-in ended elsewhere shows before the next tap.
+  const sessionReadAt = useRef(Date.now());
+  useEffect(() => {
+    if (session) sessionReadAt.current = Date.now();
+  }, [session]);
+  useAppActive(() => {
+    if (status !== 'signedIn' || Date.now() - sessionReadAt.current < IDLE_RECHECK_MS) return;
+    sessionReadAt.current = Date.now();
+    void dispatch(refreshSession());
+  });
 
   // Android's back on the code step goes back to the number, as the web's "Change number" does.
   useEffect(() => {

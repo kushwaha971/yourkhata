@@ -108,7 +108,7 @@ export function LibraryHomeScreen(): React.JSX.Element {
       footer={<LibraryTabs />}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
-        {home ? <UbText variant="body" tone="ink2">{t('library.home.subtitle', { day: t(`library.weekday.${WEEKDAYS[date.getDay()]}`), date: `${date.getDate()} ${MONTHS[date.getMonth()]}`, name: home.name })}</UbText> : null}
+        {home ? <UbText variant="body" tone="ink2">{t('library.home.subtitle', { day: t(`library.weekday.${WEEKDAYS[date.getDay()]}`), date: `${date.getDate()} ${MONTHS[date.getMonth()]}`, name: businessName })}</UbText> : null}
         {body}
       </ScrollView>
       {sheet}

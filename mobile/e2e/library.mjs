@@ -222,7 +222,7 @@ for (const { size, density, hi } of SIZES) {
   check(`Remind opened WhatsApp and the server logged one fee reminder ${at}`, sentAfter === sentBefore + 1, `${sentBefore} → ${sentAfter}`);
   tap(dump().filter((n) => n.id === 'fees-pick')[firstAt]);
   r = await waitFor((n) => !byId('fees-dock', n), { timeout: 5000 });
-  check(`unticking clears the bar ${at}`, !!r, '');
+  check(`unticking clears the bar ${at}`, !!r.hit, '');
   tap((await waitId('tab-more', 8000)).hit);
   tap((await scrollToId('more-expenses')).hit);
   tap((await waitId('expense-add', 10000)).hit);
