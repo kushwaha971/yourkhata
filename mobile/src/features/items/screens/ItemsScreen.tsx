@@ -240,7 +240,7 @@ export function ItemsScreen(): React.JSX.Element {
     <UbScreen
       testID="screen-items"
       title={t('items.list.title')}
-      account={greeting && { ...greeting, icons: exportIcon ? [exportIcon] : [] }}
+      account={greeting && { ...greeting, icons: [{ icon: 'apps', label: t('items.list.masters'), onPress: () => nav.push({ name: 'masters' }), testID: 'items-masters' }, ...(exportIcon ? [exportIcon] : [])] }}
       footer={<BusinessTabs />}
       overlay={
         canAdd && rows.length ? (

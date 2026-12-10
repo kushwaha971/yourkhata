@@ -94,6 +94,8 @@ export type BusinessRoute =
   | { readonly name: 'moveStock' }
   /** Price lists (web /items/price-lists). */
   | { readonly name: 'priceLists' }
+  | { readonly name: 'masters' }
+  | { readonly name: 'tags' }
   | { readonly name: 'priceList'; readonly id: string }
   /** Purchase bills, orders, debit notes (web /purchases/*). */
   /** A new purchase bill or order (web /purchases/bills/new, /purchases/orders/new). */

@@ -562,7 +562,7 @@ export function PartiesScreen({
             }
           : undefined
       }
-      account={onBack || !greeting ? undefined : { ...greeting, icons: exportIcon ? [exportIcon] : [] }}
+      account={onBack || !greeting ? undefined : { ...greeting, icons: [...(supplier ? [] : [{ icon: 'filter' as const, label: t('parties.tags.filter.manage'), onPress: () => nav.push({ name: 'tags' }), testID: 'parties-tags' }]), ...(exportIcon ? [exportIcon] : [])] }}
       endIcon={onBack ? exportIcon : undefined}
       header={header}
       footer={onBack ? undefined : <BusinessTabs />}

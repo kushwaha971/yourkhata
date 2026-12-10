@@ -11,6 +11,8 @@ const ROUTES: Readonly<Record<string, BusinessRoute>> = {
   '/sales/orders': { name: 'flows', kind: 'sales_order' },
   '/sales/estimates': { name: 'flows', kind: 'estimate' },
   '/stock/low': { name: 'lowStock' },
+  '/items/masters': { name: 'masters' },
+  '/parties/tags': { name: 'tags' },
   '/stock/expiry': { name: 'expiry' },
   '/stock/summary': { name: 'stockSummary' },
   '/payments': { name: 'payments' },

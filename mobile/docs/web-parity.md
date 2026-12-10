@@ -161,6 +161,46 @@ then what each phone layout draws.
 | Fee poster | a printable poster with the UPI QR | Fees → the QR button: the server's name, fees and its QR (drawn by `UbQrCode` from the server's modules, no library); no UPI ID → the note and, for the owner, Add UPI ID; Print is Share (a phone has no printer) | done — the QR in the screenshot decodes to the server's UPI link |
 | Books scan, Import students | desktop/camera extras | not on the phone | open (scan needs a dependency decision; import is desktop only) |
 
+### Categories & units (`/items/masters`)
+
+Website: `InventoryMastersPageContent` (INV-04, 09 §8.5), linked from the
+Items list. Phone: `MastersScreen`, from the Items header's first icon.
+
+| What | Website | Phone (10 Dec) | Status |
+|---|---|---|---|
+| Two lists | Categories / Units, chips on a phone | same chips | fixed |
+| Category rows | parent, children indented; items · stock value; GST usually (`GST5` → 5%, Exempt/Nil words) | same, figures from `GET /categories` | fixed — e2e reads them back |
+| Search | its own per list; a child match keeps its parent | same (`filterCategories`) | fixed |
+| Nothing matches | "Nothing matches “…”" + Add it as a category / unit, seeded with what was typed | same; a short code seeds the unit's code, longer text its name | fixed |
+| Add category | name (60), Inside (Top level or a parent); "Already exists." beside the same parent, before any request | same; Inside is a chip row | fixed |
+| Add unit | code (1–8 letters/digits, upper case), name (40), Allow decimals; a taken code refused | same | fixed — e2e refuses BAG, adds the shop's own |
+| Units list | Standard units (locked badge) then Your units, or "You have not added a unit of your own." | same | fixed |
+| Export | categories as CSV | Share (the CSV text) | fixed |
+| Permission | Add only with `inventory.item.write`; create-only | same | fixed |
+
+### Tags (`/parties/tags`)
+
+Website: `PartyTagsPageContent` (PTY-05 FR-7), linked from Customers (not
+Suppliers). Phone: `TagsScreen`, from the Customers header.
+
+| What | Website | Phone (10 Dec) | Status |
+|---|---|---|---|
+| List | every tag, colour, "34 contacts" / "1 contact" / "Not used yet"; searched and sorted on the client (≤ 200) | same; sort by Tag or Contacts as chips | fixed |
+| Ceiling | "184 of 200 tags used"; at 200 a warning and New tag disabled | same | fixed |
+| Count → contacts | the count links to Customers filtered by the tag | the row opens Customers with `tag=` on the request | fixed — e2e checks the request and the rows |
+| New / Rename | name (no comma or semicolon, EC-14) and a colour by its word; "already existed, so it was used" on a 200 | same; the eight colours are dev's `--viz-*` tokens, stored as tokens | fixed |
+| Rename collision | 409 `tag_name_taken` → "already exists. Merge them instead?" with Merge | same | fixed — e2e |
+| Merge into… | pick the tag to keep; "N contacts will move…" | same | fixed |
+| Delete | the server's dry-run count; "Checking…" until it lands, Delete disabled meanwhile | same | fixed — e2e |
+| Rights | New/Rename/Merge need `parties.party.write`, Delete `parties.party.delete` | same | fixed |
+
+### Business days (`/settings/business-days`)
+
+Not built on the phone, on purpose: the website shows it in Settings only
+while an enabled app reads the business-days calendar (`calendar_readers`),
+and no module on dev registers as a reader, so the link never appears and the
+page itself says no feature uses it. Build it the day a module registers.
+
 ## 4 · Design conflicts for the owner
 
 1. Day strip on Bills (components v2 item 14) vs the Sales design's full list.
