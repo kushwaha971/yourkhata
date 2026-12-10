@@ -20,9 +20,9 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** A student in a list as dev's StudentRow shows one: name, seat and fee line, the fee badge. */
-export function StudentListRow({ s, today, first, last, onPress }: Readonly<{ s: Student; today: string; first: boolean; last: boolean; onPress: () => void }>): React.JSX.Element {
+export function StudentListRow({ s, today, first, last, onPress, leading }: Readonly<{ s: Student; today: string; first: boolean; last: boolean; onPress: () => void; leading?: React.ReactNode }>): React.JSX.Element {
   const { t } = useTranslation();
-  return <UbListRow testID="library-student-row" title={s.name} sub={feeLine(s, today, t)} trailing={<UbBadge tone={FEE_TONE[s.fee]} label={t(FEE_WORD[s.fee])} />} first={first} last={last} chevron onPress={onPress} />;
+  return <UbListRow testID="library-student-row" leading={leading} title={s.name} sub={feeLine(s, today, t)} trailing={<UbBadge tone={FEE_TONE[s.fee]} label={t(FEE_WORD[s.fee])} />} first={first} last={last} chevron onPress={onPress} />;
 }
 
 /**

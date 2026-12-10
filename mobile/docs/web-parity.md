@@ -157,7 +157,7 @@ then what each phone layout draws.
 | Home | Counter and Enrol buttons under the fees card | not there | **fixed** (10 Dec) |
 | A student who left | More → Join again (and no Hold or Leave) | More was hidden for them: no way back | **fixed** (10 Dec) — unit test |
 | Money | This month / Last month / This year | same | matches |
-| Fees | chips, remind the late ones one by one | same; picking your own set of students to remind is website-only | open |
+| Fees | chips, remind the late ones one by one; tick your own students, the bar shows how many and their dues, Collect (one) or Remind N, then Stop / Remind next | same: a tick on each row, the bar above the tabs with "N selected · ₹…", Collect for one, Remind N one at a time on WhatsApp (the server's words, logged), Stop / Remind next; picks belong to their chip | done (10 Dec) — e2e/library.mjs ticks an overdue student, reads the bar against the server's due, Remind logs one fee reminder on the server |
 | Fee poster | a printable poster with the UPI QR | Fees → the QR button: the server's name, fees and its QR (drawn by `UbQrCode` from the server's modules, no library); no UPI ID → the note and, for the owner, Add UPI ID; Print is Share (a phone has no printer) | done — the QR in the screenshot decodes to the server's UPI link |
 | Books scan, Import students | desktop/camera extras | not on the phone | open (scan needs a dependency decision; import is desktop only) |
 

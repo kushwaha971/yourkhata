@@ -21,6 +21,8 @@ export interface UbListRowProps {
   readonly sub?: string;
   /** A second caption that wraps (up to two lines): prose that must not be cut, such as a scheme note. */
   readonly note?: string;
+  /** Before the avatar: a tick box for picking the row, say. */
+  readonly leading?: ReactNode;
   readonly avatar?: string;
   /** A 40 pt teal-tinted square with an icon, for setting and menu rows. */
   readonly icon?: IconName;
@@ -44,7 +46,7 @@ export interface UbListRowProps {
   readonly a11yActions?: readonly { name: string; label: string; run: () => void }[];
 }
 
-function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, amountWord, amountWordMuted, amountBadge, trailing, chevron, struck, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
+function UbListRowBase({ leading, title, sub, note, avatar, icon, tone = 'ink', amount, amountWord, amountWordMuted, amountBadge, trailing, chevron, struck, first, last, onPress, testID, accessibilityLabel, a11yActions }: Readonly<UbListRowProps>) {
   const actions = a11yActions?.length
     ? {
         accessibilityActions: a11yActions.map((a) => ({ name: a.name, label: a.label })),
@@ -55,6 +57,7 @@ function UbListRowBase({ title, sub, note, avatar, icon, tone = 'ink', amount, a
   const ink = toneInk(colours, tone);
   const body = (
     <>
+      {leading}
       {avatar !== undefined ? <UbAvatar name={avatar} /> : null}
       {icon ? (
         <View style={[styles.icon, { backgroundColor: colours.tealBg }]}>

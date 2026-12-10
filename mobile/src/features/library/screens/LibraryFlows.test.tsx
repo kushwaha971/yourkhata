@@ -22,7 +22,7 @@ const server = () =>
     if (call.url === '/library/students/st1/payments' && call.method === 'POST') return { status: 201, body: { data: { id: 'p9', amount: '800.00', mode: 'cash', paid_on: '2026-12-06', months: 1, from_date: '2026-12-01', to_date: '2027-01-01', status: 'live', reason: '' }, meta: { student: { ...STUDENT, fee: 'paid', due: '0.00', paid_to: '2027-01-01' }, receipt: 'Received 800' } } };
     if (call.url?.startsWith('/library/students/st1/payments')) return ok([]);
     if (call.url === '/library/fees/poster') return ok(poster);
-    if (call.url?.startsWith('/library/fees')) return ok({ rows: [STUDENT], counts: COUNTS, collected: '4800.00', to_come: '1600.00', month: '2026-12-01' });
+    if (call.url?.startsWith('/library/fees')) return ok({ rows: feeRows, counts: COUNTS, collected: '4800.00', to_come: '1600.00', month: '2026-12-01' });
     if (call.url?.startsWith('/library/messages/text')) return ok({ text: 'Asha ji, your fee of ₹800 is due.', mobile: '9876543210' });
     if (call.url === '/library/students/st1/move') return ok({ ...STUDENT, seat: 15 });
     if (call.url?.startsWith('/library/expenses') && call.method === 'GET') return ok([]);
@@ -45,10 +45,12 @@ const server = () =>
   });
 let attendance: Record<string, unknown>[] = [];
 let poster: Record<string, unknown> = {};
+let feeRows: Record<string, unknown>[] = [];
 let studentOver: Record<string, unknown> = {};
 beforeEach(() => {
   attendance = [];
   studentOver = {};
+  feeRows = [STUDENT];
   poster = { name: 'Vidya Library', upi_id: 'vidya@upi', shifts: [{ name: 'Morning', monthly_fee: '800.00', full_day: false }, { name: 'Evening', monthly_fee: '0.00', full_day: false }], qr: { modules: ['101', '010', '101'] } };
 });
 
@@ -151,14 +153,39 @@ describe('Library · Seats and Fees', () => {
   });
 
   /** Nothing is sent by the app: Remind shows the server's words and opens WhatsApp one student at a time. */
-  it("Fees shows the month's figures and walks the overdue with the server's words", async () => {
+  it("Fees shows the month's figures from the server", async () => {
     server();
     await renderApp({ signedIn: true });
     await fireEvent.press(await screen.findByTestId('tab-fees'));
     expect((await screen.findByTestId('fees-collected')).props.children).toBe('₹4,800 collected');
     expect(screen.getByTestId('fees-to-come').props.children).toBe('₹1,600 still to come');
-    await fireEvent.press(screen.getByTestId('fees-remind'));
-    expect((await screen.findByTestId('fees-remind-text')).props.children).toBe('Asha ji, your fee of ₹800 is due.');
+  });
+
+  /** Picking your own set to remind was website-only: the phone could remind only every overdue student, in order. */
+  it('picks students, shows the count and their dues, and reminds them one at a time on WhatsApp', async () => {
+    server();
+    feeRows = [STUDENT, { ...STUDENT, id: 'st2', name: 'Ravi', mobile: '9811111111', due: '650.50' }, { ...STUDENT, id: 'st3', name: 'Meena', mobile: '9822222222' }];
+    const open = jest.spyOn(require('react-native').Linking, 'openURL').mockResolvedValue(true);
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-fees'));
+    const ticks = await screen.findAllByTestId('fees-pick');
+    expect(screen.queryByTestId('fees-dock')).toBeNull();
+    await fireEvent.press(ticks[0]);
+    await fireEvent.press(ticks[1]);
+    expect(screen.getByTestId('fees-dock-line').props.children).toBe('2 selected · ₹1,450.50');
+    expect(screen.getByTestId('fees-collect-picked').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('fees-remind-picked'));
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    expect(open.mock.calls[0]?.[0]).toBe(`https://wa.me/919876543210?text=${encodeURIComponent('Asha ji, your fee of ₹800 is due.')}`);
+    expect(await screen.findByText('Next: Ravi · 1 left')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('fees-remind-next'));
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(calls.filter((c) => c.url === '/library/messages' && c.method === 'POST').length).toBe(2));
+    expect(screen.getByTestId('fees-dock-line').props.children).toBe('2 selected · ₹1,450.50');
+    // Another chip starts with nothing picked.
+    await fireEvent.press(screen.getByText(/^Due soon/));
+    await waitFor(() => expect(screen.queryByTestId('fees-dock')).toBeNull());
+    open.mockRestore();
   });
   /** The website's fee poster with the UPI QR was missing on the phone: the wall had nothing to scan. */
   it("Fees opens the poster: the server's fees and its QR, and Share sends the same words", async () => {

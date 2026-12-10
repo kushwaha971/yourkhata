@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbField, UbScreen, UbSkeleton, UbText } from '../../../design-system';
+import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbField, UbIcon, UbScreen, UbSkeleton, UbText } from '../../../design-system';
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
@@ -177,6 +177,7 @@ export function SeatsScreen(): React.JSX.Element {
 export function FeesScreen(): React.JSX.Element {
   const { t, locale } = useTranslation();
   const colours = useColours();
+  const dispatch = useAppDispatch();
   const nav = useLibraryNav();
   const today = todayIst();
   const { canWrite } = useAccess();
@@ -185,8 +186,10 @@ export function FeesScreen(): React.JSX.Element {
   const [failed, setFailed] = useState(false);
   const [nonce, setNonce] = useState(0);
   const [collecting, setCollecting] = useState<Student | null>(null);
-  const [step, setStep] = useState(-1);
-  const [words, setWords] = useState<{ id: string; text: string; mobile: string } | null>(null);
+  // Picks belong to the chip they were made on: another chip's list starts empty (the website's rule).
+  const [pickedFor, setPickedFor] = useState<{ fee: FeeFilter; ids: ReadonlySet<string> }>({ fee: 'over', ids: new Set() });
+  const [queue, setQueue] = useState<readonly Student[]>([]);
+  const [busy, setBusy] = useState(false);
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   useEffect(() => {
     const c = new AbortController();
@@ -197,29 +200,83 @@ export function FeesScreen(): React.JSX.Element {
     if (page) markReady('library-fees');
   }, [page]);
   const rows = page?.rows ?? [];
-  const current = step >= 0 ? rows[step] : undefined;
-  useEffect(() => {
-    if (!current) return undefined;
-    const c = new AbortController();
-    messageText(current.id, 'fee_due', locale.startsWith('hi') ? 'hi' : 'en', c.signal).then((m) => setWords({ id: current.id, text: m.text, mobile: m.mobile }), () => undefined);
-    return () => c.abort();
-  }, [current, locale]);
-  const send = () => {
-    if (!current || words?.id !== current.id) return;
-    if (words.mobile || current.mobile) {
-      void Linking.openURL(waUrl(words.mobile || current.mobile, words.text));
-      void recordMessage(current.id, 'fee_due', words.text, uuid4()).catch(() => undefined);
-    }
-    setStep((s) => (s + 1 < rows.length ? s + 1 : -1));
+  const picked: ReadonlySet<string> = pickedFor.fee === fee ? pickedFor.ids : new Set();
+  const pickedRows = rows.filter((r) => picked.has(r.id));
+  // Summed in paise, so ₹0.10 + ₹0.20 is never ₹0.30000000000000004.
+  const pickedDue = pickedRows.reduce((sum, r) => sum + Math.round(Number(r.due || 0) * 100), 0) / 100;
+  const toggle = (id: string) => {
+    const next = new Set(picked);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setPickedFor({ fee, ids: next });
   };
+
+  /** The website's useRemind: WhatsApp opens with the library's own words and the person at the desk presses send; nothing is sent by the app. */
+  const remind = async (s: Student) => {
+    if (!s.mobile) {
+      dispatch(snackbarShown({ message: t('library.remind.noMobile', { name: s.name }) }));
+      return;
+    }
+    setBusy(true);
+    try {
+      const m = await messageText(s.id, 'fee_due', locale.startsWith('hi') ? 'hi' : 'en');
+      await Linking.openURL(waUrl(m.mobile || s.mobile, m.text));
+      void recordMessage(s.id, 'fee_due', m.text, uuid4()).catch(() => undefined);
+    } catch {
+      dispatch(snackbarShown({ message: t('library.remind.error') }));
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** One at a time: WhatsApp opens for the first; the bar offers the next. */
+  const startQueue = (list: readonly Student[]) => {
+    const [first, ...rest] = list;
+    if (!first) return;
+    setQueue(rest);
+    void remind(first);
+  };
+  const overdue = rows.filter((r) => r.fee === 'over');
+
+  const tick = (s: Student) => {
+    const on = picked.has(s.id);
+    return (
+      <Pressable testID="fees-pick" accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={t('library.fees.pick', { name: s.name })}
+        hitSlop={10} onPress={() => toggle(s.id)} style={[styles.tick, { borderColor: on ? BRAND.teal : colours.line, backgroundColor: on ? BRAND.teal : colours.surface }]}>
+        {on ? <UbIcon name="check" size={16} color="#fff" /> : null}
+      </Pressable>
+    );
+  };
+
   const body = (() => {
     if (!page && failed) return <UbEmptyState testID="fees-error" icon="wifi" tone="give" alert title={t('library.fees.error')} description="" action={<UbButton testID="fees-retry" fullWidth onPress={reload}>{t('library.common.tryAgain')}</UbButton>} />;
     if (!page) return <UbSkeleton count={5} label={t('library.common.loading')} />;
     if (!rows.length) return <UbEmptyState testID="fees-none" icon="cash" title={t(`library.students.chip.${fee}`)} description={fee === 'over' ? t('library.fees.none.overBody') : ''} />;
-    return <View>{rows.map((s, i) => <StudentListRow key={s.id} s={s} today={today} first={i === 0} last={i === rows.length - 1} onPress={() => (canWrite ? setCollecting(s) : nav.push({ name: 'student', id: s.id }))} />)}</View>;
+    return <View>{rows.map((s, i) => <StudentListRow key={s.id} s={s} today={today} first={i === 0} last={i === rows.length - 1} leading={canWrite ? tick(s) : undefined} onPress={() => (canWrite ? setCollecting(s) : nav.push({ name: 'student', id: s.id }))} />)}</View>;
   })();
+
+  const dock = picked.size > 0 || queue.length > 0 ? (
+    <View testID="fees-dock" style={[styles.dock, { backgroundColor: colours.surface, borderTopColor: colours.line }]}>
+      <UbText testID="fees-dock-line" variant="caption" tone="muted">
+        {queue.length ? t('library.fees.next', { name: queue[0]?.name ?? '', count: queue.length }) : t('library.fees.selected', { count: picked.size, amount: rupees(pickedDue.toFixed(2)) })}
+      </UbText>
+      <View style={styles.row}>
+        {queue.length ? (
+          <>
+            <UbButton testID="fees-stop" variant="outline" style={styles.grow} onPress={() => setQueue([])}>{t('library.fees.stop')}</UbButton>
+            <UbButton testID="fees-remind-next" style={styles.grow} busy={busy} onPress={() => startQueue(queue)}>{t('library.fees.remindNext')}</UbButton>
+          </>
+        ) : (
+          <>
+            <UbButton testID="fees-collect-picked" variant="outline" style={styles.grow} disabled={pickedRows.length !== 1} onPress={() => pickedRows[0] && setCollecting(pickedRows[0])}>{t('library.home.collect')}</UbButton>
+            <UbButton testID="fees-remind-picked" style={styles.grow} busy={busy} onPress={() => startQueue(pickedRows)}>{t('library.fees.remindCount', { count: pickedRows.length })}</UbButton>
+          </>
+        )}
+      </View>
+    </View>
+  ) : null;
+
   return (
-    <UbScreen testID="screen-library-fees" title={t('library.fees.title')} footer={<LibraryTabs />}
+    <UbScreen testID="screen-library-fees" title={t('library.fees.title')} footer={<>{dock}<LibraryTabs /></>}
       icons={{ end: [{ icon: 'scan', label: t('library.fees.poster'), onPress: () => nav.push({ name: 'poster' }), testID: 'fees-poster' }] }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
@@ -229,20 +286,12 @@ export function FeesScreen(): React.JSX.Element {
             <UbText testID="fees-to-come" variant="rowTitle" tone="give" style={styles.grow}>{t('library.fees.toCome', { amount: rupees(page.toCome) })}</UbText>
           </View>
         ) : null}
-        <UbChips<FeeFilter> testID="fees-show" selected={fee} onSelect={(f) => { setFee(f); setStep(-1); }}
+        <UbChips<FeeFilter> testID="fees-show" selected={fee} onSelect={(f) => { setFee(f); setQueue([]); }}
           chips={(['over', 'soon', 'part', 'paid', 'hold', 'all'] as const).map((k) => ({ value: k, label: page ? t('library.students.chipCount', { label: t(`library.students.chip.${k}`), count: page.counts[k] }) : t(`library.students.chip.${k}`) }))} />
-        {fee === 'over' && rows.length && canWrite && step < 0 ? <UbButton testID="fees-remind" variant="outlineGive" onPress={() => setStep(0)}>{t('library.home.remindOverdue', { count: rows.length })}</UbButton> : null}
-        {current ? (
-          <View testID="fees-remind-card" style={[styles.card, styles.col, { backgroundColor: colours.surface }]}>
-            <UbText variant="caption" tone="muted">{t('library.fees.preview')} · {current.name}</UbText>
-            <UbText testID="fees-remind-text" variant="body">{words?.id === current.id ? words.text : t('library.common.loading')}</UbText>
-            <UbText variant="caption" tone="muted">{t('library.fees.oneAtATime')}</UbText>
-            <UbButton testID="fees-remind-send" variant="get" fullWidth disabled={words?.id !== current.id} onPress={send}>{t('library.fees.next', { name: current.name, count: rows.length - step })}</UbButton>
-          </View>
-        ) : null}
+        {fee === 'over' && overdue.length && canWrite && !queue.length && !picked.size ? <UbButton testID="fees-remind" variant="outlineGive" busy={busy} onPress={() => startQueue(overdue)}>{t('library.home.remindOverdue', { count: overdue.length })}</UbButton> : null}
         {body}
       </ScrollView>
-      {collecting ? <FeeSheet student={collecting} library="" onClose={() => setCollecting(null)} onSaved={reload} /> : null}
+      {collecting ? <FeeSheet student={collecting} library="" onClose={() => setCollecting(null)} onSaved={() => { setPickedFor({ fee, ids: new Set() }); reload(); }} /> : null}
     </UbScreen>
   );
 }
@@ -256,4 +305,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1, minWidth: 0 },
   pad: { padding: 16, gap: 12 },
+  tick: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  dock: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 8, borderTopWidth: 1 },
 });

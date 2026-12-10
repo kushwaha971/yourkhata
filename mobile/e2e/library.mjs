@@ -38,6 +38,10 @@ const shift = await http('PATCH', `/library/shifts/${morning?.id}`, { token, bod
 // The UPI ID an owner types in Settings, so the fee poster carries a QR.
 const upiSet = await http('PATCH', '/library/settings', { token, body: { upi_id: 'vidya@okaxis' } });
 check('seed: the UPI ID is set', upiSet.status === 200, `${upiSet.status} ${JSON.stringify(upiSet.json?.error ?? '').slice(0, 200)}`);
+// A student who joined two months ago and has paid nothing: overdue, so the bar's total is a real due.
+const joined = new Date(Date.now() - 62 * 86_400_000).toISOString().slice(0, 10);
+const late = await http('POST', '/library/students', { token, key: `late-${mobile}`, body: { name: 'Kiran Late', mobile: `7${mobile.slice(-9)}`, shift_id: morning?.id, seat: 10, joined_on: joined } });
+check('seed: an overdue student', late.status === 201, `${late.status} ${JSON.stringify(late.json?.error ?? '').slice(0, 200)}`);
 check('seed: 20 seats and a Morning shift at ₹800', seatsSet.status === 200 && shift.status === 200, `${seatsSet.status} ${shift.status} ${JSON.stringify(shift.json?.error ?? '').slice(0, 200)}`);
 
 const signIn = async () => {
@@ -195,6 +199,30 @@ for (const { size, density, hi } of SIZES) {
   fits(`Poster ${at}`, width);
   if (SHOTS) shot(`library-poster-${size}`);
   tap((await waitId('screen-library-poster-back', 5000)).hit);
+  // Pick your own to remind (the website's ticks and bar): the bar's total is the server's dues; Remind opens WhatsApp and the server logs it.
+  const strip = (await waitId('fees-show', 8000)).hit;
+  shell(`input swipe ${strip.x2 - 40} ${Math.round((strip.y1 + strip.y2) / 2)} ${strip.x1 + 40} ${Math.round((strip.y1 + strip.y2) / 2)} 300`);
+  tap((await waitId('fees-show-all', 8000)).hit);
+  const allFees = (await http('GET', '/library/fees?fee=all', { token })).json.data;
+  const firstAt = allFees.rows.findIndex((x) => Number(x.due) > 0);
+  const first = allFees.rows[firstAt];
+  check(`the server has someone with a fee due ${at}`, !!first && Number(first.due) > 0, JSON.stringify(allFees.rows.map((x) => [x.name, x.due])));
+  await waitId('fees-pick', 10000);
+  tap(dump().filter((n) => n.id === 'fees-pick')[firstAt]);
+  r = await waitId('fees-dock-line', 5000);
+  check(`picking ${first.name} shows the server's due ${rupeesOf(first.due)} in the bar ${at}`, (r.hit?.text ?? '').includes(rupeesOf(first.due)) && (r.hit?.text ?? '').startsWith('1'), r.hit?.text);
+  fits(`Fees picked ${at}`, width);
+  if (SHOTS) shot(`library-fees-picked-${size}`);
+  const sentBefore = JSON.stringify((await http('GET', '/library/messages', { token })).json.data ?? []).split('"fee_due"').length;
+  tap(byId('fees-remind-picked', dump()));
+  await sleep(4000);
+  launch();
+  await waitId('fees-dock', 10000);
+  const sentAfter = JSON.stringify((await http('GET', '/library/messages', { token })).json.data ?? []).split('"fee_due"').length;
+  check(`Remind opened WhatsApp and the server logged one fee reminder ${at}`, sentAfter === sentBefore + 1, `${sentBefore} → ${sentAfter}`);
+  tap(dump().filter((n) => n.id === 'fees-pick')[firstAt]);
+  r = await waitFor((n) => !byId('fees-dock', n), { timeout: 5000 });
+  check(`unticking clears the bar ${at}`, !!r, '');
   tap((await waitId('tab-more', 8000)).hit);
   tap((await scrollToId('more-expenses')).hit);
   tap((await waitId('expense-add', 10000)).hit);
