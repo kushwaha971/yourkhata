@@ -9,6 +9,7 @@ export type LibraryTab = 'home' | 'students' | 'seats' | 'fees' | 'more';
 export type LibraryRoute =
   | { readonly name: 'student'; readonly id: string }
   | { readonly name: 'counter' }
+  | { readonly name: 'poster' }
   | { readonly name: 'attendance' }
   | { readonly name: 'messages' }
   | { readonly name: 'money' }

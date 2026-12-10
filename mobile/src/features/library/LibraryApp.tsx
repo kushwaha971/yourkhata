@@ -11,6 +11,7 @@ import { AttendanceScreen, BooksScreen, LibraryExpensesScreen, LibraryMessagesSc
 import { FeesScreen, SeatsScreen } from './screens/SeatsFeesScreens';
 import { StudentScreen, StudentsScreen } from './screens/StudentsScreen';
 import { CounterScreen } from './screens/CounterScreen';
+import { PosterScreen } from './screens/PosterScreen';
 import { LibraryHomeScreen } from './screens/LibraryHomeScreen';
 
 /** Dev's Library menu rows that are not tabs. */
@@ -41,6 +42,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'notifications') return <NotificationsScreen onBack={pop} />;
   if (top?.name === 'student') return <StudentScreen key={top.id} id={top.id} />;
   if (top?.name === 'counter') return <CounterScreen />;
+  if (top?.name === 'poster') return <PosterScreen />;
   if (top?.name === 'attendance') return <AttendanceScreen />;
   if (top?.name === 'messages') return <LibraryMessagesScreen />;
   if (top?.name === 'money') return <MoneyScreen />;

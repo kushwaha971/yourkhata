@@ -4666,6 +4666,7 @@
   "library.poster.noUpi": "Add your UPI ID to print a QR on the poster.",
   "library.poster.print": "Print",
   "library.poster.qr": "Pay by UPI to {upi}",
+  "library.poster.share": "Share",
   "library.poster.scan": "Scan to pay by UPI",
   "library.remind.error": "Could not open WhatsApp. Try again.",
   "library.remind.noMobile": "{name} has no mobile number.",

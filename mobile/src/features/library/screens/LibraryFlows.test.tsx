@@ -21,6 +21,7 @@ const server = () =>
     if (call.url?.startsWith('/library/students/st1/payments?preview')) return ok({ months: 1, paid_to: '2027-01-01', credit: '0.00' });
     if (call.url === '/library/students/st1/payments' && call.method === 'POST') return { status: 201, body: { data: { id: 'p9', amount: '800.00', mode: 'cash', paid_on: '2026-12-06', months: 1, from_date: '2026-12-01', to_date: '2027-01-01', status: 'live', reason: '' }, meta: { student: { ...STUDENT, fee: 'paid', due: '0.00', paid_to: '2027-01-01' }, receipt: 'Received 800' } } };
     if (call.url?.startsWith('/library/students/st1/payments')) return ok([]);
+    if (call.url === '/library/fees/poster') return ok(poster);
     if (call.url?.startsWith('/library/fees')) return ok({ rows: [STUDENT], counts: COUNTS, collected: '4800.00', to_come: '1600.00', month: '2026-12-01' });
     if (call.url?.startsWith('/library/messages/text')) return ok({ text: 'Asha ji, your fee of ₹800 is due.', mobile: '9876543210' });
     if (call.url === '/library/students/st1/move') return ok({ ...STUDENT, seat: 15 });
@@ -43,10 +44,12 @@ const server = () =>
     return apiError(404, 'not_found');
   });
 let attendance: Record<string, unknown>[] = [];
+let poster: Record<string, unknown> = {};
 let studentOver: Record<string, unknown> = {};
 beforeEach(() => {
   attendance = [];
   studentOver = {};
+  poster = { name: 'Vidya Library', upi_id: 'vidya@upi', shifts: [{ name: 'Morning', monthly_fee: '800.00', full_day: false }, { name: 'Evening', monthly_fee: '0.00', full_day: false }], qr: { modules: ['101', '010', '101'] } };
 });
 
 describe('Library', () => {
@@ -156,6 +159,34 @@ describe('Library · Seats and Fees', () => {
     expect(screen.getByTestId('fees-to-come').props.children).toBe('₹1,600 still to come');
     await fireEvent.press(screen.getByTestId('fees-remind'));
     expect((await screen.findByTestId('fees-remind-text')).props.children).toBe('Asha ji, your fee of ₹800 is due.');
+  });
+  /** The website's fee poster with the UPI QR was missing on the phone: the wall had nothing to scan. */
+  it("Fees opens the poster: the server's fees and its QR, and Share sends the same words", async () => {
+    server();
+    const share = jest.spyOn(require('react-native').Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-fees'));
+    await fireEvent.press(await screen.findByTestId('fees-poster'));
+    expect((await screen.findByTestId('poster-name')).props.children).toBe('Vidya Library');
+    expect(screen.getAllByTestId('poster-shift-fee').map((n) => n.props.children)).toEqual(['₹800', '—']);
+    expect(screen.getByTestId('upi-qr')).toBeTruthy();
+    expect(screen.getByTestId('poster-upi').props.children).toBe('vidya@upi');
+    expect(screen.queryByTestId('poster-no-upi')).toBeNull();
+    await fireEvent.press(screen.getByTestId('poster-share'));
+    expect(share).toHaveBeenCalledWith({ message: 'Vidya Library\nMonthly fees\nMorning: ₹800\nEvening: —\n\nPay by UPI to vidya@upi' });
+    share.mockRestore();
+  });
+
+  it('without a UPI ID the poster has no QR and the owner is sent to Settings', async () => {
+    server();
+    poster = { ...poster, upi_id: '', qr: null };
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByTestId('tab-fees'));
+    await fireEvent.press(await screen.findByTestId('fees-poster'));
+    expect(await screen.findByText('Add your UPI ID to print a QR on the poster.')).toBeTruthy();
+    expect(screen.queryByTestId('upi-qr')).toBeNull();
+    await fireEvent.press(screen.getByTestId('poster-add-upi'));
+    expect(await screen.findByTestId('screen-library-settings')).toBeTruthy();
   });
 });
 

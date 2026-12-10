@@ -158,7 +158,7 @@ then what each phone layout draws.
 | A student who left | More → Join again (and no Hold or Leave) | More was hidden for them: no way back | **fixed** (10 Dec) — unit test |
 | Money | This month / Last month / This year | same | matches |
 | Fees | chips, remind the late ones one by one | same; picking your own set of students to remind is website-only | open |
-| Fee poster | a printable poster with the UPI QR | not on the phone | open — needs the QR on the phone |
+| Fee poster | a printable poster with the UPI QR | Fees → the QR button: the server's name, fees and its QR (drawn by `UbQrCode` from the server's modules, no library); no UPI ID → the note and, for the owner, Add UPI ID; Print is Share (a phone has no printer) | done — the QR in the screenshot decodes to the server's UPI link |
 | Books scan, Import students | desktop/camera extras | not on the phone | open (scan needs a dependency decision; import is desktop only) |
 
 ## 4 · Design conflicts for the owner

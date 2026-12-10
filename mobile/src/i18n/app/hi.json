@@ -4666,6 +4666,7 @@
   "library.poster.noUpi": "पोस्टर पर QR के लिए अपनी UPI ID डालें।",
   "library.poster.print": "प्रिंट करें",
   "library.poster.qr": "UPI से {upi} पर दें",
+  "library.poster.share": "शेयर करें",
   "library.poster.scan": "UPI से देने के लिए स्कैन करें",
   "library.remind.error": "WhatsApp नहीं खुला। फिर कोशिश करें।",
   "library.remind.noMobile": "{name} का मोबाइल नंबर नहीं है।",

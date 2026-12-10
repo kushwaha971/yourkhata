@@ -219,7 +219,8 @@ export function FeesScreen(): React.JSX.Element {
     return <View>{rows.map((s, i) => <StudentListRow key={s.id} s={s} today={today} first={i === 0} last={i === rows.length - 1} onPress={() => (canWrite ? setCollecting(s) : nav.push({ name: 'student', id: s.id }))} />)}</View>;
   })();
   return (
-    <UbScreen testID="screen-library-fees" title={t('library.fees.title')} footer={<LibraryTabs />}>
+    <UbScreen testID="screen-library-fees" title={t('library.fees.title')} footer={<LibraryTabs />}
+      icons={{ end: [{ icon: 'scan', label: t('library.fees.poster'), onPress: () => nav.push({ name: 'poster' }), testID: 'fees-poster' }] }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         {page ? (

@@ -35,6 +35,9 @@ const seatsSet = await http('PUT', '/library/seats', { token, body: { count: 20 
 const shifts = (await http('GET', '/library/shifts', { token })).json.data ?? [];
 const morning = shifts.find((x) => x.name === 'Morning') ?? shifts[0];
 const shift = await http('PATCH', `/library/shifts/${morning?.id}`, { token, body: { name: morning?.name, monthly_fee: '800', is_full_day: false } });
+// The UPI ID an owner types in Settings, so the fee poster carries a QR.
+const upiSet = await http('PATCH', '/library/settings', { token, body: { upi_id: 'vidya@okaxis' } });
+check('seed: the UPI ID is set', upiSet.status === 200, `${upiSet.status} ${JSON.stringify(upiSet.json?.error ?? '').slice(0, 200)}`);
 check('seed: 20 seats and a Morning shift at ₹800', seatsSet.status === 200 && shift.status === 200, `${seatsSet.status} ${shift.status} ${JSON.stringify(shift.json?.error ?? '').slice(0, 200)}`);
 
 const signIn = async () => {
@@ -177,6 +180,21 @@ for (const { size, density, hi } of SIZES) {
   check(`Fees shows the server's ${rupeesOf(fees.collected)} collected ${at}`, (r.hit?.text ?? '').includes(rupeesOf(fees.collected)), `${fees.collected} | ${r.hit?.text}`);
   fits(`Fees ${at}`, width);
   if (SHOTS) shot(`library-fees-${size}`);
+  // Fee poster (the website's, for the wall): the server's name, fees and UPI ID, and its QR drawn.
+  tap((await waitId('fees-poster', 8000)).hit);
+  const posterApi = (await http('GET', '/library/fees/poster', { token })).json.data;
+  r = await waitId('upi-qr', 10000);
+  const pn = dump();
+  check(`poster draws the QR ${at}`, !!r.hit && !!posterApi.qr, `${!!r.hit} ${!!posterApi.qr}`);
+  check(`poster shows the server's UPI ID ${posterApi.upi_id} ${at}`, byId('poster-upi', pn)?.text === posterApi.upi_id, byId('poster-upi', pn)?.text);
+  const m = posterApi.shifts.find((x) => Number(x.monthly_fee) > 0);
+  check(`poster shows ${m?.name} at ${rupeesOf(m?.monthly_fee)} ${at}`, texts(pn).includes(rupeesOf(m?.monthly_fee)) && texts(pn).some((x) => x === m?.name), texts(pn).slice(0, 20).join(' | '));
+  const q = r.hit;
+  const qw = q ? q.x2 - q.x1 : 0;
+  check(`the QR is square and half the screen wide or more ${at}`, !!q && Math.abs(qw - (q.y2 - q.y1)) <= 1 && qw >= width * 0.5, q ? `${qw}x${q.y2 - q.y1} of ${width}` : 'none');
+  fits(`Poster ${at}`, width);
+  if (SHOTS) shot(`library-poster-${size}`);
+  tap((await waitId('screen-library-poster-back', 5000)).hit);
   tap((await waitId('tab-more', 8000)).hit);
   tap((await scrollToId('more-expenses')).hit);
   tap((await waitId('expense-add', 10000)).hit);

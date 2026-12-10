@@ -17,6 +17,7 @@ export { UbSection } from './UbSection';
 export { UbSkeleton } from './UbSkeleton';
 export { UbSnackbar } from './UbSnackbar';
 export { UbStatusBanner } from './UbStatusBanner';
+export { UbQrCode } from './UbQrCode';
 export { UbTabBar, type UbTab } from './UbTabBar';
 export { UbText, type UbTextTone } from './UbText';
 export { UbTiles, type UbTile } from './UbTiles';
