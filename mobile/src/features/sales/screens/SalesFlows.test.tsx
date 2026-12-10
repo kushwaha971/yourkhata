@@ -293,6 +293,35 @@ describe('Business · Sales', () => {
     expect(calls.some((c) => c.url === '/sales/invoices' && c.method === 'POST')).toBe(false);
   });
 
+  /** A draft saved on another device meanwhile: the website asks Keep mine / Use server version; the phone showed a bare error. */
+  it('asks what to do when the draft was changed elsewhere: keep mine saves over it, use server reads it again', async () => {
+    const DRAFT = { ...BILL, status: 'draft', number: null, version: 4, lines: [{ ...BILL.lines[0], item_id: 'i1', unit_price: '380.00' }] };
+    let patches = 0;
+    server((call) => {
+      if (call.url === '/sales/invoices/1' && call.method === 'GET') return ok(DRAFT);
+      if (call.url === '/sales/invoices/1' && call.method === 'PATCH') {
+        patches += 1;
+        return patches <= 2 ? apiError(409, 'stale_version', { current_version: 7 }) : ok({ ...DRAFT, version: 8, grand_total: '1140.00' });
+      }
+      if (call.url === '/sales/invoices/1/issue') return ok({ ...BILL, number: 'INV/26-27/0011', grand_total: '1140.00' });
+      return null;
+    });
+    await openSales();
+    await fireEvent.press(await screen.findByText('Mehta Builders'));
+    await fireEvent.press(await screen.findByTestId('bill-edit'));
+    await screen.findByText('Ambuja Cement 50 kg');
+    await fireEvent.press(screen.getByTestId('new-bill-save'));
+    expect(await screen.findByText('This draft was changed on another device.')).toBeTruthy();
+    const gets = calls.filter((c) => c.url === '/sales/invoices/1' && c.method === 'GET').length;
+    await fireEvent.press(screen.getByTestId('bill-conflict-server'));
+    await waitFor(() => expect(calls.filter((c) => c.url === '/sales/invoices/1' && c.method === 'GET').length).toBe(gets + 1));
+    await fireEvent.press(await screen.findByTestId('new-bill-save'));
+    await fireEvent.press(await screen.findByTestId('bill-conflict-keep'));
+    await waitFor(() => expect(calls.some((c) => c.url === '/sales/invoices/1/issue')).toBe(true));
+    expect(calls.filter((c) => c.method === 'PATCH').map((c) => (c.data as { version?: number }).version)).toEqual([4, 4, 7]);
+    expect(calls.find((c) => c.url === '/sales/invoices/1/issue')?.data).toEqual({ version: 8 });
+  });
+
   /** The phone dropped drafts from Bills; the website lists them and opens one in the editor (`/edit`). */
   it('lists a saved draft as Draft, with no number, and opens it straight in the editor', async () => {
     const DRAFT = { ...BILL, id: 'd5', status: 'draft', number: null, version: 2, lines: [{ ...BILL.lines[0], item_id: 'i1' }] };

@@ -85,6 +85,9 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
   const keys = useRef({ draft: newKey(), issue: newKey() });
   // An edited draft: read once, its version kept for the save. Until it is read nothing can be saved.
   const [editing, setEditing] = useState<{ version: number | null; number: string; failed?: boolean } | null>(null);
+  // 409 `stale_version`: the draft was saved on another device since it was read here (the website's conflict dialog).
+  const [conflict, setConflict] = useState<{ current: number | null } | null>(null);
+  const [reread, setReread] = useState(0);
   const draftPath = editId ? (docKind ? `${FLOW_PATH[docKind]}/${encodeURIComponent(editId)}` : SALES_PATHS.ONE(editId)) : '';
   useEffect(() => {
     if (!editId) return;
@@ -106,7 +109,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
         setError(t('app.common.errorBody'));
       });
     return () => controller.abort();
-  }, [editId, docKind, t]);
+  }, [editId, docKind, t, reread]);
 
   // The shop's items, narrowed as the merchant types (300 ms settle).
   useEffect(() => {
@@ -161,7 +164,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
   };
   const offerScheme = preview?.offer ? running.find((r) => r.code === preview.offer?.scheme.code) : undefined;
 
-  const save = async () => {
+  const save = async (version?: number | null) => {
     if (!lines.length) return;
     // An estimate, order or challan is sent to someone: the server will not send one without a customer.
     if (docKind && !party) return setError(t('app.sales.customerRequired'));
@@ -170,7 +173,7 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
     if (editId) {
       try {
         if (!editing || editing.failed) return;
-        const saved = await updateDraft(draftPath, { version: editing.version, partyId: party?.id ?? null, lines });
+        const saved = await updateDraft(draftPath, { version: version !== undefined ? version : editing.version, partyId: party?.id ?? null, lines });
         setEditing({ ...editing, version: saved.version });
         if (docKind) {
           dispatch(snackbarShown({ message: t('app.sales.draftSaved', { amount: rupees(saved.total) }) }));
@@ -182,7 +185,10 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
         nav.replace({ name: 'bill', id: editId });
       } catch (thrown) {
         const p = toApiError(thrown);
-        setError(p.status === 0 ? t('app.sales.offlineSave') : (p.message ?? t('app.common.errorBody')));
+        if (p.code === 'stale_version') {
+          const current = Number(p.details?.current_version);
+          setConflict({ current: Number.isFinite(current) ? current : null });
+        } else setError(p.status === 0 ? t('app.sales.offlineSave') : (p.message ?? t('app.common.errorBody')));
       } finally {
         setSaving(false);
       }
@@ -389,6 +395,22 @@ export function NewBillScreen({ partyId, partyName, order, siteId, vehicle: vehi
           setSheet(false);
         }}
       />
+      <UbActionSheet open={!!conflict} onClose={() => setConflict(null)} title={t('sales.draft.conflictTitle')} closeLabel={t('moneybook.common.close')}>
+        <UbText variant="body" tone="ink2">{t('sales.draft.conflictBody')}</UbText>
+        <UbButton testID="bill-conflict-keep" fullWidth onPress={() => {
+          // Keep mine: save again over the version now on the server, as the website's conflictResolved does.
+          const current = conflict?.current ?? null;
+          setConflict(null);
+          if (editing) setEditing({ ...editing, version: current });
+          void save(current);
+        }}>{t('sales.draft.keepMine')}</UbButton>
+        <UbButton testID="bill-conflict-server" variant="outline" fullWidth onPress={() => {
+          // Use the saved one: drop this phone's changes and read the draft again.
+          setConflict(null);
+          setEditing(null);
+          setReread((n) => n + 1);
+        }}>{t('sales.draft.useServer')}</UbButton>
+      </UbActionSheet>
     </UbScreen>
   );
 }
