@@ -230,7 +230,7 @@ export const otpFor = async (mobile, timeout = 10000) => {
   const tail = mobile.slice(-3);
   const end = Date.now() + timeout;
   while (Date.now() < end) {
-    const codes = [...logSince().matchAll(/to=\+91…(\d{3}) body=(\d{6}) is your/g)].filter((m) => m[1] === tail);
+    const codes = [...logSince().matchAll(/to=\+91…(\d{3}) body=(\d{6}) /g)].filter((m) => m[1] === tail);
     if (codes.length) return codes[codes.length - 1][2];
     await sleep(300);
   }

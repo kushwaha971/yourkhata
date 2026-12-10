@@ -21,7 +21,7 @@ import { BRAND } from '../../../theme';
 import { todayIst } from '../../../utils/dates';
 import { markReady } from '../../../utils/perf';
 import { signOut } from '../../auth/redux/authThunks';
-import { useBusinessNav } from '../../business/navigation';
+import { useBusinessNavOrNull } from '../../business/navigation';
 import { shortDate } from '../../moneybook/view-model/moneybookDisplay';
 import {
   listDevices,
@@ -41,10 +41,10 @@ type Sheet =
  * this account, this one marked; Rename and Log out for the others, and Log
  * out everywhere — which signs this phone out too, as dev says it will.
  */
-export function DevicesScreen(): React.JSX.Element {
+export function DevicesScreen({ onBack }: Readonly<{ onBack?: () => void }> = {}): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const nav = useBusinessNav();
+  const nav = useBusinessNavOrNull();
   const today = todayIst();
   const [devices, setDevices] = useState<Device[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -111,7 +111,7 @@ export function DevicesScreen(): React.JSX.Element {
       title={t('sessions.title')}
       back={{
         label: t('app.common.back'),
-        onPress: nav.pop,
+        onPress: () => (onBack ? onBack() : nav?.pop()),
         testID: 'devices-back',
       }}
     >

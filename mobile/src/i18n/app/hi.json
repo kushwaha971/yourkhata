@@ -2179,6 +2179,8 @@
   "team.access.tab.members": "सदस्य",
   "team.access.useGroupAgain": "फिर से समूह वाला करें",
   "team.access.whatTheyCanDo": "वे {app} में क्या कर सकते हैं",
+  "tenant.apps.primaryError": "मुख्य नहीं बना। फिर से कोशिश करें।",
+  "tenant.apps.primarySet": "★ {name} अब आपका मुख्य है। लॉगिन के बाद यही खुलेगा।",
   "tenant.role.accountant": "लेखाकार",
   "tenant.role.admin": "प्रबंधक",
   "tenant.role.moduleFallback": "फ़ीचर की भूमिका",

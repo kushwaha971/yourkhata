@@ -2179,6 +2179,8 @@
   "team.access.tab.members": "Members",
   "team.access.useGroupAgain": "Use group again",
   "team.access.whatTheyCanDo": "What they can do in {app}",
+  "tenant.apps.primaryError": "Could not set your Primary. Try again.",
+  "tenant.apps.primarySet": "★ {name} is now your Primary. It opens after you log in.",
   "tenant.role.accountant": "Accountant",
   "tenant.role.admin": "Admin",
   "tenant.role.moduleFallback": "Feature role",

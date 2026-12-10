@@ -35,12 +35,12 @@ does not have, and branding was saved but never shown. This table replaces it.
 |---|---|---|---|
 | Name | yes | yes | matches |
 | Change mobile (code to the new number) | yes | yes | matches |
-| Language | yes | in More, not here | missing here |
+| Language | yes | English / हिंदी here (and in More), saved to the account | **fixed** (10 Dec). The app is rebuilt in the new language and opens Home, as More's language already did (Android keeps English text widths otherwise) |
 | Look (theme) | yes | yes | fixed (9 Dec) |
-| Which app opens first | yes | no | missing |
-| Your businesses and your role in each | yes | no | missing |
-| Devices | link | in More | missing here |
-| Sign out | yes | in More | missing here |
+| Which app opens first | yes | "Open when I sign in": every app in every business you belong to (`/memberships/apps`), saved with `PATCH /memberships/{id}` | **fixed** (10 Dec) — `e2e/profile.mjs` picks the shop, reads it back from the server, signs out and in, and the shop opens |
+| Your businesses and your role in each | yes | same, from the session | **fixed** (10 Dec) |
+| Devices | link | Signed-in devices, here in every app | **fixed** (10 Dec) |
+| Sign out | yes | here and in More | **fixed** (10 Dec) |
 
 ## 3 · Screens
 

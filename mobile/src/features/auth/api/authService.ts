@@ -161,6 +161,15 @@ export const appsPerBusiness = async (signal?: AbortSignal): Promise<Readonly<Re
 };
 
 /**
+ * PATCH /memberships/{id} `{ is_default: true, primary_app }` — dev's
+ * setDefaultMembership: the business and app that open after sign-in. Only
+ * `true` is sent; the server clears the previous default itself.
+ */
+export const setDefaultMembership = async (membershipId: string, primaryApp: string): Promise<void> => {
+  await api.patch(`/memberships/${membershipId}`, { is_default: true, primary_app: primaryApp });
+};
+
+/**
  * PATCH /auth/me — the signed-in person's language, as dev's saveMyProfile.
  * Setting it only on the phone lasted until the next reload: the session
  * came back with the account's language and the app turned English again

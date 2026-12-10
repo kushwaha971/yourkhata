@@ -148,6 +148,9 @@ export function BusinessNavProvider({ children }: Readonly<{ children: ReactNode
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }
 
+/** The Business app's stack, or null in another app (Your profile opens Devices from every app). */
+export const useBusinessNavOrNull = (): Nav | null => useContext(NavContext);
+
 export const useBusinessNav = (): Nav => {
   const nav = useContext(NavContext);
   if (!nav) throw new Error('useBusinessNav outside BusinessNavProvider');

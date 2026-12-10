@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
+  UbActionSheet,
   UbChips,
   UbButton,
+  UbListRow,
+  UbSelectField,
+  UbSheetOption,
   UbField,
   UbOtpInput,
   UbScreen,
@@ -15,15 +19,19 @@ import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useColours } from '../../../theme';
 import { saveTheme, type ThemeMode } from '../../../theme/themeStore';
-import { themeChanged } from '../../../store/appSlice';
+import { localeChanged, themeChanged } from '../../../store/appSlice';
 
 const THEME_MODES: readonly ThemeMode[] = ['light', 'dark'];
 import {
+  appsPerBusiness,
   confirmMobileChange,
   requestMobileChange,
+  saveMyLocale,
   saveMyName,
+  setDefaultMembership,
 } from '../../auth/api/authService';
-import { refreshSession } from '../../auth/redux/authThunks';
+import { refreshSession, signOut } from '../../auth/redux/authThunks';
+import { DevicesScreen } from './DevicesScreen';
 import { formatMobile } from '../../auth/view-model/authDisplay';
 
 const TEN = /^\d{0,10}$/;
@@ -32,7 +40,10 @@ const TEN = /^\d{0,10}$/;
  * Your profile, dev's `/settings/me`: your name, the mobile you sign in
  * with, and changing it in dev's two steps — a WhatsApp code to the new
  * number, then the code — after which that number signs in and every
- * business and its data stay as they were.
+ * business and its data stay as they were. Then, as the website's page:
+ * App for you — language, look and which business and app open after sign-in
+ * (from every app in every business you belong to); your businesses with your
+ * role in each; Signed-in devices; Sign out.
  */
 export function MyProfileScreen({
   onBack,
@@ -54,6 +65,46 @@ export function MyProfileScreen({
   const [code, setCode] = useState('');
   const [mobileError, setMobileError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const locale = useAppSelector(s => s.app.locale);
+  const [picking, setPicking] = useState(false);
+  const [devices, setDevices] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [settingPrimary, setSettingPrimary] = useState(false);
+  const usable = useMemo(
+    () => (session?.tenants ?? []).filter(row => (row.status || 'active') === 'active'),
+    [session?.tenants],
+  );
+  const [appsOf, setAppsOf] = useState<Readonly<Record<string, readonly string[]>>>({});
+  useEffect(() => {
+    const c = new AbortController();
+    appsPerBusiness(c.signal).then(setAppsOf, () => undefined);
+    return () => c.abort();
+  }, [usable]);
+  const places = usable.flatMap(row =>
+    (appsOf[row.id] ?? (row.primaryApp ? [row.primaryApp] : [])).map(app => ({
+      value: `${row.id}|${app}`,
+      label: `${t(`app.name.${app}`)} · ${row.name}`,
+    })),
+  );
+  const opens = usable.find(row => row.isDefault) ?? null;
+  const opensValue = opens?.primaryApp ? `${opens.id}|${opens.primaryApp}` : null;
+  const onOpens = async (next: string) => {
+    setPicking(false);
+    const [tenantId, app] = next.split('|');
+    const row = usable.find(r => r.id === tenantId);
+    if (!row?.membershipId || !app || next === opensValue) return;
+    setSettingPrimary(true);
+    try {
+      await setDefaultMembership(row.membershipId, app);
+      void dispatch(refreshSession());
+      dispatch(snackbarShown({ message: t('tenant.apps.primarySet', { name: row.name }) }));
+    } catch {
+      dispatch(snackbarShown({ message: t('tenant.apps.primaryError') }));
+    } finally {
+      setSettingPrimary(false);
+    }
+  };
+  const roleWord = (role: string) => (role ? t(`tenant.role.${role}`) : '');
 
   const saveName = async () => {
     if (!name.trim()) return setNameError(t('settings.me.nameRequired'));
@@ -107,6 +158,8 @@ export function MyProfileScreen({
       setBusy(false);
     }
   };
+
+  if (devices) return <DevicesScreen onBack={() => setDevices(false)} />;
 
   return (
     <UbScreen
@@ -250,7 +303,20 @@ export function MyProfileScreen({
           ) : null}
         </View>
         <View style={[styles.card, { backgroundColor: colours.surface }]}>
-          <UbText variant="sectionHead">{t('settings.me.look')}</UbText>
+          <UbText variant="sectionHead">{t('settings.me.app')}</UbText>
+          <UbText variant="caption" tone="muted">{t('settings.me.appHint')}</UbText>
+          <UbText variant="fieldLabel" tone="ink2">{t('settings.me.language')}</UbText>
+          <UbChips<'en' | 'hi'>
+            testID="me-language"
+            selected={locale}
+            onSelect={l => {
+              dispatch(localeChanged(l));
+              // Saved to the account, so the website and the next sign-in keep it; quietly, as More does.
+              void saveMyLocale(l).catch(() => undefined);
+            }}
+            chips={[{ value: 'en', label: 'English' }, { value: 'hi', label: 'हिंदी' }]}
+          />
+          <UbText variant="fieldLabel" tone="ink2">{t('settings.me.look')}</UbText>
           <UbChips<ThemeMode>
             testID="me-look"
             selected={theme}
@@ -263,8 +329,37 @@ export function MyProfileScreen({
               label: t(`settings.me.look.${mode}`),
             }))}
           />
+          <UbSelectField
+            testID="me-opens"
+            label={t('settings.me.opens')}
+            value={places.find(p => p.value === opensValue)?.label}
+            hint={t('settings.me.opensHint')}
+            onPress={() => !settingPrimary && places.length && setPicking(true)}
+          />
         </View>
+        <View style={[styles.card, { backgroundColor: colours.surface }]}>
+          <UbText variant="sectionHead">{t('settings.me.businesses')}</UbText>
+          <View testID="me-businesses">
+            {usable.map((row, i) => (
+              <View key={row.id} testID="me-business" style={[styles.business, i < usable.length - 1 && { borderBottomColor: colours.line, borderBottomWidth: StyleSheet.hairlineWidth }]}>
+                <UbText variant="body" style={styles.grow}>{row.name}</UbText>
+                <UbText testID="me-business-role" variant="body" tone="ink2" align="right" style={styles.role}>{roleWord(row.role)}</UbText>
+              </View>
+            ))}
+          </View>
+        </View>
+        <View>
+          <UbListRow testID="me-devices" title={t('settings.me.devices')} icon="phone" first last chevron onPress={() => setDevices(true)} />
+        </View>
+        <UbButton testID="me-sign-out" variant="outlineGive" fullWidth busy={leaving} onPress={() => { setLeaving(true); void dispatch(signOut()); }}>
+          {t('settings.me.signOut')}
+        </UbButton>
       </ScrollView>
+      <UbActionSheet open={picking} onClose={() => setPicking(false)} title={t('settings.me.opens')} closeLabel={t('app.common.back')}>
+        {places.map(p => (
+          <UbSheetOption key={p.value} testID={`me-opens-${p.value}`} label={p.label} selected={p.value === opensValue} onPress={() => void onOpens(p.value)} />
+        ))}
+      </UbActionSheet>
     </UbScreen>
   );
 }
@@ -272,4 +367,8 @@ export function MyProfileScreen({
 const styles = StyleSheet.create({
   list: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 12, flexGrow: 1 },
   card: { borderRadius: 24, padding: 16, gap: 10 },
+  business: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  grow: { flex: 1, minWidth: 0 },
+  // Room beyond its own width: Devanagari sized to itself was drawn narrower than it is ("मालिक" as "मालि", 720 px, 10 Dec).
+  role: { flexShrink: 0, minWidth: '28%' },
 });
