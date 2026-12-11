@@ -274,3 +274,21 @@ the CSV to Android's share sheet as text (Drive and Save keep it, WhatsApp
 sends it), because writing a file needs a file-system package (ADR-021). The
 content is the server's file byte for byte.
 
+
+## 5 · Decided (owner, 11 Dec: "whatever is best for a busy business")
+
+The owner left the open items to judgement. Each was decided for the
+shopkeeper at a busy counter, inside ADR-021 (no new packages) and this
+branch's scope (`mobile/` only):
+
+| Item | Decision | Why |
+|---|---|---|
+| CSV export | **Keep the share sheet.** | A shopkeeper exports to send the list to an accountant or keep it in Drive; the share sheet does both in one tap, and WhatsApp is where the accountant is. A saved file would need a file-system package and a second step to send it anyway. |
+| Contacts picker | **Not added.** | Needs a contacts package (ADR-021) and the READ_CONTACTS permission, which merchants distrust. Typing a name and ten digits is quick, and the number is checked as it is typed. |
+| Book scan (ISBN camera) | **Not added.** | Needs a camera package (ADR-021). Search by title or ISBN typed covers it; a library adds books rarely, not at a busy counter. |
+| Student import | **Stays on the website.** | A one-time setup from a spreadsheet, which lives on a computer, not a phone. |
+| Print labels | **Stays a link to the website.** | Label printers are connected to the shop's computer; it is desk work done once per stock arrival. |
+| Money Book due today / overdue / upcoming, failed sends, automatic SMS | **Not built.** | The Money Book has no promised date to bucket by, its reminders are WhatsApp sent by hand (they cannot fail unseen), and automatic SMS costs money per message (DEC-012: nothing paid for until the platform earns). The Reminders tab's "not reminded first" order already puts the next person to chase on top. Revisit if the server gains a promise date for the Money Book. |
+
+Nothing on this list is a broken or missing everyday task: billing, money in
+and out, stock, dues and reminders all match the website.
