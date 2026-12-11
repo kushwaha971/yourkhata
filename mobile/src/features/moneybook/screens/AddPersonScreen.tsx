@@ -127,7 +127,9 @@ export function AddPersonScreen({
           value={name}
           onChangeText={setName}
           error={errors.name}
-          autoFocus
+          // With contacts on offer the form opens without the keyboard: on a small phone the keyboard
+          // scrolled the form to Name and put Pick from phone contacts out of sight above it.
+          autoFocus={!!edit || !canPickContact()}
           autoCapitalize="words"
           maxLength={80}
           returnKeyType="next"
