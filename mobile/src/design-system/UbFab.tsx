@@ -5,6 +5,7 @@ import { useScript } from '../i18n/useFont';
 import { BRAND } from '../theme';
 
 import { UbIcon } from './UbIcon';
+import { UbGradient } from './UbGradient';
 import { UbText } from './UbText';
 
 /**
@@ -22,6 +23,9 @@ function UbFabBase({ label, onPress, aboveTabs, testID }: Readonly<{ label: stri
       testID={testID}
       style={({ pressed }) => [styles.fab, { bottom: aboveTabs ? 16 : 28 }, pressed && styles.pressed]}
     >
+      <View style={styles.bg} pointerEvents="none">
+        <UbGradient circles={false} />
+      </View>
       <View style={styles.plus}>
         <UbIcon name="plus" size={24} strokeWidth={2.6} color={BRAND.teal} />
       </View>
@@ -56,6 +60,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   plus: { width: 44, height: 44, borderRadius: 22, backgroundColor: BRAND.white, alignItems: 'center', justifyContent: 'center' },
+  // The brand gradient (owner, 11 Dec), clipped to the pill so the shadow stays.
+  bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 30, overflow: 'hidden' },
   pressed: { transform: [{ scale: 0.98 }] },
 });
 
