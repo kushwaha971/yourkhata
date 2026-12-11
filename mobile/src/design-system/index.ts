@@ -33,3 +33,4 @@ export { UbDayStrip, type UbDay } from './UbDayStrip';
 export { UbQtyDock } from './UbQtyDock';
 export { fieldEdge } from './fieldEdge';
 export { UbLogo } from './UbLogo';
+export { UbGradient } from './UbGradient';

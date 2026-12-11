@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BRAND } from '../theme';
 
+import { UbGradient } from './UbGradient';
 import { UbText } from './UbText';
 
 /**
@@ -27,6 +28,7 @@ function UbBalanceCardBase({
   if (!main && !side) return null;
   return (
     <View testID={testID} style={[styles.card, { backgroundColor: BRAND.teal }]}>
+      <UbGradient />
       <View style={styles.top}>
         {main ? (
           <View style={styles.main} accessible accessibilityLabel={`${main.label}: ${main.value}${main.sub ? `, ${main.sub}` : ''}`}>
@@ -76,7 +78,7 @@ function UbBalanceCardBase({
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 24, padding: 16, gap: 14 },
+  card: { borderRadius: 24, padding: 16, gap: 14, overflow: 'hidden' },
   top: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   main: { flex: 1, minWidth: 0 },
   side: { flexShrink: 1, alignItems: 'flex-end', maxWidth: '50%' },

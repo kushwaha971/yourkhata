@@ -74,7 +74,7 @@ const TEAL_SUB = '#c7e7ea';
 
 /** WLB-01: a business's own colour, set by the root before it draws; null is the product's teal. */
 let brandHex: string | null = null;
-const mix = (hex: string, to: string, t: number): string => {
+export const mix = (hex: string, to: string, t: number): string => {
   const a = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const b = [1, 3, 5].map((i) => parseInt(to.slice(i, i + 2), 16));
   return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');

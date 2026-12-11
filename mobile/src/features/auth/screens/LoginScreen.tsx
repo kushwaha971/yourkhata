@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
@@ -9,6 +10,7 @@ import type { ApiError } from '../../../api/client';
 import {
   UbButton,
   UbField,
+  UbGradient,
   UbLogo,
   UbOtpInput,
   UbStatusBanner,
@@ -75,6 +77,7 @@ export function LoginScreen(): React.JSX.Element {
   const codeLabel = t('auth.otp.codeLabel', { length: codeLength });
   const colours = useColours();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const keyboard = useKeyboardAwareScroll();
   const [keyboardUp, setKeyboardUp] = useState(false);
   useEffect(() => {
@@ -178,6 +181,7 @@ export function LoginScreen(): React.JSX.Element {
 
   const header = (
     <View style={[styles.header, { paddingTop: insets.top + (keyboardUp ? 12 : 40) }]}>
+      <UbGradient base={SIGN_IN_TEAL} />
       <View style={styles.logoRow}>
         <UbLogo testID="login-logo" onBrand size={keyboardUp ? 36 : 48} />
       </View>
@@ -186,6 +190,10 @@ export function LoginScreen(): React.JSX.Element {
           {otp ? t(viaWhatsApp ? 'app.login.checkWhatsApp' : 'app.login.checkSms') : `${t('app.login.hello')}\n${t('app.login.tagline')}`}
         </UbText>
       )}
+      {/* Option A1 (owner, 11 Dec): the header ends in a wave, not a straight edge. */}
+      <Svg style={styles.wave} width={screenWidth + 4} height={44} viewBox="0 0 390 44" preserveAspectRatio="none" pointerEvents="none">
+        <Path d="M0 22 C 70 0, 140 0, 200 20 S 330 44, 390 14 L 390 44 L 0 44 Z" fill={colours.surface} />
+      </Svg>
     </View>
   );
 
@@ -286,10 +294,11 @@ const SIGN_IN_TEAL = '#0E7C86';
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { paddingHorizontal: 24, paddingBottom: 44, gap: 18 },
+  header: { paddingHorizontal: 24, paddingBottom: 56, gap: 18, overflow: 'hidden' },
+  wave: { position: 'absolute', left: -2, bottom: -1 },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   hello: { lineHeight: 36 },
-  sheet: { flex: 1, marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 16, overflow: 'hidden' },
+  sheet: { flex: 1, paddingTop: 4 },
   body: { paddingHorizontal: 16, paddingTop: 8, gap: 16 },
   titles: { gap: 6, paddingTop: 12 },
   linkHit: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
