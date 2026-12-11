@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { UbActionSheet, UbButton, UbEmptyState, UbField, UbHeroHeader, UbListRow, UbSheetOption, UbSkeleton, UbText, UbToggleRow } from '../../../design-system';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -13,8 +13,8 @@ import { formatMobile } from '../../auth/view-model/authDisplay';
 import { useRemind } from '../hooks/useRemind';
 import { useMoneyBookNav } from '../navigation';
 import { selectMoneyBook, showRemovedSet } from '../redux/moneybookSlice';
-import { fetchPersonBook, takeBackEntry } from '../redux/moneybookThunks';
-import { balanceWords, byDay, shortDate, dayLabel, rupees, sideOf, timeOfDay } from '../view-model/moneybookDisplay';
+import { fetchPersonBook, setPersonPromise, takeBackEntry } from '../redux/moneybookThunks';
+import { addDaysIso, promiseBucket, balanceWords, byDay, shortDate, dayLabel, rupees, sideOf, timeOfDay } from '../view-model/moneybookDisplay';
 
 /**
  * One person's book, as the canvas draws it (Money Book screen 6): the teal
@@ -34,6 +34,7 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [promising, setPromising] = useState(false);
   const removeKey = useRef(newEntryKey());
   const today = useMemo(() => todayIst(), []);
   const { remind, busyId } = useRemind();
@@ -169,6 +170,17 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
           </View>
         </View>
       ) : null}
+      {/* The day they promised to pay (owner, 11 Dec): what Reminders sorts into late, today and coming. */}
+      {shown && side === 'get' ? (
+        <Pressable testID="person-promise" accessibilityRole="button" onPress={() => setPromising(true)}
+          style={[styles.promise, { backgroundColor: colours.surface, borderBottomColor: colours.line }]}>
+          <UbText variant="body" tone={promiseBucket(shown, today) === 'late' ? 'give' : shown.promiseOn ? 'ink' : 'teal'}>
+            {shown.promiseOn
+              ? t(promiseBucket(shown, today) === 'late' ? 'app.promise.late' : 'app.promise.on', { date: shortDate(shown.promiseOn, today) })
+              : t('app.promise.add')}
+          </UbText>
+        </Pressable>
+      ) : null}
       <ScrollView contentContainerStyle={[styles.list, !entries.length && styles.grow]}>{body}</ScrollView>
       <View style={[styles.footer, { backgroundColor: colours.surface, borderTopColor: colours.line }]}>
         <View style={styles.dual}>
@@ -180,6 +192,20 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
           </UbButton>
         </View>
       </View>
+      <UbActionSheet open={promising} onClose={() => setPromising(false)} title={t('app.promise.title')} closeLabel={t('moneybook.common.close')}>
+        {[0, 1, 3, 7, 15, 30].map((n) => {
+          const day = addDaysIso(today, n);
+          return (
+            <UbSheetOption key={n} testID={`promise-${n}`} selected={shown?.promiseOn === day}
+              label={n === 0 ? t('app.promise.today') : n === 1 ? t('app.promise.tomorrow') : shortDate(day, today)}
+              onPress={() => { setPromising(false); void dispatch(setPersonPromise({ id, day })); }} />
+          );
+        })}
+        {shown?.promiseOn ? (
+          <UbSheetOption testID="promise-clear" selected={false} label={t('app.promise.clear')}
+            onPress={() => { setPromising(false); void dispatch(setPersonPromise({ id, day: null })); }} />
+        ) : null}
+      </UbActionSheet>
       <UbActionSheet open={menu} onClose={() => setMenu(false)} title={shown?.name ?? ''} closeLabel={t('moneybook.common.close')}>
         <UbSheetOption
           testID="person-edit"
@@ -259,4 +285,5 @@ const styles = StyleSheet.create({
   toggle: { gap: 8 },
   quick: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1 },
   note: { paddingHorizontal: 4, paddingTop: 4 },
+  promise: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderBottomWidth: 1 },
 });

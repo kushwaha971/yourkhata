@@ -318,6 +318,51 @@ describe('Money Book flows', () => {
     expect(await screen.findByText(/WhatsApp · Hi Ramesh, ₹1,200 is pending\./)).toBeTruthy();
   });
 
+  /**
+   * The promised day (owner, 11 Dec): Reminders sorts people into Late, Due
+   * today and Coming, and opens on Late, so the person to chase is first.
+   */
+  it('buckets people by the day they promised, late first', async () => {
+    const today = todayIst();
+    const shift = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    book((call) => {
+      if (call.url === '/moneybook/people') return ok([
+        person('p1', 'Ramesh Kumar', '1200.00', { mobile: '9876543210', promise_on: shift(-2) }),
+        person('p2', 'Sita Devi', '500.00', { mobile: '9876543211', promise_on: today }),
+        person('p3', 'Mohan Lal', '800.00', { mobile: '9876543212', promise_on: shift(5) }),
+        person('p4', 'Paid Up', '-100.00', { promise_on: shift(-1) }),
+      ], PEOPLE_META(4));
+      if (call.url === '/moneybook/reminders') return ok([], { page: 1, page_size: 100, total: 0 });
+      return undefined;
+    });
+    await renderApp({ signedIn: true });
+    await screen.findByText('Ramesh Kumar');
+    await fireEvent.press(screen.getByTestId('tab-reminders'));
+    expect(await screen.findByText('Late · 1')).toBeTruthy();
+    expect(screen.getByText('Due today · 1')).toBeTruthy();
+    expect(screen.getByText('Coming · 1')).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByTestId('reminder-row')).toHaveLength(1));
+    expect(screen.getByText(/Promised .* · late/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('reminder-chips-coming'));
+    await waitFor(() => expect(screen.getByText('Mohan Lal')).toBeTruthy());
+    expect(screen.queryByText('Paid Up')).toBeNull();
+  });
+
+  it('sets the day a person promised to pay', async () => {
+    const tomorrow = new Date(Date.parse(`${todayIst()}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    book((call) =>
+      call.url === '/moneybook/people/p1' && call.method === 'PATCH'
+        ? ok(person('p1', 'Ramesh Kumar', '1200.00', { mobile: '9876543210', promise_on: tomorrow }))
+        : undefined,
+    );
+    await renderApp({ signedIn: true });
+    await fireEvent.press(await screen.findByText('Ramesh Kumar'));
+    await fireEvent.press(await screen.findByTestId('person-promise'));
+    await fireEvent.press(await screen.findByTestId('promise-1'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.data).toEqual({ promise_on: tomorrow }));
+    expect(await screen.findByText(/^Promised to pay /)).toBeTruthy();
+  });
+
   it('moves between the five tabs', async () => {
     book((call) => {
       if (call.url === '/moneybook/report') return ok([], { page: 1, page_size: 100, total: 0, summary: { you_gave: '0.00', you_got: '0.00', to_get_now: '0', to_give_now: '0', people_to_get: 0, people_to_give: 0 } });

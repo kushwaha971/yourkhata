@@ -86,3 +86,18 @@ export const balanceWords = (balance: string, t: TranslateFn): string => {
   if (side === 'settled') return t('app.person.settled');
   return t(side === 'get' ? 'moneybook.balance.toGet' : 'moneybook.balance.toGive', { amount: rupees(balance) });
 };
+
+/** `iso` moved by `n` days (calendar days, no time zone drift). */
+export const addDaysIso = (iso: string, n: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+export type PromiseBucket = 'late' | 'today' | 'coming';
+/**
+ * Where a person sits on Reminders by the day they promised (owner, 11 Dec):
+ * late, due today, or coming. Null when nothing is promised or they no longer
+ * owe — a promise already kept is not a reminder.
+ */
+export const promiseBucket = (p: { balance: string; promiseOn: string | null }, today: string): PromiseBucket | null => {
+  if (!p.promiseOn || !(Number(p.balance) > 0)) return null;
+  if (p.promiseOn < today) return 'late';
+  return p.promiseOn === today ? 'today' : 'coming';
+};

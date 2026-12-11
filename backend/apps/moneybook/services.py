@@ -91,6 +91,19 @@ def get_person(*, owner: Any, person_id: Any, lock: bool = False) -> Person:
     return person
 
 
+def _clean_promise(value: Any) -> Any:
+    """A promised day is today or later, or empty to clear it; a past day is a typo."""
+    if value in (None, ""):
+        return None
+    try:
+        day = dt.date.fromisoformat(str(value))
+    except ValueError:
+        raise ValidationFailed({"promise_on": [_("Choose a date.")]}) from None
+    if day < today():
+        raise ValidationFailed({"promise_on": [_("Choose today or a later day.")]})
+    return day
+
+
 def update_person(*, owner: Any, person_id: Any, data: dict) -> Person:
     with transaction.atomic():
         person = get_person(owner=owner, person_id=person_id, lock=True)
@@ -102,6 +115,8 @@ def update_person(*, owner: Any, person_id: Any, data: dict) -> Person:
             person.name = clean
         if "mobile" in data:
             person.mobile = _clean_mobile(data["mobile"])
+        if "promise_on" in data:
+            person.promise_on = _clean_promise(data["promise_on"])
         person.save()
         return person
 

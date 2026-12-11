@@ -327,3 +327,30 @@ def test_the_reminder_is_written_in_the_language_on_screen(me):
         "text"
     ]
     assert en.startswith("Hi Suresh")
+
+
+def test_a_promised_day_is_kept_cleared_and_never_in_the_past(me):
+    """The Reminders tab buckets by the day a person promised to pay (owner, 11 Dec).
+
+    A past day is a typo, not a promise: refused rather than filed as already
+    overdue. An empty value clears it, and the name and mobile are untouched.
+    """
+    from apps.moneybook.services import today
+
+    client, _ = me
+    pid = add(client)
+    day = (today()).isoformat()
+    r = client.patch(ROOT + f"people/{pid}", {"promise_on": day}, format="json")
+    assert r.status_code == 200, r.content
+    assert r.json()["data"]["promise_on"] == day
+    assert client.get(ROOT + f"people/{pid}").json()["data"]["promise_on"] == day
+    assert client.get(ROOT + "people").json()["data"][0]["promise_on"] == day
+
+    past = client.patch(ROOT + f"people/{pid}", {"promise_on": "2020-01-01"}, format="json")
+    assert past.status_code == 400
+    assert "promise_on" in past.json()["error"]["details"]
+    assert Person.objects.get(pk=pid).promise_on.isoformat() == day
+
+    cleared = client.patch(ROOT + f"people/{pid}", {"promise_on": None}, format="json")
+    assert cleared.json()["data"]["promise_on"] is None
+    assert cleared.json()["data"]["mobile"] == "9822041178"

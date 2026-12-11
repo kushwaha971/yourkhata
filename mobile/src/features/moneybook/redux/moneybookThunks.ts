@@ -1,7 +1,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
 import { toApiError, type ApiError } from '../../../api/client';
-import { addEntry, addPerson, getPerson, getReport, listEntries, listOldDues, listPeople, listReminders, removeEntry, replaceEntry, updatePerson } from '../api/moneybookService';
+import { addEntry, addPerson, getPerson, getReport, listEntries, listOldDues, listPeople, listReminders, removeEntry, replaceEntry, setPromise, updatePerson } from '../api/moneybookService';
 import type { EntriesPage, EntryKind, NewEntry, PeoplePage, PeopleQuery, Person } from '../types';
 
 /**
@@ -57,6 +57,7 @@ export const createPerson = run('moneybook/addPerson', (input: { name: string; m
 
 export const createEntry = run('moneybook/addEntry', (input: NewEntry) => addEntry(input));
 
+export const setPersonPromise = run('moneybook/setPromise', (input: { id: string; day: string | null }) => setPromise(input.id, input.day));
 export const editPerson = run('moneybook/editPerson', (input: { id: string; name: string; mobile: string }) => updatePerson(input));
 
 /** Everyone's report, or one person's (the website's `?person=`). */

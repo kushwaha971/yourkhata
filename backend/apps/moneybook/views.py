@@ -43,6 +43,7 @@ def person_json(p: Person) -> dict:
         "last_entry_date": p.last_entry_date.isoformat() if p.last_entry_date else None,
         "last_entry_note": p.last_entry_note,
         "archived": p.archived_at is not None,
+        "promise_on": p.promise_on.isoformat() if p.promise_on else None,
         "since": p.created_at.date().isoformat(),
     }
 
@@ -127,7 +128,7 @@ class PersonView(OwnBook):
         return StandardResponse.ok(person_json(services.get_person(owner=self.owner, person_id=pk)))
 
     def patch(self, request: Any, pk: Any) -> Any:
-        data = {k: request.data[k] for k in ("name", "mobile") if k in request.data}
+        data = {k: request.data[k] for k in ("name", "mobile", "promise_on") if k in request.data}
         return StandardResponse.ok(
             person_json(services.update_person(owner=self.owner, person_id=pk, data=data))
         )

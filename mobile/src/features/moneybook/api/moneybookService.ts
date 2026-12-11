@@ -31,6 +31,7 @@ export const toPerson = (r: Wire): Person => ({
   lastEntryNote: str(r.last_entry_note),
   archived: Boolean(r.archived),
   since: str(r.since),
+  promiseOn: strOrNull(r.promise_on),
 });
 
 /** Only the parameters that say something: `balance=all` and an empty `q` are left off, as on the web. */
@@ -126,6 +127,12 @@ export async function previewEntry(personId: string, input: { kind: EntryKind; a
 /** Edit person (the website's `PersonFormDrawer` in edit mode): name and mobile, nothing else. */
 export async function updatePerson(input: { id: string; name: string; mobile: string }): Promise<Person> {
   const { data } = await api.patch(MONEYBOOK_PATHS.PERSON(input.id), { name: input.name, mobile: input.mobile });
+  return toPerson(data.data as Wire);
+}
+
+/** The day a person promised to pay (owner, 11 Dec), or null to clear it: what Reminders buckets by. */
+export async function setPromise(id: string, day: string | null): Promise<Person> {
+  const { data } = await api.patch(MONEYBOOK_PATHS.PERSON(id), { promise_on: day });
   return toPerson(data.data as Wire);
 }
 

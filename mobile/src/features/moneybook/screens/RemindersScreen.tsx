@@ -12,9 +12,9 @@ import { useMoneyBookNav } from '../navigation';
 import { selectMoneyBook } from '../redux/moneybookSlice';
 import { fetchReminders } from '../redux/moneybookThunks';
 import type { ReminderLog } from '../types';
-import { dayLabel, rupees } from '../view-model/moneybookDisplay';
+import { dayLabel, promiseBucket, rupees, shortDate } from '../view-model/moneybookDisplay';
 
-type Show = 'not' | 'done';
+type Show = 'late' | 'today' | 'coming' | 'not' | 'done';
 
 /**
  * Reminders, as the canvas draws it (Money Book screen 8): what is due to
@@ -27,7 +27,7 @@ export function RemindersScreen(): React.JSX.Element {
   const colours = useColours();
   const nav = useMoneyBookNav();
   const { reminders, remindersStatus } = useAppSelector(selectMoneyBook);
-  const [show, setShow] = useState<Show>('not');
+  const [picked, setPicked] = useState<Show | null>(null);
   const today = useMemo(() => todayIst(), []);
   const load = useCallback(() => dispatch(fetchReminders()), [dispatch]);
   const { remind, busyId } = useRemind(load);
@@ -46,7 +46,14 @@ export function RemindersScreen(): React.JSX.Element {
   const thisWeek = (reminders?.logs ?? []).filter((l) => Date.parse(l.openedAt) >= weekAgo).length;
   const owing = reminders?.owing ?? [];
   const due = owing.reduce((sum, p) => sum + Math.round(Number(p.balance) * 100), 0) / 100;
-  const rows = owing.filter((p) => (show === 'not' ? !lastFor.has(p.id) : lastFor.has(p.id)));
+  // The website's buckets, by the day each person promised (owner, 11 Dec): late first.
+  const count = (b: string) => owing.filter((p) => promiseBucket(p, today) === b).length;
+  const buckets = (['late', 'today', 'coming'] as const).filter((b) => count(b) > 0);
+  // Opens on what needs chasing most: late, else due today, else not yet reminded.
+  const show: Show = picked && (picked === 'not' || picked === 'done' || buckets.includes(picked)) ? picked : buckets.find((b) => b !== 'coming') ?? 'not';
+  const rows = owing
+    .filter((p) => (show === 'not' ? !lastFor.has(p.id) : show === 'done' ? lastFor.has(p.id) : promiseBucket(p, today) === show))
+    .sort((a, b) => (show === 'late' || show === 'coming' ? (a.promiseOn ?? '').localeCompare(b.promiseOn ?? '') : 0));
 
   const body = (() => {
     if (!reminders && remindersStatus === 'failed')
@@ -64,7 +71,7 @@ export function RemindersScreen(): React.JSX.Element {
               testID="reminder-row"
               title={p.name}
               // The website's log line: when, which way, and the words that went.
-              sub={last ? [t('app.rem.when', { when: dayLabel(last.openedAt.slice(0, 10), today, t) }), t(`moneybook.remind.${last.channel}`), last.text].filter(Boolean).join(' · ') : p.mobile ? t('app.rem.never') : t('app.rem.noMobile')}
+              sub={p.promiseOn && promiseBucket(p, today) ? [t(promiseBucket(p, today) === 'late' ? 'app.promise.late' : 'app.promise.on', { date: shortDate(p.promiseOn, today) }), last ? t('app.rem.when', { when: dayLabel(last.openedAt.slice(0, 10), today, t) }) : null].filter(Boolean).join(' · ') : last ? [t('app.rem.when', { when: dayLabel(last.openedAt.slice(0, 10), today, t) }), t(`moneybook.remind.${last.channel}`), last.text].filter(Boolean).join(' · ') : p.mobile ? t('app.rem.never') : t('app.rem.noMobile')}
               avatar={p.name}
               tone="get"
               amount={rupees(p.balance)}
@@ -100,7 +107,10 @@ export function RemindersScreen(): React.JSX.Element {
                 { label: t('app.rem.thisWeek'), value: String(thisWeek), tone: 'teal' },
               ]}
             />
-            <UbChips chips={[{ value: 'not', label: t('app.rem.chip.not') }, { value: 'done', label: t('app.rem.chip.done') }]} selected={show} onSelect={setShow} />
+            <UbChips<Show> testID="reminder-chips" chips={[
+              ...buckets.map((b) => ({ value: b, label: t(`app.rem.chip.${b === 'late' ? 'overdue' : b === 'today' ? 'today' : 'upcoming'}`, { count: count(b) }) })),
+              { value: 'not', label: t('app.rem.chip.not') }, { value: 'done', label: t('app.rem.chip.done') },
+            ]} selected={show} onSelect={setPicked} />
           </>
         ) : null
       }

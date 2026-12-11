@@ -16,6 +16,8 @@ export interface Person {
   readonly lastEntryNote: string;
   readonly archived: boolean;
   readonly since: string;
+  /** The day they promised to pay (ISO), or null; meaningful only while they owe. */
+  readonly promiseOn: string | null;
 }
 
 export interface PeopleTotals {

@@ -40,6 +40,10 @@ class Person(TimeStampedModel):
     last_entry_date = models.DateField(null=True, blank=True)
     last_entry_note = models.CharField(max_length=NOTE_MAX, blank=True, default="")
     archived_at = models.DateTimeField(null=True, blank=True)
+    # The day the person promised to pay (owner, 11 Dec): what the Reminders
+    # tab buckets by — due today, overdue, upcoming. Only meaningful while they
+    # owe; the screen ignores it at a zero or negative balance.
+    promise_on = models.DateField(null=True, blank=True)
 
     class Meta:
         db_table = "moneybook_person"
