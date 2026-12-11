@@ -82,8 +82,8 @@ android {
         applicationId "in.yourkhata.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1"
+        versionCode 1
+        versionName "1.0"
     }
     // The release key lives OUTSIDE the repository (never committed): by default
     // ~/yourkhata-release-key/keystore.properties, or the file YK_KEYSTORE_PROPS
