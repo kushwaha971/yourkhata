@@ -23,6 +23,7 @@ import { MoneyBookApp } from '../features/moneybook/MoneyBookApp';
 import { SetupScreen } from '../features/setup/screens/SetupScreen';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppActive } from '../hooks/useAppActive';
+import { flush, identify, reset as resetAnalytics, screen } from '../analytics/analytics';
 import { themeChanged } from '../store/appSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { applyTheme, loadTheme } from '../theme/themeStore';
@@ -54,6 +55,21 @@ export function RootNavigator(): React.JSX.Element {
     // The saved Look, before anything else is drawn for long; Light until it is read.
     void loadTheme().then(mode => dispatch(themeChanged(mode)));
   }, [dispatch]);
+  // Analytics (DEC-017): the account id, the business id and role, the place's
+  // name — never a name, number or amount. Off in debug builds.
+  useEffect(() => {
+    if (status === 'signedIn' && session) {
+      const t = session.tenants.find(x => x.id === session.activeTenantId);
+      identify(session.userId, t ? { id: t.id, role: t.role } : null, session.locale);
+    } else if (status === 'signedOut') {
+      screen('login');
+      void flush();
+      resetAnalytics();
+    }
+  }, [status, session]);
+  useEffect(() => {
+    if (status === 'signedIn' && destination) screen(destination.screen);
+  }, [status, destination]);
   const theme = useAppSelector(state => state.app.theme);
   useEffect(() => applyTheme(theme), [theme]);
 

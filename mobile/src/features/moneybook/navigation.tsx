@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler } from 'react-native';
 
+import { screen } from '../../analytics/analytics';
+
 import type { Entry, EntryKind, Person } from './types';
 
 /**
@@ -52,6 +54,8 @@ export function MoneyBookNavProvider({ children, initialTab }: Readonly<{ childr
     return () => sub.remove();
   }, [stack.length, tab, pop]);
 
+  // Analytics: the screen's NAME only, never the id it was opened with.
+  useEffect(() => screen(`moneybook/${stack.at(-1)?.name ?? tab}`), [stack, tab]);
   const value = useMemo(() => ({ tab, stack, setTab, push, pop }), [tab, stack, push, pop]);
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }

@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler } from 'react-native';
 
+import { screen } from '../../analytics/analytics';
+
 /**
  * The Lending app's navigation, the Business app's shape: dev's Today, Loans
  * and Borrowers as tabs with More, and a small stack over them.
@@ -49,6 +51,8 @@ export function LendingNavProvider({ children }: Readonly<{ children: ReactNode 
     });
     return () => sub.remove();
   }, [stack.length, tab, pop]);
+  // Analytics: the screen's NAME only, never the id it was opened with.
+  useEffect(() => screen(`lending/${stack.at(-1)?.name ?? tab}`), [stack, tab]);
   const value = useMemo(() => ({ tab, stack, setTab, push, pop, replace }), [tab, stack, push, pop, replace]);
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }

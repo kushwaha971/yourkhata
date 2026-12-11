@@ -2,6 +2,8 @@ import type { BillOrder, BillVehicle } from '../sales/types';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler } from 'react-native';
 
+import { screen } from '../../analytics/analytics';
+
 /**
  * The Business app's navigation, the same shape as Money Book's: the canvas's
  * five tabs (Home, Sales, Items, Parties, More) and a small stack over them.
@@ -149,6 +151,8 @@ export function BusinessNavProvider({ children }: Readonly<{ children: ReactNode
     return () => sub.remove();
   }, [stack.length, tab, pop]);
 
+  // Analytics: the screen's NAME only, never the id it was opened with.
+  useEffect(() => screen(`business/${stack.at(-1)?.name ?? tab}`), [stack, tab]);
   const value = useMemo(() => ({ tab, stack, setTab, push, pop, replace }), [tab, stack, push, pop, replace]);
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }
