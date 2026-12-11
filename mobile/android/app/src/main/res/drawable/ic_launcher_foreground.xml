@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The YourKhata mark (docs/DESIGN-SYSTEM.md §7, "Bandhan"): the white K whose
+     leg runs on as the tie band, and the bahi-red knot. 64-unit source scaled
+     into the adaptive icon's 66 dp safe zone; the band runs to both edges. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+  <path android:fillColor="#FFFFFF" android:pathData="M0,64.21H22V68.83H0Z M86,64.21H108V68.83H86Z"/>
+  <group android:translateX="21" android:translateY="21" android:scaleX="1.03125" android:scaleY="1.03125">
+    <path android:fillColor="#FFFFFF" android:pathData="M13.43 38.5V10.5H18.23V22.05L28.82 10.5H34.77L24.43 21.61L34.52 37.7Q37.16 41.9 41.4 41.9H64V46.38H38.6Q34 46.38 30.6 40.9L21.01 25.32L18.23 28.29V38.5ZM0 41.9H20V46.38H0Z"/>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M48 46L45 55M48 46L52 55"/>
+    <path android:fillColor="#0E7C86" android:pathData="M43.4,44.1a4.6,4.6 0 1,0 9.2,0a4.6,4.6 0 1,0 -9.2,0"/>
+    <path android:fillColor="#C8322B" android:pathData="M44.8,44.1a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0"/>
+  </group>
+</vector>

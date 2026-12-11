@@ -32,3 +32,4 @@ export { UbPillTabs, type UbPillTab } from './UbPillTabs';
 export { UbDayStrip, type UbDay } from './UbDayStrip';
 export { UbQtyDock } from './UbQtyDock';
 export { fieldEdge } from './fieldEdge';
+export { UbLogo } from './UbLogo';

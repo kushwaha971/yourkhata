@@ -10,6 +10,7 @@ import {
   UbField,
   UbFormBody,
   UbFormTitle,
+  UbLogo,
   UbOtpInput,
   UbScreen,
   UbStatusBanner,
@@ -217,6 +218,7 @@ export function LoginScreen(): React.JSX.Element {
           </>
         }
       >
+        {otp ? null : <View style={styles.logo}><UbLogo testID="login-logo" /></View>}
         <UbFormTitle
           testID="login-title"
           first={!otp}
@@ -295,5 +297,7 @@ export function LoginScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   code: { gap: 8, paddingTop: 8 },
+  // The brand on the first screen anyone sees, above the title (owner, 11 Dec).
+  logo: { paddingTop: 24, paddingBottom: 4 },
   resendIn: { height: 44, alignItems: 'center', justifyContent: 'center' },
 });

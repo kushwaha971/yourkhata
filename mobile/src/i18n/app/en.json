@@ -8,7 +8,7 @@
   "app.signOut": "Sign out",
   "app.login.sub": "We will send a 6-digit code on WhatsApp.",
   "app.login.safety": "Never share this code with anyone. YourKhata will never call to ask for it.",
-  "app.login.mobilePlaceholder": "98765 43210",
+  "app.login.mobilePlaceholder": "10-digit number",
   "app.login.codeSub": "Sent on WhatsApp to {mobile}",
   "app.login.codeSubSms": "Sent by SMS to {mobile}",
   "app.login.back": "Change number",
