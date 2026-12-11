@@ -52,10 +52,12 @@ export function LoginScreen(): React.JSX.Element {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const schemas = useAuthSchemas();
-  const { otp, busy, throttledUntil } = useAppSelector(selectAuth);
+  const { otp, busy, throttledUntil, sendWait } = useAppSelector(selectAuth);
   const resendSeconds = useCountdown(otp?.resendAt ?? null);
   const throttledSeconds = useCountdown(throttledUntil);
   const locked = throttledSeconds > 0;
+  const waitSeconds = useCountdown(sendWait?.until ?? null);
+  const waiting = !otp && waitSeconds > 0;
 
   const codeLength = otp?.codeLength ?? 6;
   const viaWhatsApp = otp ? otp.channel === 'whatsapp' : true;
@@ -115,7 +117,7 @@ export function LoginScreen(): React.JSX.Element {
         type: 'server',
         message: fieldMessage ?? t('validation.mobile.format'),
       });
-    } else snack(error, 'request');
+    } else if (error.code !== 'provider_error' && error.status !== 429) snack(error, 'request');
   });
 
   const verifying = useRef(false);
@@ -270,8 +272,15 @@ export function LoginScreen(): React.JSX.Element {
           )}
           {otp === null ? (
             <>
-              <UbButton testID="login-send" fullWidth busy={busy === 'sending'} busyLabel={t('auth.otp.sending')} disabled={locked} onPress={() => void sendCode()}>
-                {t('auth.otp.send')}
+              {waiting ? (
+                <UbStatusBanner
+                  testID="login-send-wait"
+                  tone={sendWait?.reason === 'notSent' ? 'warn' : 'muted'}
+                  description={t(sendWait?.reason === 'notSent' ? 'app.login.notSent' : 'app.login.waitNext')}
+                />
+              ) : null}
+              <UbButton testID="login-send" fullWidth busy={busy === 'sending'} busyLabel={t('auth.otp.sending')} disabled={locked || waiting} onPress={() => void sendCode()}>
+                {waiting ? t('app.login.sendAgainIn', { time: clock(Math.min(waitSeconds, RESEND_SECONDS)) }) : t('auth.otp.send')}
               </UbButton>
               <UbStatusBanner tone="muted" description={t('app.login.safety')} />
             </>

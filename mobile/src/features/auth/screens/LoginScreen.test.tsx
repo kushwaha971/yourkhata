@@ -32,6 +32,30 @@ describe('LoginScreen', () => {
     expect(screen.queryByText(/sign up|create account/i)).toBeNull();
   });
 
+  it('says the code could not be sent and counts down, instead of "Too many attempts" (owner, 11 Dec)', async () => {
+    // The live server's WhatsApp send failed (502 provider_error) and still
+    // counted the try, so a second tap met the sixty-second gap as a 429.
+    let n = 0;
+    installFakeApi(({ url }) => {
+      if (url === '/auth/otp/request') return ++n === 1 ? apiError(502, 'provider_error') : apiError(429, 'otp_throttled', { retry_after: 45 });
+      return apiError(404, 'not_found');
+    });
+    await renderApp();
+    await typeNumber('98765 43210');
+    expect(await screen.findByText("We couldn't send the code on WhatsApp just now. Wait a minute, then send it again.")).toBeTruthy();
+    expect(screen.getByText(/Send code again in 0:(59|60|58)|Send code again in 1:00/)).toBeTruthy();
+    expect(screen.queryByText(/Too many attempts/i)).toBeNull();
+  });
+
+  it('treats a short 429 on the number as a wait, not a lock-out', async () => {
+    installFakeApi(({ url }) => (url === '/auth/otp/request' ? apiError(429, 'otp_throttled', { retry_after: 40 }) : apiError(404, 'not_found')));
+    await renderApp();
+    await typeNumber('98765 43210');
+    expect(await screen.findByText('A code was just sent. You can ask for a new one in a minute.')).toBeTruthy();
+    expect(screen.getByText(/Send code again in 0:(40|39|38)/)).toBeTruthy();
+    expect(screen.queryByTestId('login-throttled')).toBeNull();
+  });
+
   it('refuses a number that is not ten Indian digits, without asking the server', async () => {
     server();
     await renderApp();

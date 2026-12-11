@@ -4974,5 +4974,8 @@
   "app.login.checkWhatsApp": "Check your WhatsApp",
   "app.login.checkSms": "Check your messages",
   "app.login.codeTitle": "Enter the {length}-digit code",
-  "app.login.didntGet": "Didn't receive the code?"
+  "app.login.didntGet": "Didn't receive the code?",
+  "app.login.notSent": "We couldn't send the code on WhatsApp just now. Wait a minute, then send it again.",
+  "app.login.waitNext": "A code was just sent. You can ask for a new one in a minute.",
+  "app.login.sendAgainIn": "Send code again in {time}"
 }

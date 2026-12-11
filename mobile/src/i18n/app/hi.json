@@ -4974,5 +4974,8 @@
   "app.login.checkWhatsApp": "अपना WhatsApp देखें",
   "app.login.checkSms": "अपने मैसेज देखें",
   "app.login.codeTitle": "{length} अंकों का कोड डालें",
-  "app.login.didntGet": "कोड नहीं मिला?"
+  "app.login.didntGet": "कोड नहीं मिला?",
+  "app.login.notSent": "अभी WhatsApp पर कोड नहीं भेज पाए। एक मिनट रुकें, फिर दोबारा भेजें।",
+  "app.login.waitNext": "कोड अभी भेजा गया है। एक मिनट बाद नया कोड मांग सकते हैं।",
+  "app.login.sendAgainIn": "{time} में दोबारा भेजें"
 }

@@ -23,6 +23,13 @@ export interface AuthState {
   readonly busy: 'sending' | 'verifying' | null;
   /** Epoch ms a 429 lockout ends; `null` when there is none. */
   readonly throttledUntil: number | null;
+  /**
+   * A short wait on the NUMBER step, not a lock-out: the server's sixty seconds
+   * between codes (a 429 with a short retry_after), or the minute after a code
+   * that could not be sent (502 provider_error), which the server still counts.
+   * Shown as "Send code again in 0:45", never as "Too many attempts".
+   */
+  readonly sendWait: { readonly until: number; readonly reason: 'notSent' | 'wait' } | null;
 }
 
 const initialState: AuthState = {
@@ -31,7 +38,11 @@ const initialState: AuthState = {
   otp: null,
   busy: null,
   throttledUntil: null,
+  sendWait: null,
 };
+
+/** The resend gap; anything up to twice this is a wait, longer is a lock-out. */
+const SHORT_WAIT_MS = 60_000;
 
 const retryAfterMs = (details: Readonly<Record<string, unknown>> | undefined): number =>
   Math.max(1, Number(details?.retry_after) || 60) * 1000;
@@ -69,6 +80,7 @@ const authSlice = createSlice({
       .addCase(requestOtp.fulfilled, (state, action) => {
         state.busy = null;
         state.throttledUntil = null;
+        state.sendWait = null;
         state.otp = {
           challengeId: action.payload.challengeId,
           mobile: action.payload.mobile,
@@ -79,8 +91,16 @@ const authSlice = createSlice({
       })
       .addCase(requestOtp.rejected, (state, action) => {
         state.busy = null;
+        if (!state.otp && action.payload?.code === 'provider_error') {
+          state.sendWait = { until: Date.now() + SHORT_WAIT_MS, reason: 'notSent' };
+          return;
+        }
         if (action.payload?.status !== 429) return;
         const until = Date.now() + retryAfterMs(action.payload.details);
+        if (!state.otp && until - Date.now() <= SHORT_WAIT_MS * 2) {
+          state.sendWait = { until, reason: state.sendWait?.reason ?? 'wait' };
+          return;
+        }
         // An early RESEND is refused with 429 too: it moves the resend clock,
         // it is not a lockout of the whole screen.
         if (state.otp) state.otp.resendAt = until;
