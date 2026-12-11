@@ -138,7 +138,7 @@ function UbScreenBase({
               <UbAvatar name={account.person} size={48} />
             </Pressable>
             {/* One row — avatar, the tab's title, bell — so the list keeps the height (mobile first, 8 Dec). */}
-            <UbText testID={titleTestID} variant="pageTitle" accessibilityRole="header" numberOfLines={1} style={styles.accountTitle}>
+            <UbText testID={titleTestID} variant="pageTitle" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.accountTitle}>
               {title}
             </UbText>
             {(account.icons ?? []).map((b) => (
