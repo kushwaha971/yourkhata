@@ -4966,5 +4966,13 @@
   "moneybook.person.toGetFrom": "To get from {name}",
   "moneybook.person.toGiveTo": "To give to {name}",
   "moneybook.remind.whatsapp": "WhatsApp",
-  "moneybook.remind.sms": "SMS"
+  "moneybook.remind.sms": "SMS",
+  "app.login.hello": "Namaste! 🙏",
+  "app.login.tagline": "Your shop's khata, on your phone",
+  "app.login.signInTitle": "Sign in with your mobile",
+  "app.login.signInSub": "New or returning, it's the same. We send a code on WhatsApp.",
+  "app.login.checkWhatsApp": "Check your WhatsApp",
+  "app.login.checkSms": "Check your messages",
+  "app.login.codeTitle": "Enter the {length}-digit code",
+  "app.login.didntGet": "Didn't receive the code?"
 }

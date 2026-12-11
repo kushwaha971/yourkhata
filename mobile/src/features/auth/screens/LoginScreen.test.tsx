@@ -25,10 +25,10 @@ const typeNumber = async (digits: string) => {
 };
 
 describe('LoginScreen', () => {
-  it('says "Enter your mobile number", never "sign up"', async () => {
+  it('greets with Namaste and says "Sign in with your mobile", never "sign up"', async () => {
     server();
     await renderApp();
-    expect(await screen.findByText('Enter your mobile number', { exact: true, includeHiddenElements: false })).toBeTruthy();
+    expect(await screen.findByText('Sign in with your mobile', { exact: true, includeHiddenElements: false })).toBeTruthy();
     expect(screen.queryByText(/sign up|create account/i)).toBeNull();
   });
 
@@ -44,7 +44,7 @@ describe('LoginScreen', () => {
     server();
     await renderApp();
     await typeNumber('98765 43210');
-    await screen.findByText('Enter the code');
+    await screen.findByText('Enter the 6-digit code');
     expect(calls[0].data).toMatchObject({ mobile: '+919876543210' });
     expect(screen.getByText(/\+91 98765 43210/)).toBeTruthy();
 
@@ -60,7 +60,7 @@ describe('LoginScreen', () => {
     server({ verify: () => apiError(400, 'otp_invalid', { reason: 'incorrect', attempts_left: 2 }) });
     await renderApp();
     await typeNumber('9876543210');
-    await screen.findByText('Enter the code');
+    await screen.findByText('Enter the 6-digit code');
     await fireEvent.changeText(screen.getByTestId('login-code'), '000000');
     expect(await screen.findByText('Wrong code. 2 tries left.')).toBeTruthy();
     expect(screen.getByTestId('login-code').props.value).toBe('');
@@ -70,7 +70,7 @@ describe('LoginScreen', () => {
     server({ verify: () => apiError(400, 'otp_invalid', { reason: 'expired' }) });
     await renderApp();
     await typeNumber('9876543210');
-    await screen.findByText('Enter the code');
+    await screen.findByText('Enter the 6-digit code');
     await fireEvent.changeText(screen.getByTestId('login-code'), '111111');
     expect(await screen.findByText(/can't be used any more/)).toBeTruthy();
   });
@@ -121,7 +121,7 @@ describe('LoginScreen', () => {
       fireEvent.press(send);
       fireEvent.press(send);
     });
-    await screen.findByText('Enter the code');
+    await screen.findByText('Enter the 6-digit code');
     expect(calls.filter((c) => c.url === '/auth/otp/request')).toHaveLength(1);
   });
 
@@ -129,7 +129,7 @@ describe('LoginScreen', () => {
     server();
     await renderApp();
     await typeNumber('9876543210');
-    await screen.findByText('Enter the code');
+    await screen.findByText('Enter the 6-digit code');
     await fireEvent.press(screen.getByTestId('login-change-number'));
     await waitFor(() => expect(screen.getByTestId('login-mobile')).toBeTruthy());
   });

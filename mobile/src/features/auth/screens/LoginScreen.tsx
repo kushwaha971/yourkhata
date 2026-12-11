@@ -1,5 +1,6 @@
-import { useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
@@ -8,15 +9,14 @@ import type { ApiError } from '../../../api/client';
 import {
   UbButton,
   UbField,
-  UbFormBody,
-  UbFormTitle,
   UbLogo,
   UbOtpInput,
-  UbScreen,
   UbStatusBanner,
   UbText,
 } from '../../../design-system';
 import { useCountdown } from '../../../hooks/useCountdown';
+import { useKeyboardAwareScroll } from '../../../hooks/useKeyboardAwareScroll';
+import { useColours } from '../../../theme';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -73,6 +73,18 @@ export function LoginScreen(): React.JSX.Element {
     defaultValues: { code: '' },
   });
   const codeLabel = t('auth.otp.codeLabel', { length: codeLength });
+  const colours = useColours();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardAwareScroll();
+  const [keyboardUp, setKeyboardUp] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardUp(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const snack = (error: ApiError, step: 'request' | 'verify'): void => {
     // A 429 is drawn as the note or moves the resend clock; it is not a snackbar.
@@ -143,97 +155,61 @@ export function LoginScreen(): React.JSX.Element {
     />
   ) : null;
 
+  // Option A of the sign-in designs (owner, 11 Dec): a teal header with the
+  // logo and a greeting, and the form on a white sheet over it. The greeting
+  // folds away while the keyboard is up, so a small phone keeps the field and
+  // the button in view.
+  // "Didn't receive the code? Resend code" under Verify; the server's sixty
+  // seconds show as a countdown in the link's place.
+  const resendRow = (
+    <View style={styles.resendRow}>
+        <UbText variant="body" tone="muted">{t('app.login.didntGet')}</UbText>
+        {resendSeconds > 0 ? (
+          <UbText variant="textButton" tone="muted" accessibilityLiveRegion="polite" testID="login-resend-in">
+            {t('auth.otp.resendIn', { time: clock(Math.min(resendSeconds, RESEND_SECONDS)) })}
+          </UbText>
+        ) : (
+          <Pressable testID="login-resend" accessibilityRole="button" disabled={locked || busy === 'sending'} onPress={() => void resend()} hitSlop={10} style={styles.linkHit}>
+            <UbText variant="textButton" tone="teal">{busy === 'sending' ? t('auth.otp.sending') : t('auth.otp.resend')}</UbText>
+          </Pressable>
+        )}
+      </View>
+  );
+
+  const header = (
+    <View style={[styles.header, { paddingTop: insets.top + (keyboardUp ? 12 : 40) }]}>
+      <View style={styles.logoRow}>
+        <UbLogo testID="login-logo" onBrand size={keyboardUp ? 36 : 48} />
+      </View>
+      {keyboardUp ? null : (
+        <UbText variant="largeTitle" tone="white" accessibilityRole="header" style={styles.hello}>
+          {otp ? t(viaWhatsApp ? 'app.login.checkWhatsApp' : 'app.login.checkSms') : `${t('app.login.hello')}\n${t('app.login.tagline')}`}
+        </UbText>
+      )}
+    </View>
+  );
+
   return (
-    <UbScreen
-      testID="screen-login"
-      kind="form"
-      back={
-        otp
-          ? {
-              label: t('app.login.back'),
-              onPress: changeNumber,
-              testID: 'login-change-number',
-            }
-          : undefined
-      }
-    >
-      <UbFormBody
-        below={
-          otp === null ? (
-            <UbStatusBanner tone="muted" description={t('app.login.safety')} />
-          ) : undefined
-        }
-        footer={
-          <>
-            {otp === null ? (
-              <UbButton
-                testID="login-send"
-                fullWidth
-                busy={busy === 'sending'}
-                busyLabel={t('auth.otp.sending')}
-                disabled={locked}
-                onPress={() => void sendCode()}
-              >
-                {t('auth.otp.send')}
-              </UbButton>
-            ) : (
-              <>
-                <UbButton
-                  testID="login-verify"
-                  fullWidth
-                  busy={busy === 'verifying'}
-                  busyLabel={t('auth.otp.verifying')}
-                  disabled={locked}
-                  onPress={() => void verify()}
-                >
-                  {t('auth.otp.verify')}
-                </UbButton>
-                {resendSeconds > 0 ? (
-                  <View style={styles.resendIn}>
-                    <UbText
-                      variant="textButton"
-                      tone="muted"
-                      accessibilityLiveRegion="polite"
-                      testID="login-resend-in"
-                    >
-                      {t('auth.otp.resendIn', {
-                        time: clock(Math.min(resendSeconds, RESEND_SECONDS)),
-                      })}
-                    </UbText>
-                  </View>
-                ) : (
-                  <UbButton
-                    testID="login-resend"
-                    variant="text"
-                    busy={busy === 'sending'}
-                    busyLabel={t('auth.otp.sending')}
-                    disabled={locked}
-                    onPress={() => void resend()}
-                  >
-                    {t('auth.otp.resend')}
-                  </UbButton>
-                )}
-              </>
-            )}
-          </>
-        }
-      >
-        {otp ? null : <View style={styles.logo}><UbLogo testID="login-logo" /></View>}
-        <UbFormTitle
-          testID="login-title"
-          first={!otp}
-          title={otp ? t('auth.otp.codeTitle') : t('auth.otp.oneHeading')}
-          sub={
-            otp
-              ? t(viaWhatsApp ? 'app.login.codeSub' : 'app.login.codeSubSms', {
-                  mobile: formatMobile(otp.mobile),
-                })
-              : t('app.login.sub')
-          }
-        />
-        {throttledNote}
-        {otp === null ? (
-          <>
+    <View testID="screen-login" style={[styles.fill, { backgroundColor: SIGN_IN_TEAL }]}>
+      <StatusBar barStyle="light-content" />
+      {header}
+      <View style={[styles.sheet, { backgroundColor: colours.surface }]}>
+        <ScrollView ref={keyboard.ref} contentContainerStyle={[styles.body, { paddingBottom: keyboard.inset + 24 }]} keyboardShouldPersistTaps="handled">
+          <View style={styles.titles}>
+            <UbText testID="login-title" variant="screenTitle">
+              {otp ? t('app.login.codeTitle', { length: codeLength }) : t('app.login.signInTitle')}
+            </UbText>
+            <UbText variant="body" tone="muted">
+              {otp ? t(viaWhatsApp ? 'app.login.codeSub' : 'app.login.codeSubSms', { mobile: formatMobile(otp.mobile) }) : t('app.login.signInSub')}
+            </UbText>
+            {otp ? (
+              <Pressable testID="login-change-number" accessibilityRole="button" onPress={changeNumber} hitSlop={10} style={styles.linkHit}>
+                <UbText variant="textButton" tone="teal">{t('app.login.back')}</UbText>
+              </Pressable>
+            ) : null}
+          </View>
+          {throttledNote}
+          {otp === null ? (
             <Controller
               control={mobileForm.control}
               name="mobile"
@@ -257,47 +233,66 @@ export function LoginScreen(): React.JSX.Element {
                 />
               )}
             />
-          </>
-        ) : (
-          <Controller
-            control={codeForm.control}
-            name="code"
-            render={({ field, fieldState }) => (
-              <View style={styles.code}>
-                <UbOtpInput
-                  testID="login-code"
-                  length={codeLength}
-                  value={field.value}
-                  onChange={field.onChange}
-                  // The last digit is the submit: autofill fills them all at once.
-                  onComplete={() => void verify()}
-                  label={codeLabel}
-                  invalid={!!fieldState.error}
-                  disabled={busy === 'verifying' || locked}
-                  autoFocus
-                />
-                {fieldState.error ? (
-                  <UbText
-                    variant="fieldLabel"
-                    tone="give"
-                    testID="login-code-error"
-                    accessibilityLiveRegion="polite"
-                  >
-                    {fieldState.error.message}
-                  </UbText>
-                ) : null}
-              </View>
-            )}
-          />
-        )}
-      </UbFormBody>
-    </UbScreen>
+          ) : (
+            <Controller
+              control={codeForm.control}
+              name="code"
+              render={({ field, fieldState }) => (
+                <View style={styles.code}>
+                  <UbOtpInput
+                    testID="login-code"
+                    length={codeLength}
+                    value={field.value}
+                    onChange={field.onChange}
+                    // The last digit is the submit: autofill fills them all at once.
+                    onComplete={() => void verify()}
+                    label={codeLabel}
+                    invalid={!!fieldState.error}
+                    disabled={busy === 'verifying' || locked}
+                    autoFocus
+                  />
+                  {fieldState.error ? (
+                    <UbText variant="fieldLabel" tone="give" testID="login-code-error" accessibilityLiveRegion="polite">
+                      {fieldState.error.message}
+                    </UbText>
+                  ) : null}
+                </View>
+              )}
+            />
+          )}
+          {otp === null ? (
+            <>
+              <UbButton testID="login-send" fullWidth busy={busy === 'sending'} busyLabel={t('auth.otp.sending')} disabled={locked} onPress={() => void sendCode()}>
+                {t('auth.otp.send')}
+              </UbButton>
+              <UbStatusBanner tone="muted" description={t('app.login.safety')} />
+            </>
+          ) : (
+            <>
+              <UbButton testID="login-verify" fullWidth busy={busy === 'verifying'} busyLabel={t('auth.otp.verifying')} disabled={locked} onPress={() => void verify()}>
+                {t('auth.otp.verify')}
+              </UbButton>
+              {resendRow}
+            </>
+          )}
+        </ScrollView>
+      </View>
+    </View>
   );
 }
 
+/** The product's own teal: the sign-in is ours, never a business's colour. */
+const SIGN_IN_TEAL = '#0E7C86';
+
 const styles = StyleSheet.create({
-  code: { gap: 8, paddingTop: 8 },
-  // The brand on the first screen anyone sees, above the title (owner, 11 Dec).
-  logo: { paddingTop: 24, paddingBottom: 4 },
-  resendIn: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  fill: { flex: 1 },
+  header: { paddingHorizontal: 24, paddingBottom: 44, gap: 18 },
+  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  hello: { lineHeight: 36 },
+  sheet: { flex: 1, marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 16, overflow: 'hidden' },
+  body: { paddingHorizontal: 16, paddingTop: 8, gap: 16 },
+  titles: { gap: 6, paddingTop: 12 },
+  linkHit: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  code: { gap: 12, paddingTop: 8 },
+  resendRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 6 },
 });

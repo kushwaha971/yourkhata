@@ -4966,5 +4966,13 @@
   "moneybook.person.toGetFrom": "{name} से लेने हैं",
   "moneybook.person.toGiveTo": "{name} को देने हैं",
   "moneybook.remind.whatsapp": "WhatsApp",
-  "moneybook.remind.sms": "SMS"
+  "moneybook.remind.sms": "SMS",
+  "app.login.hello": "नमस्ते! 🙏",
+  "app.login.tagline": "आपकी दुकान का खाता, आपके फ़ोन पर",
+  "app.login.signInTitle": "मोबाइल नंबर से साइन इन करें",
+  "app.login.signInSub": "नए हों या पुराने, तरीका एक ही है। कोड WhatsApp पर आएगा।",
+  "app.login.checkWhatsApp": "अपना WhatsApp देखें",
+  "app.login.checkSms": "अपने मैसेज देखें",
+  "app.login.codeTitle": "{length} अंकों का कोड डालें",
+  "app.login.didntGet": "कोड नहीं मिला?"
 }
