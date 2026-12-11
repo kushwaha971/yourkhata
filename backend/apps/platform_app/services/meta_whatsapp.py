@@ -14,9 +14,12 @@ from apps.platform_app.mobile import E164_ANY
 
 
 class MetaWhatsAppError(Exception):
-    def __init__(self, code="provider_error"):
+    def __init__(self, code="provider_error", detail=""):
         super().__init__("WhatsApp delivery could not be confirmed.")
         self.code = code
+        # Meta's own reason (status, code, subcode, message). It never holds the
+        # token or the one-time code; it is what the log needs to say WHY.
+        self.detail = detail
 
 
 def send_otp(mobile: str, code: str) -> str:
@@ -28,7 +31,10 @@ def send_otp(mobile: str, code: str) -> str:
         or not E164_ANY.fullmatch(mobile)
         or not re.fullmatch(r"[0-9]{6}", code)
     ):
-        raise MetaWhatsAppError("invalid_configuration")
+        raise MetaWhatsAppError(
+            "invalid_configuration",
+            f"config token_set={bool(key)} phone_id_numeric={bool(re.fullmatch(r'[0-9]+', phone))}",
+        )
     payload = {
         "messaging_product": "whatsapp",
         "to": mobile[1:],
@@ -58,16 +64,21 @@ def send_otp(mobile: str, code: str) -> str:
             body = json.loads(response.read().decode())
     except urllib.error.HTTPError as exc:
         try:
-            error = json.loads(exc.read()).get("error", {}).get("code", "provider_error")
+            info = json.loads(exc.read()).get("error", {})
+            error = info.get("code", "provider_error")
+            detail = (
+                f"http={exc.code} code={error} subcode={info.get('error_subcode')} "
+                f"type={info.get('type')} message={str(info.get('message', ''))[:300]}"
+            )
         except (ValueError, AttributeError):
-            error = "provider_error"
-        raise MetaWhatsAppError(str(error)) from exc
+            error, detail = "provider_error", f"http={exc.code} unreadable body"
+        raise MetaWhatsAppError(str(error), detail) from exc
     except (urllib.error.URLError, OSError, ValueError, UnicodeDecodeError) as exc:
-        raise MetaWhatsAppError() from exc
+        raise MetaWhatsAppError(detail=f"network {type(exc).__name__}: {exc}"[:300]) from exc
     try:
         message_id = body["messages"][0]["id"]
         if not isinstance(message_id, str) or not message_id.startswith("wamid."):
             raise ValueError()
     except (KeyError, IndexError, TypeError, ValueError) as exc:
-        raise MetaWhatsAppError() from exc
+        raise MetaWhatsAppError(detail="reply had no wamid message id") from exc
     return message_id

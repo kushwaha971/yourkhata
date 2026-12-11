@@ -37,12 +37,16 @@ from typing import Any
 
 from django.conf import settings
 from django.db import transaction
+import logging
+
 from django.utils import timezone
 
 from apps.common.audit import AuditAction, write_audit
 from apps.common.exceptions import BusinessRuleViolation
 from apps.platform_app.constants import OtpPurpose
 from apps.platform_app.services import meta_whatsapp, throttle
+
+logger = logging.getLogger(__name__)
 
 # One length for every provider: WhatsApp's six, which the console matches so
 # tests and local runs use the screen real users see.
@@ -243,6 +247,14 @@ def request_otp(
                 challenge=challenge,
             )
     except (meta_whatsapp.MetaWhatsAppError, OtpNotSent) as exc:
+        # Without this line a failed send left no trace on the live server and
+        # nobody could tell an expired token from a wrong phone id (11 Dec 2026).
+        logger.warning(
+            "otp_send_failed provider=%s code=%s detail=%s",
+            provider,
+            getattr(exc, "code", type(exc).__name__),
+            getattr(exc, "detail", ""),
+        )
         OtpChallenge.objects.filter(pk=challenge.pk).update(expires_at=timezone.now())
         raise OtpNotSent() from exc
 

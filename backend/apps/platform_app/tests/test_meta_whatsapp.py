@@ -133,3 +133,39 @@ def test_signed_receipts_only_and_no_private_payload(client, settings, monkeypat
     assert records[0]["error_codes"] == [131026]
     assert records[0]["delivery_state"] == "failed"
     assert "9794620535" not in json.dumps(records)
+
+
+@pytest.mark.django_db
+def test_a_refused_send_logs_metas_reason_but_never_the_code_or_token(
+    auth_client, settings, monkeypatch, caplog
+):
+    """11 Dec 2026: the live server answered 502 and its log said nothing, so an
+    expired token could not be told from a wrong phone id. The reason must be
+    logged; the one-time code and the token must not be."""
+    import io
+    import logging
+    import urllib.error
+
+    settings.UB_OTP_PROVIDER = "meta_whatsapp"
+    settings.META_WHATSAPP_ACCESS_TOKEN = "secret-token-xyz"
+    settings.META_WHATSAPP_PHONE_NUMBER_ID = "12345"
+    settings.META_WHATSAPP_TEMPLATE = "yourkhata_login_otp"
+    sent = []
+
+    def refuse(req, timeout):
+        sent.append(json.loads(req.data)["template"]["components"][0]["parameters"][0]["text"])
+        body = b'{"error":{"message":"Error validating access token","type":"OAuthException","code":190,"error_subcode":463}}'
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, io.BytesIO(body))
+
+    monkeypatch.setattr(meta_whatsapp.urllib.request, "urlopen", refuse)
+    with caplog.at_level(logging.WARNING, logger="apps.platform_app.services.otp"):
+        result = auth_client.post(
+            reverse("v1:auth-otp-request"), {"mobile": "9794620535"}, format="json"
+        )
+    assert result.status_code == 502
+    text = caplog.text
+    assert "otp_send_failed" in text and "code=190" in text and "subcode=463" in text
+    assert "http=401" in text and "Error validating access token" in text
+    assert sent and sent[0] not in text
+    assert "secret-token-xyz" not in text
+    assert "9794620535" not in text
