@@ -36,7 +36,7 @@ const readBody = (d: unknown, headers?: unknown): unknown => {
     return d;
   }
 };
-const asText = { responseType: 'text' as const, transformResponse: readBody, timeout: 120_000, headers: { Accept: EXPORT_ACCEPT } };
+export const asText = { responseType: 'text' as const, transformResponse: readBody, timeout: 120_000, headers: { Accept: EXPORT_ACCEPT } };
 
 export const requestListExport = async (path: string, params: Readonly<Record<string, unknown>>): Promise<ListExport> => {
   const res = await api.get<unknown>(path, { ...asText, params: { ...params, page: undefined, page_size: undefined, format: 'csv' } });

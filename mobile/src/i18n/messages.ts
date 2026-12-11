@@ -27,6 +27,10 @@ import exportsEn from '../../vendor/web/locales/catalogues/exports.en.json';
 import exportsHi from '../../vendor/web/locales/catalogues/exports.hi.json';
 import inventoryEn from '../../vendor/web/locales/catalogues/inventory.en.json';
 import inventoryHi from '../../vendor/web/locales/catalogues/inventory.hi.json';
+import importsEn from '../../vendor/web/locales/catalogues/imports.en.json';
+import importsHi from '../../vendor/web/locales/catalogues/imports.hi.json';
+import itemsEn from '../../vendor/web/locales/catalogues/items.en.json';
+import itemsHi from '../../vendor/web/locales/catalogues/items.hi.json';
 
 // The few words only the app says (a screen the web has no need of). Same tone, both languages.
 import appEn from './app/en.json';
@@ -35,9 +39,9 @@ import appHi from './app/hi.json';
 export type Locale = 'en' | 'hi';
 export type Messages = Readonly<Record<string, string>>;
 
-const en: Messages = { ...shellEn, ...authEn, ...moneybookEn, ...validationEn, ...partiesEn, ...partyBooksEn, ...salesEn, ...settleEn, ...exportsEn, ...inventoryEn, ...appEn };
+const en: Messages = { ...shellEn, ...authEn, ...moneybookEn, ...validationEn, ...partiesEn, ...partyBooksEn, ...salesEn, ...settleEn, ...exportsEn, ...inventoryEn, ...importsEn, ...itemsEn, ...appEn };
 
 /** Hindi falls back to English per key, as the web's catalogue registry does. */
-const hi: Messages = { ...en, ...shellHi, ...authHi, ...moneybookHi, ...validationHi, ...partiesHi, ...partyBooksHi, ...salesHi, ...settleHi, ...exportsHi, ...inventoryHi, ...appHi };
+const hi: Messages = { ...en, ...shellHi, ...authHi, ...moneybookHi, ...validationHi, ...partiesHi, ...partyBooksHi, ...salesHi, ...settleHi, ...exportsHi, ...inventoryHi, ...importsHi, ...itemsHi, ...appHi };
 
 export const MESSAGES: Readonly<Record<Locale, Messages>> = { en, hi };

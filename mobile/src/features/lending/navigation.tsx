@@ -11,6 +11,8 @@ export type LendingRoute =
   | { readonly name: 'borrower'; readonly id: string }
   | { readonly name: 'newLoan'; readonly borrowerId?: string }
   | { readonly name: 'routes' }
+  /** Dev's /imports?kind=… from the register list. */
+  | { readonly name: 'import' }
   | { readonly name: 'messages' }
   | { readonly name: 'settings' }
   /** The greeting header's avatar and bell (owner, 8 Dec). */

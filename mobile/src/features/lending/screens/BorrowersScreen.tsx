@@ -3,6 +3,7 @@ import type { TextInputRef } from '../../../design-system/UbField';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbFab, UbField, UbListRow, UbScreen, UbSearchInput, UbSkeleton, UbText } from '../../../design-system';
+import { canPickContact, pickContact } from '../../../native/media';
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
@@ -53,6 +54,7 @@ export function BorrowersScreen(): React.JSX.Element {
   })();
   return (
     <UbScreen testID="screen-lending-borrowers" title={t('lending.borrowers.title')} footer={<LendingTabs />}
+      icons={canWrite ? { end: [{ icon: 'upload', label: t('lending.borrowers.import'), onPress: () => nav.push({ name: 'import' }), testID: 'borrowers-import' }] } : undefined}
       overlay={canWrite ? <UbFab testID="borrower-add" label={t('lending.borrower.add')} aboveTabs onPress={() => setAdding(true)} /> : undefined}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
@@ -166,8 +168,15 @@ export function BorrowerSheet({ borrower, onClose, onSaved }: Readonly<{ borrowe
     }
   };
   return (
-    <UbActionSheet open onClose={onClose} title={borrower ? t('lending.borrower.edit') : t('lending.borrower.add')} closeLabel={t('lending.common.close')}>
+    <UbActionSheet open onClose={onClose} title={borrower ? t('lending.borrower.edit') : t('lending.borrower.add')} closeLabel={t('lending.common.close')}
+      footer={<UbButton testID="borrower-save" fullWidth busy={busy} disabled={!v.name.trim()} onPress={() => void save()}>{t('lending.common.save')}</UbButton>}>
       <View style={styles.pad}>
+        {!borrower && canPickContact() ? (
+          <UbButton testID="borrower-from-contacts" variant="outline" fullWidth
+            onPress={() => void pickContact().then((c) => { if (!c) return; setV((o) => ({ ...o, name: c.name || o.name, mobile: c.mobile })); setErrors({}); })}>
+            {t('lending.borrower.fromContacts')}
+          </UbButton>
+        ) : null}
         <UbField testID="borrower-name" label={t('lending.borrower.name')} value={v.name} maxLength={80} onChangeText={(x) => set('name', x)} error={errors.name} returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => mobileRef.current?.focus()} />
         <UbField ref={mobileRef} returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => workRef.current?.focus()} testID="borrower-mobile" label={t('lending.borrower.mobile')} hint={t('lending.borrower.mobileHint')} prefix="+91" value={v.mobile} keyboardType="phone-pad" maxLength={10}
           onChangeText={(x) => /^\d{0,10}$/.test(x) && set('mobile', x)} error={errors.mobile} />
@@ -179,7 +188,6 @@ export function BorrowerSheet({ borrower, onClose, onSaved }: Readonly<{ borrowe
           </>
         ) : null}
         {formError ? <UbText testID="borrower-form-error" variant="caption" tone="give">{formError}</UbText> : null}
-        <UbButton testID="borrower-save" fullWidth busy={busy} disabled={!v.name.trim()} onPress={() => void save()}>{t('lending.common.save')}</UbButton>
       </View>
     </UbActionSheet>
   );

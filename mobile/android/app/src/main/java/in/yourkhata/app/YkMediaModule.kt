@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import android.provider.ContactsContract
 import android.provider.MediaStore
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +62,114 @@ class YkMediaModule(private val ctx: ReactApplicationContext) :
       .addOnFailureListener { promise.reject("scan_failed", it.message, it) }
   }
 
+  /**
+   * A CSV export as a real `.csv` file: written to the app's cache and handed
+   * to the share sheet, so WhatsApp sends a file the accountant opens in
+   * Excel, and Drive or Files saves it. Older shares are cleared first.
+   */
+  @ReactMethod
+  fun shareFile(text: String, filename: String, mime: String, promise: Promise) {
+    val activity = reactApplicationContext.currentActivity ?: return promise.resolve(false)
+    try {
+      val dir = File(ctx.cacheDir, "exports").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+      val safe = filename.replace(Regex("[^A-Za-z0-9._-]"), "-").ifBlank { "export.csv" }
+      val file = File(dir, safe)
+      file.writeText(text, Charsets.UTF_8)
+      val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.photos", file)
+      val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+        .putExtra(Intent.EXTRA_SUBJECT, safe).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      activity.startActivity(Intent.createChooser(send, safe).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+      promise.resolve(true)
+    } catch (e: Exception) {
+      promise.reject("share_failed", e.message, e)
+    }
+  }
+
+  /**
+   * One contact through Android's own contact picker. The picker grants this
+   * app the one row the shopkeeper chose, so the app never asks for (or
+   * holds) the contacts permission. Resolves {name, phone} or null.
+   */
+  @ReactMethod
+  fun pickContact(promise: Promise) {
+    e2eFile("e2e-contact.txt")?.let { f ->
+      val (n, ph) = f.readText().trim().split("|", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+      f.delete()
+      return promise.resolve(Arguments.createMap().apply { putString("name", n); putString("phone", ph) })
+    }
+    val activity = reactApplicationContext.currentActivity ?: return promise.resolve(null)
+    pending?.resolve(null)
+    pending = promise
+    try {
+      activity.startActivityForResult(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), CONTACT)
+    } catch (e: Exception) {
+      pending = null
+      promise.reject("no_app", e.message, e)
+    }
+  }
+
+  /**
+   * One spreadsheet through Android's own file picker (CSV or Excel), copied
+   * into the cache so the upload reads a plain file. No storage permission.
+   */
+  @ReactMethod
+  fun pickDocument(promise: Promise) {
+    e2eFile("e2e-import.csv")?.let { f ->
+      val out = File(File(ctx.cacheDir, "imports").apply { mkdirs() }, "students.csv")
+      f.copyTo(out, overwrite = true); f.delete()
+      return promise.resolve(Arguments.createMap().apply {
+        putString("uri", Uri.fromFile(out).toString()); putString("name", out.name)
+        putString("type", "text/csv"); putDouble("size", out.length().toDouble())
+      })
+    }
+    val activity = reactApplicationContext.currentActivity ?: return promise.resolve(null)
+    pending?.resolve(null)
+    pending = promise
+    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+      .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/csv", "text/comma-separated-values", "text/plain",
+        "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    try {
+      activity.startActivityForResult(intent, DOCUMENT)
+    } catch (e: Exception) {
+      pending = null
+      promise.reject("no_app", e.message, e)
+    }
+  }
+
+  private var printView: android.webkit.WebView? = null
+
+  /**
+   * Prints a page the app drew (labels) through Android's own print service:
+   * any printer the phone knows (Wi-Fi, Bluetooth via its plugin, or Save as
+   * PDF). `paper` is "labels50" (a 50 × 25 mm roll, one label a page) or "a4".
+   */
+  @ReactMethod
+  fun printHtml(html: String, jobName: String, paper: String, promise: Promise) {
+    val activity = reactApplicationContext.currentActivity ?: return promise.resolve(false)
+    activity.runOnUiThread {
+      try {
+        val view = android.webkit.WebView(activity)
+        printView = view
+        view.webViewClient = object : android.webkit.WebViewClient() {
+          override fun onPageFinished(v: android.webkit.WebView, url: String?) {
+            val pm = activity.getSystemService(android.content.Context.PRINT_SERVICE) as android.print.PrintManager
+            val media = if (paper == "labels50")
+              android.print.PrintAttributes.MediaSize("yk_labels50", "50 × 25 mm", 1969, 984).asLandscape()
+            else android.print.PrintAttributes.MediaSize.ISO_A4
+            val attrs = android.print.PrintAttributes.Builder().setMediaSize(media)
+              .setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS).build()
+            pm.print(jobName, v.createPrintDocumentAdapter(jobName), attrs)
+            if (BuildConfig.DEBUG) File(ctx.filesDir, "e2e-printed.html").writeText(html)
+            promise.resolve(true)
+          }
+        }
+        view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+      } catch (e: Exception) {
+        promise.reject("print_failed", e.message, e)
+      }
+    }
+  }
+
   /** `source` is "library" (the system photo picker) or "camera". */
   @ReactMethod
   fun pickPhoto(source: String, promise: Promise) {
@@ -93,6 +202,48 @@ class YkMediaModule(private val ctx: ReactApplicationContext) :
   }
 
   override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+    if (requestCode == DOCUMENT) {
+      val promise = pending ?: return
+      pending = null
+      val uri = data?.data
+      if (resultCode != Activity.RESULT_OK || uri == null) return promise.resolve(null)
+      try {
+        var name = "import.csv"
+        ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+          if (c.moveToFirst()) c.getString(0)?.let { name = it }
+        }
+        val type = ctx.contentResolver.getType(uri) ?: "text/csv"
+        val dir = File(ctx.cacheDir, "imports").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val out = File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "-"))
+        ctx.contentResolver.openInputStream(uri).use { input -> FileOutputStream(out).use { input?.copyTo(it) } }
+        promise.resolve(Arguments.createMap().apply {
+          putString("uri", Uri.fromFile(out).toString()); putString("name", name)
+          putString("type", type); putDouble("size", out.length().toDouble())
+        })
+      } catch (e: Exception) {
+        promise.reject("unreadable", e.message, e)
+      }
+      return
+    }
+    if (requestCode == CONTACT) {
+      val promise = pending ?: return
+      pending = null
+      val uri = data?.data
+      if (resultCode != Activity.RESULT_OK || uri == null) return promise.resolve(null)
+      try {
+        val cols = arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER)
+        ctx.contentResolver.query(uri, cols, null, null, null).use { c ->
+          if (c == null || !c.moveToFirst()) return promise.resolve(null)
+          promise.resolve(Arguments.createMap().apply {
+            putString("name", c.getString(0) ?: "")
+            putString("phone", c.getString(1) ?: "")
+          })
+        }
+      } catch (e: Exception) {
+        promise.reject("unreadable", e.message, e)
+      }
+      return
+    }
     if (requestCode != CAMERA && requestCode != LIBRARY) return
     val promise = pending ?: return
     pending = null
@@ -149,6 +300,8 @@ class YkMediaModule(private val ctx: ReactApplicationContext) :
   companion object {
     private const val CAMERA = 6501
     private const val LIBRARY = 6502
+    private const val CONTACT = 6503
+    private const val DOCUMENT = 6504
     private const val MAX_SIDE = 1600
   }
 }

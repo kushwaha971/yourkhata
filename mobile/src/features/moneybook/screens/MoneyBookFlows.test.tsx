@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, NativeModules } from 'react-native';
 
 import { apiError, calls, installFakeApi, ok, type FakeCall } from '../../../test/fakeApi';
 import { PEOPLE_META, person, renderApp, SESSION } from '../../../test/renderApp';
@@ -184,6 +184,24 @@ describe('Money Book flows', () => {
     await fireEvent.press(screen.getByTestId('add-save'));
     expect(await screen.findByTestId('screen-person')).toBeTruthy();
     expect(calls.find((c) => c.method === 'POST')?.data).toEqual({ name: 'Ramesh Kumar', mobile: '9876543210' });
+  });
+
+  /** The canvas's "Pick from phone contacts": Android's own picker fills Name and Mobile, +91 dropped. */
+  it('fills the person from a phone contact', async () => {
+    NativeModules.YkMedia = { pickContact: jest.fn().mockResolvedValue({ name: 'Ramesh Kumar', phone: '+91 98765 43210' }) };
+    try {
+      book((call) =>
+        call.url === '/moneybook/people' && call.method === 'POST' ? { status: 201, body: { data: person('p1', 'Ramesh Kumar', '0.00') } } : undefined
+      );
+      await renderApp({ signedIn: true });
+      await fireEvent.press(await screen.findByTestId('moneybook-add'));
+      await fireEvent.press(screen.getByTestId('add-from-contacts'));
+      await waitFor(() => expect(screen.getByTestId('add-mobile').props.value).toBe('9876543210'));
+      await fireEvent.press(screen.getByTestId('add-save'));
+      await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.data).toEqual({ name: 'Ramesh Kumar', mobile: '9876543210' }));
+    } finally {
+      delete NativeModules.YkMedia;
+    }
   });
 
   it('will not add a person without a name, or with a mobile that is not Indian', async () => {

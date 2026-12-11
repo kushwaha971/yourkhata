@@ -97,6 +97,8 @@ export type BusinessRoute =
   | { readonly name: 'masters' }
   | { readonly name: 'tags' }
   | { readonly name: 'partsFit'; readonly fits?: string }
+  /** Dev's /items/labels: printed through Android's print service. */
+  | { readonly name: 'printLabels' }
   | { readonly name: 'priceList'; readonly id: string }
   /** Purchase bills, orders, debit notes (web /purchases/*). */
   /** A new purchase bill or order (web /purchases/bills/new, /purchases/orders/new). */

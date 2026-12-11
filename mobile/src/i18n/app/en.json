@@ -63,6 +63,7 @@
   "app.entry.enterAmount": "Enter an amount.",
   "app.entry.delete": "Delete last digit",
   "app.entry.close": "Close without saving",
+  "app.add.fromContacts": "Pick from phone contacts",
   "app.add.title": "Add person",
   "app.add.name": "Name",
   "app.add.mobile": "Mobile number · optional",

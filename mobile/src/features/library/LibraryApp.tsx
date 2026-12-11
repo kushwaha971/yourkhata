@@ -6,6 +6,7 @@ import { UbListRow } from '../../design-system';
 import { useTranslation } from '../../i18n/useTranslation';
 import { MoreScreen } from '../moneybook/screens/MoreScreen';
 import { LibraryTabs } from './components/LibraryTabs';
+import { ImportScreen } from '../imports/screens/ImportScreen';
 import { LibraryNavProvider, useLibraryNav } from './navigation';
 import { AttendanceScreen, BooksScreen, LibraryExpensesScreen, LibraryMessagesScreen, LibrarySettingsScreen, MoneyScreen } from './screens/LibraryMoreScreens';
 import { FeesScreen, SeatsScreen } from './screens/SeatsFeesScreens';
@@ -36,7 +37,7 @@ function LibraryParts(): React.JSX.Element {
 
 /** The screen on top: the last pushed one, else the current tab. */
 function Current(): React.JSX.Element {
-  const { tab, stack, pop } = useLibraryNav();
+  const { tab, stack, pop, setTab } = useLibraryNav();
   const top = stack[stack.length - 1];
   if (top?.name === 'profile') return <MyProfileScreen onBack={pop} />;
   if (top?.name === 'notifications') return <NotificationsScreen onBack={pop} />;
@@ -48,6 +49,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'money') return <MoneyScreen />;
   if (top?.name === 'expenses') return <LibraryExpensesScreen />;
   if (top?.name === 'books') return <BooksScreen />;
+  if (top?.name === 'import') return <ImportScreen kind="students" onBack={pop} onDone={() => { pop(); setTab('students'); }} />;
   if (top?.name === 'settings') return <LibrarySettingsScreen />;
   if (tab === 'students') return <StudentsScreen />;
   if (tab === 'seats') return <SeatsScreen />;

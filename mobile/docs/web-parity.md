@@ -275,20 +275,23 @@ sends it), because writing a file needs a file-system package (ADR-021). The
 content is the server's file byte for byte.
 
 
-## 5 · Decided (owner, 11 Dec: "whatever is best for a busy business")
+## 5 · The open items, built (owner, 11 Dec: "make all")
 
-The owner left the open items to judgement. Each was decided for the
-shopkeeper at a busy counter, inside ADR-021 (no new packages) and this
-branch's scope (`mobile/` only):
+The owner first left these to judgement, then asked for all of them. Every
+one is built WITHOUT a new package (ADR-021): each needs only Android's own
+screens, reached through the app's existing native module
+(`android/…/YkMediaModule.kt`, ADR-065), so the app never asks for the
+contacts, storage or camera permission.
 
-| Item | Decision | Why |
+| Item | Built | Evidence |
 |---|---|---|
-| CSV export | **Keep the share sheet.** | A shopkeeper exports to send the list to an accountant or keep it in Drive; the share sheet does both in one tap, and WhatsApp is where the accountant is. A saved file would need a file-system package and a second step to send it anyway. |
-| Contacts picker | **Not added.** | Needs a contacts package (ADR-021) and the READ_CONTACTS permission, which merchants distrust. Typing a name and ten digits is quick, and the number is checked as it is typed. |
-| Book scan (ISBN camera) | **Not added.** | Needs a camera package (ADR-021). Search by title or ISBN typed covers it; a library adds books rarely, not at a busy counter. |
-| Student import | **Stays on the website.** | A one-time setup from a spreadsheet, which lives on a computer, not a phone. |
-| Print labels | **Stays a link to the website.** | Label printers are connected to the shop's computer; it is desk work done once per stock arrival. |
-| Money Book due today / overdue / upcoming, failed sends, automatic SMS | **Not built.** | The Money Book has no promised date to bucket by, its reminders are WhatsApp sent by hand (they cannot fail unseen), and automatic SMS costs money per message (DEC-012: nothing paid for until the platform earns). The Reminders tab's "not reminded first" order already puts the next person to chase on top. Revisit if the server gains a promise date for the Money Book. |
+| CSV export | A real `.csv` FILE goes to the share sheet (`shareFile`): WhatsApp sends a file Excel opens, Drive and Files save it. Text sharing stays only where there is no native side. | `e2e/export.mjs` 29/29: the share sheet reads "Sharing 1 file · yourkhata-…csv" and the file holds the server's rows; ExportFlows unit test |
+| Pick from phone contacts | Money Book's Add person and Lending's Add borrower: Android's contact picker (it grants the one row chosen, no permission); +91 and a leading 0 dropped, a landline's number left blank for the form's own check. | `e2e/contacts-scan.mjs`: the contact fills Name and Mobile and the server has it; MoneyBookFlows + media unit tests |
+| Book scan | Books' search box scans (the existing Play-services scanner): a known barcode opens that book (give / take back), an unknown one opens Add book with the barcode filled; Add book also has a Barcode field with its own scan. | `e2e/contacts-scan.mjs`; LibraryFlows unit test |
+| Import students / running loans | Dev's IMP-01 import wizard for `kind=students` (Students header) and `kind=loans` (Borrowers header): template shared as a .csv file, the filled CSV chosen with Android's file picker, the server's check shown (rows, problems by row, money in it), Import saves the good rows, skips the bad (`skip_errors`) and anything already in the book (`duplicates: skip`), problem file shareable. | `e2e/import.mjs`; ImportFlows unit tests (3) |
+| Print labels | On the phone (no longer the website): search or scan items, labels each, 50 × 25 mm roll or A4 sheet of 65, price on or off, printed through Android's print service (any printer the phone knows, or Save as PDF). The label is dev's BarcodeLabel: business, item, Code 128 of the barcode (or SKU), code · price; `utils/code128.ts` is dev's own encoder. | `e2e/print-labels.mjs`; PrintLabelsFlows unit tests (2) |
+| Money Book due today / overdue / upcoming, failed sends, automatic SMS | **Not built.** The buckets need a promised date the Money Book's server has no field for (a backend change, outside this branch's `mobile/` scope); there is no failed send to list because Money Book reminders are WhatsApp sent by hand; automatic SMS costs money per message (DEC-012). | — |
 
-Nothing on this list is a broken or missing everyday task: billing, money in
-and out, stock, dues and reminders all match the website.
+Found on the way and fixed: the Add book and Add borrower sheets kept Save
+inside the scrolling part, so with the keyboard up Save sat under it — Save is
+now in the sheet's footer, which stays above the keyboard.

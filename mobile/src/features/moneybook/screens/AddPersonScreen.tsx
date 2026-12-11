@@ -7,6 +7,7 @@ import {
   UbScreen,
 } from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
+import { canPickContact, pickContact } from '../../../native/media';
 import { useAppDispatch } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
 import { useMoneyBookNav } from '../navigation';
@@ -19,10 +20,9 @@ import type { Person } from '../types';
  * bottom above the keyboard. Saving opens the new person's page, because the
  * next thing a merchant does is write the first entry.
  *
- * "Pick from phone contacts" and an opening balance are on the canvas and not
- * here yet: the first needs the contacts permission and a native module, the
- * second has no field on the server's people endpoint. A button that does
- * nothing teaches a merchant the app is broken.
+ * "Pick from phone contacts" fills Name and Mobile from Android's own picker
+ * (no contacts permission). An opening balance is on the canvas and not here:
+ * the server's people endpoint has no field for it.
  */
 export function AddPersonScreen({
   initialName = '',
@@ -106,6 +106,21 @@ export function AddPersonScreen({
         }
       >
         <UbFormTitle title={t(edit ? 'moneybook.person.editTitle' : 'app.add.title')} />
+        {!edit && canPickContact() ? (
+          <UbButton
+            testID="add-from-contacts"
+            variant="outline"
+            fullWidth
+            onPress={() => void pickContact().then((c) => {
+              if (!c) return;
+              if (c.name) setName(c.name);
+              setMobile(c.mobile);
+              setErrors({});
+            })}
+          >
+            {t('app.add.fromContacts')}
+          </UbButton>
+        ) : null}
         <UbField
           testID="add-name"
           label={t('app.add.name')}

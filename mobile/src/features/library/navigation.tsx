@@ -15,6 +15,8 @@ export type LibraryRoute =
   | { readonly name: 'money' }
   | { readonly name: 'expenses' }
   | { readonly name: 'books' }
+  /** Dev's /imports?kind=… from the register list. */
+  | { readonly name: 'import' }
   | { readonly name: 'settings' }
   /** The greeting header's avatar and bell (owner, 8 Dec). */
   | { readonly name: 'profile' }

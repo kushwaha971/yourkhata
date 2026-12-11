@@ -74,6 +74,8 @@ const exportFrom = async (label, tab, screenId, path, mustHave) => {
   check(`${label}: the CSV request reached the server, 200`, !!r.hit && req?.status === 200, JSON.stringify(requestsSince().slice(-4)));
   const up = await waitFor(chooserUp, { timeout: 10000 });
   check(`${label}: the share sheet opened`, !!up.hit, texts(dump()).slice(0, 8).join(' | '));
+  const file = shell('run-as in.yourkhata.app sh -c "ls cache/exports && head -c 200 cache/exports/*.csv"');
+  check(`${label}: a .csv FILE was shared, with the server's rows`, /\.csv/.test(file) && file.includes(mustHave), file.slice(0, 160));
   shot(`export-${label.toLowerCase()}-${w}`);
   back();
   await sleep(800);

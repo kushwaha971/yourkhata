@@ -22,6 +22,10 @@
     "frontend/locales/catalogues/exports.hi.json",
     "frontend/locales/catalogues/inventory.en.json",
     "frontend/locales/catalogues/inventory.hi.json",
+    "frontend/locales/catalogues/imports.en.json",
+    "frontend/locales/catalogues/imports.hi.json",
+    "frontend/locales/catalogues/items.en.json",
+    "frontend/locales/catalogues/items.hi.json",
     "frontend/src/styles/tokens/primitives.css",
     "frontend/src/styles/tokens/light.css",
     "frontend/src/styles/tokens/dark.css"

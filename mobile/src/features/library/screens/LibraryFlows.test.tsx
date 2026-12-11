@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { NativeModules } from 'react-native';
 
 import { apiError, calls, installFakeApi, ok } from '../../../test/fakeApi';
 import { renderApp, SESSION } from '../../../test/renderApp';
@@ -27,6 +28,8 @@ const server = () =>
     if (call.url === '/library/students/st1/move') return ok({ ...STUDENT, seat: 15 });
     if (call.url?.startsWith('/library/expenses') && call.method === 'GET') return ok([]);
     if (call.url === '/library/expenses' && call.method === 'POST') return { status: 201, body: { data: { id: 'e1', spent_on: '2026-12-06', head: 'rent', amount: '6000.00', note: '', status: 'live', reason: '' } } };
+    if (call.url?.startsWith('/library/books') && call.url.includes('code=111222')) return ok([]);
+    if (call.url === '/library/books' && call.method === 'POST') return { status: 201, body: { data: { id: 'bk2', ...(call.data as object), out: [], left: 1 } } };
     if (call.url?.startsWith('/library/books') && call.method === 'GET') return ok([{ id: 'bk1', title: 'Lucent GK', author: '', copies: 2, note: '', code: '', out: [], left: 2 }]);
     if (call.url === '/library/books/bk1/give') return ok({});
     if (call.url === '/library/shifts' && call.method === 'GET') return ok([SHIFT]);
@@ -241,6 +244,30 @@ describe('Library · More', () => {
     await fireEvent.press(await screen.findByTestId('book-give'));
     await fireEvent.press(await screen.findByTestId('book-give-st1'));
     await waitFor(() => expect(calls.find((c) => c.url === '/library/books/bk1/give')?.data).toEqual({ student_id: 'st1' }));
+  });
+
+  /**
+   * Dev's book scan: a known barcode opens that book (give / take back by one
+   * scan), an unknown one opens Add with the barcode filled and saves it.
+   */
+  it('a scan opens the book, and an unknown barcode adds it', async () => {
+    NativeModules.YkMedia = { canScan: jest.fn().mockResolvedValue(true), scan: jest.fn().mockResolvedValueOnce('9789351').mockResolvedValueOnce('111222') };
+    try {
+      server();
+      await renderApp({ signedIn: true });
+      await more('books');
+      await fireEvent.press(await screen.findByTestId('books-scan'));
+      await waitFor(() => expect(calls.some((c) => c.url?.includes('code=9789351'))).toBe(true));
+      await fireEvent.press(await screen.findByTestId('book-give'));
+      await screen.findByTestId('book-give-st1');
+      await fireEvent.press(screen.getByTestId('books-scan'));
+      await waitFor(() => expect(screen.getByTestId('book-code').props.value).toBe('111222'));
+      await fireEvent.changeText(screen.getByTestId('book-title'), 'Polity');
+      await fireEvent.press(screen.getByTestId('book-save'));
+      await waitFor(() => expect(calls.find((c) => c.url === '/library/books' && c.method === 'POST')?.data).toMatchObject({ title: 'Polity', code: '111222' }));
+    } finally {
+      delete NativeModules.YkMedia;
+    }
   });
 
   /** A shift's fee changes only when it was changed: the others are not rewritten. */

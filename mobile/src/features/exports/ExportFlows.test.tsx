@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Share } from 'react-native';
+import { NativeModules, Share } from 'react-native';
 
 import { apiError, calls, installFakeApi, ok } from '../../test/fakeApi';
 import { renderApp, SESSION } from '../../test/renderApp';
@@ -57,6 +57,20 @@ describe('Export a list', () => {
   });
 
   /** More than 5,000 rows: a 202 and a job; the phone says so, waits, then shares the stored file. */
+  /** Android: the export goes out as a real .csv FILE (WhatsApp sends a file Excel opens), not as pasted text. */
+  it('shares a .csv file when the phone can', async () => {
+    NativeModules.YkMedia = { shareFile: jest.fn().mockResolvedValue(true) };
+    try {
+      server(() => ({ status: 200, body: CSV }));
+      await openBills();
+      await fireEvent.press(screen.getByTestId('list-export'));
+      await waitFor(() => expect(NativeModules.YkMedia.shareFile).toHaveBeenCalledWith(CSV, 'yourkhata-export.csv', 'text/csv'));
+      expect(share).not.toHaveBeenCalled();
+    } finally {
+      delete NativeModules.YkMedia;
+    }
+  });
+
   it('waits for a big export, then shares it', async () => {
     server(() => ({ status: 202, body: JSON.stringify({ data: { export_id: 'x1', row_count: 6200 } }) }));
     await openBills();

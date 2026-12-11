@@ -7,6 +7,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useAppDispatch } from '../../store/hooks';
 import { snackbarShown } from '../../store/snackbarSlice';
+import { shareFile } from '../../native/media';
 import { downloadExport, getExportStatus, requestListExport } from './api/exportService';
 
 /** Dev's EXPORT_POLL_STEPS: every 3 s, every 10 s after half a minute, given up after ten minutes. */
@@ -39,6 +40,7 @@ export const useListExport = (
 
   const say = useCallback((message: string) => dispatch(snackbarShown({ message })), [dispatch]);
   const share = useCallback(async (csv: string, filename: string) => {
+    if (await shareFile(csv, filename)) return;
     await Share.share({ title: filename, message: csv });
   }, []);
 

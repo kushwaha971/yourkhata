@@ -6,6 +6,8 @@ export interface ItemRow {
   readonly id: string;
   readonly name: string;
   readonly sku: string;
+  /** The printed or maker's barcode; a label prints it, or the SKU when there is none. */
+  readonly barcode?: string | null;
   readonly itemType: 'goods' | 'service';
   readonly unitCode: string;
   readonly sellingPrice: string;

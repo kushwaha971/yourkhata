@@ -29,6 +29,7 @@ const toRow = (w: Wire): ItemRow => {
     id: str(w.id),
     name: str(w.name),
     sku: str(w.sku),
+    barcode: w.barcode ? str(w.barcode) : null,
     itemType: w.item_type === 'service' ? 'service' : 'goods',
     unitCode: str(unit.code),
     sellingPrice: str(w.selling_price) || '0.00',

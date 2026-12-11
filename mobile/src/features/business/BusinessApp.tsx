@@ -1,3 +1,5 @@
+import { canPrint } from '../../native/media';
+import { PrintLabelsScreen } from '../items/screens/PrintLabelsScreen';
 import { StyleSheet, View } from 'react-native';
 
 import { UbListRow, UbSection, type IconName } from '../../design-system';
@@ -148,8 +150,8 @@ function BusinessParts(): React.JSX.Element {
         { id: 'price-lists', title: t('nav.priceLists'), icon: 'bill', go: { name: 'priceLists' } },
         { id: 'move-stock', title: t('nav.stockTransfer'), icon: 'truck', go: { name: 'moveStock' } },
         { id: 'stock-count', title: t('nav.stockCount'), icon: 'box', go: { name: 'stockCount' } },
-        // Printing is the browser's (dev prints labels with window.print); the phone opens dev's own page.
-        { id: 'print-labels', title: t('nav.printLabels'), icon: 'globe', go: { name: 'web', path: '/items/labels', part: t('nav.printLabels') } },
+        // Android's own print service (any printer the phone knows, or Save as PDF).
+        { id: 'print-labels', title: t('nav.printLabels'), icon: 'bill', go: canPrint() ? { name: 'printLabels' } : { name: 'web', path: '/items/labels', part: t('nav.printLabels') } },
       ],
     },
     {
@@ -221,6 +223,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'masters') return <MastersScreen />;
   if (top?.name === 'tags') return <TagsScreen />;
   if (top?.name === 'partsFit') return <PartsFitScreen fits={top.fits} />;
+  if (top?.name === 'printLabels') return <PrintLabelsScreen />;
   if (top?.name === 'priceList') return <PriceListScreen key={top.id} id={top.id} />;
   if (top?.name === 'moveStock') return <MoveStockScreen />;
   if (top?.name === 'stockCount') return <StockCountScreen />;

@@ -60,6 +60,7 @@ export function StudentsScreen(): React.JSX.Element {
   })();
   return (
     <UbScreen testID="screen-library-students" title={t('library.students.title')} footer={<LibraryTabs />}
+      icons={canWrite ? { end: [{ icon: 'upload', label: t('library.students.import'), onPress: () => nav.push({ name: 'import' }), testID: 'students-import' }] } : undefined}
       overlay={canWrite ? <UbFab testID="library-enrol" label={t('library.home.enrol')} aboveTabs onPress={() => setEnrolling(true)} /> : undefined}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>

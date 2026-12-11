@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbField, UbFab, UbListRow, UbPillTabs, UbScreen, UbSearchInput, UbSheetOption, UbSkeleton, UbText } from '../../../design-system';
 import { toApiError } from '../../../api/client';
+import { useScanButton } from '../../../hooks/useScanButton';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -237,12 +238,26 @@ export function BooksScreen(): React.JSX.Element {
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [copies, setCopies] = useState('1');
+  const [code, setCode] = useState('');
   const [find, setFind] = useState('');
   const [students, setStudents] = useState<Student[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const key = useRef(uuid4());
   const reload = useCallback(() => setNonce((n) => n + 1), []);
+  // Dev's book scan: one scan opens that book (give or take back); an unknown code opens Add with it filled.
+  const searchScan = useScanButton((scanned) => {
+    void listBooks({ code: scanned }).then((found) => {
+      setError(null);
+      if (found[0]) setSheet({ kind: 'book', book: found[0] });
+      else if (canWrite) {
+        setTitle(''); setAuthor(''); setCopies('1'); setCode(scanned);
+        dispatch(snackbarShown({ message: t('library.books.scan.new', { code: scanned }) }));
+        setSheet({ kind: 'add' });
+      } else dispatch(snackbarShown({ message: t('library.books.noMatch') }));
+    }, () => dispatch(snackbarShown({ message: t('library.books.error') })));
+  }, 'books-scan');
+  const codeScan = useScanButton(setCode, 'book-code-scan');
   useEffect(() => {
     const c = new AbortController();
     const timer = setTimeout(() => listBooks({ q: q.trim() || undefined }, c.signal).then((r) => { setRows(r); setFailed(false); markReady('library-books'); }, () => !c.signal.aborted && setFailed(true)), q ? 250 : 0);
@@ -272,11 +287,11 @@ export function BooksScreen(): React.JSX.Element {
   };
   return (
     <UbScreen testID="screen-library-books" kind="pushed" title={t('library.books.title')} back={{ label: t('app.common.back'), onPress: useLibraryNav().pop, testID: 'books-back' }}
-      overlay={canWrite ? <UbFab testID="book-add" label={t('library.books.add')} onPress={() => { setTitle(''); setAuthor(''); setCopies('1'); setError(null); setSheet({ kind: 'add' }); }} /> : undefined}>
+      overlay={canWrite ? <UbFab testID="book-add" label={t('library.books.add')} onPress={() => { setTitle(''); setAuthor(''); setCopies('1'); setCode(''); setError(null); setSheet({ kind: 'add' }); }} /> : undefined}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         <UbText variant="body" tone="ink2">{t('library.books.subtitle')}</UbText>
-        <UbSearchInput testID="books-search" value={q} onChange={setQ} placeholder={t('library.books.search')} clearLabel={t('library.common.close')} />
+        <UbSearchInput testID="books-search" value={q} onChange={setQ} placeholder={t('library.books.search')} clearLabel={t('library.common.close')} scan={searchScan} />
         {!rows && failed ? <UbEmptyState testID="books-error" icon="wifi" tone="give" alert title={t('library.books.error')} description="" /> : null}
         {!rows && !failed ? <UbSkeleton count={4} label={t('library.common.loading')} /> : null}
         {rows && !rows.length ? (q.trim() ? <UbEmptyState testID="books-no-match" icon="search" title={t('library.books.noMatch')} description="" /> : <UbEmptyState testID="books-none" icon="book" title={t('library.books.none')} description={t('library.books.noneBody')} />) : null}
@@ -290,13 +305,17 @@ export function BooksScreen(): React.JSX.Element {
           </View>
         ) : null}
       </ScrollView>
-      <UbActionSheet open={!!sheet} onClose={() => setSheet(null)} title={sheet?.kind === 'add' ? t('library.books.add') : sheet?.kind === 'give' ? t('library.books.giveTo') : sheet ? sheet.book.title : ''} closeLabel={t('library.common.close')}>
+      <UbActionSheet open={!!sheet} onClose={() => setSheet(null)}
+        footer={sheet?.kind === 'add' ? <UbButton testID="book-save" fullWidth busy={busy} disabled={!title.trim() || !(Number(copies) > 0)} onPress={() => void run(() => saveBook({ title: title.trim(), author: author.trim(), copies, code: code.trim() }, null, key.current), t('library.books.saved', { title: title.trim() }))}>{t('library.common.save')}</UbButton> : undefined}
+        title={sheet?.kind === 'add' ? t('library.books.add') : sheet?.kind === 'give' ? t('library.books.giveTo') : sheet ? sheet.book.title : ''} closeLabel={t('library.common.close')}>
         {sheet?.kind === 'add' ? (
           <View style={styles.pad}>
             <UbField testID="book-title" label={t('library.books.titleLabel')} value={title} maxLength={160} onChangeText={setTitle} />
             <UbField testID="book-author" label={`${t('library.books.author')} (${t('library.common.optional')})`} value={author} maxLength={120} onChangeText={setAuthor} />
-            <UbField testID="book-copies" label={t('library.books.copies')} value={copies} keyboardType="number-pad" maxLength={3} onChangeText={(x) => /^\d{0,3}$/.test(x) && setCopies(x)} error={error ?? undefined} />
-            <UbButton testID="book-save" fullWidth busy={busy} disabled={!title.trim() || !(Number(copies) > 0)} onPress={() => void run(() => saveBook({ title: title.trim(), author: author.trim(), copies, code: '' }, null, key.current), t('library.books.saved', { title: title.trim() }))}>{t('library.common.save')}</UbButton>
+            <UbField testID="book-copies" label={t('library.books.copies')} value={copies} keyboardType="number-pad" maxLength={3} onChangeText={(x) => /^\d{0,3}$/.test(x) && setCopies(x)} />
+            <UbField testID="book-code" label={`${t('library.books.code')} (${t('library.common.optional')})`} hint={t('library.books.codeHint')} value={code} maxLength={40} autoCorrect={false} autoCapitalize="characters" onChangeText={setCode} error={error ?? undefined} />
+            {codeScan ? <UbButton testID={codeScan.testID} variant="outline" fullWidth onPress={codeScan.onPress}>{t('library.books.scan.open')}</UbButton> : null}
+
           </View>
         ) : sheet?.kind === 'book' ? (
           <View style={styles.pad}>
