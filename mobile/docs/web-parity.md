@@ -110,7 +110,7 @@ person form, Old dues, Reminders, Report; its own `/moneybook/…` API.
 
 | What | Website | Phone (9 Dec) | Status |
 |---|---|---|---|
-| People | search, Show (balance) and Sort, To get / To give / net, Report link | search; Filter sheet with Show and Sort (same values: all/get/give/settled, last entry/name/amount); To get / To give tiles with people counts from the server's `totals`; Report is a tab | **matches** (10 Dec) — compared line by line; Net is desktop-only on the website. Pick from contacts still open (needs a dependency decision) |
+| People | search, Show (balance) and Sort, To get / To give / net, Report link | search; Filter sheet with Show and Sort (same values: all/get/give/settled, last entry/name/amount); To get / To give tiles with people counts from the server's `totals`; Report is a tab | **matches** (10 Dec) — compared line by line; Net is desktop-only on the website. Pick from contacts built 11 Dec (§5) |
 | Change an entry | ⋯ on an entry → Change: the sheet again, saved by `/entries/{id}/replace` (the old one kept, marked) | tap an entry → Change: the amount screen opens at its own amount, note and day; the after-line takes the old amount off first; one idempotency key per change | fixed (9 Dec) — e2e/moneybook-fix.mjs reads the server's balance back at both sizes |
 | Remove an entry | ⋯ → Remove with a reason; "keeps history"; `/entries/{id}/remove` | tap an entry → Remove: a sheet with the entry, Why, "The old entry stays in the book, marked removed.", then "Removed. Settled." | fixed (9 Dec) — the server keeps it, marked removed, with the reason |
 | Show removed | a switch, `include_removed=true`, struck rows | same switch under the entry count; struck, faded rows that offer no actions; the row that took one back is titled by its reason (not a bare time over a "You got" nobody made) | fixed (9 Dec) — words differ from the website on that one row, on purpose (LED-03's lesson) |
@@ -119,7 +119,7 @@ person form, Old dues, Reminders, Report; its own `/moneybook/…` API.
 | After this | the entry sheet shows the server's "After this: ₹8,000 to get" (`?preview=true`) | asked of the server 300 ms after the last key and shown only for the amount it answered; a change is worked out by the replace rule, as on the website | **fixed** (`e2e/moneybook-person.mjs`) |
 | Person's report | link to the report for that person | Report (and More → Report): the server's `?person=` gave/got and that person's entries | **fixed** |
 | Header lines | "Since 3 Nov" / "Settled with Ramesh" | "+91 … · since 10 Dec" under the name; "To get from / To give to / Settled with Ramesh" over the figure | **fixed** |
-| Pick from contacts | in Add person | not built (needs a native contacts module) | **missing**, needs a dependency decision (ADR-021) |
+| Pick from contacts | in Add person | "Pick from phone contacts" in Add person, through the app's own native module (no new package); +91 or a leading 0 dropped | **fixed** (11 Dec, §5) — `e2e/contacts-scan.mjs` |
 | Old dues | the owner's own number of days (`/moneybook/old-dues` with no `days`, `meta.days`, set in Settings), quietest first, "quiet for N days" | was a fixed 30; now asks the server without `days`, takes `meta.days`, and shows the canvas's two bands at that and twice that | **fixed** (10 Dec) — `e2e/moneybook-dues.mjs` sets 45 days on the server and checks each person lands in the server's band |
 | Reminders | the log: name, when · WhatsApp/SMS · the words sent, Remind again | the canvas's Not reminded / Reminded lists; a Reminded row now says when · WhatsApp · the words, as the website's log | **fixed** (10 Dec) — `e2e/moneybook-dues.mjs` |
 | Report | own page | own screen, with the person's report | matches |
@@ -140,7 +140,7 @@ against the phone's), then by what each phone layout draws.
 | A loan that does not exist | "This loan was not found." with Back to loans | said "could not load" with a Try again that can never work | **fixed** (10 Dec) — unit test |
 | New loan preview | To collect, Charges taken at start (₹0 too), In hand, Last day, then "40 collections of ₹300. Sundays skipped."; subtitle is the borrower | charges only when above ₹0; "40 collections · Sundays skipped"; a fixed subtitle | **fixed** (10 Dec) — `e2e/lending.mjs` compares the line with the server's own schedule |
 | Import running loans | a desktop-only button to the file import | not on the phone | matches (desktop only) |
-| Pick borrower from contacts | where the browser can | no | open — needs a dependency decision, as Money Book's |
+| Pick borrower from contacts | where the browser can | "Pick from phone contacts" in Add borrower | **fixed** (11 Dec, §5) — `e2e/contacts-scan.mjs` |
 | Borrowers, a borrower, Routes, Messages, Settings | — | same words, same actions | matches |
 
 ### Library (`/library`)
@@ -159,7 +159,7 @@ then what each phone layout draws.
 | Money | This month / Last month / This year | same | matches |
 | Fees | chips, remind the late ones one by one; tick your own students, the bar shows how many and their dues, Collect (one) or Remind N, then Stop / Remind next | same: a tick on each row, the bar above the tabs with "N selected · ₹…", Collect for one, Remind N one at a time on WhatsApp (the server's words, logged), Stop / Remind next; picks belong to their chip | done (10 Dec) — e2e/library.mjs ticks an overdue student, reads the bar against the server's due, Remind logs one fee reminder on the server |
 | Fee poster | a printable poster with the UPI QR | Fees → the QR button: the server's name, fees and its QR (drawn by `UbQrCode` from the server's modules, no library); no UPI ID → the note and, for the owner, Add UPI ID; Print is Share (a phone has no printer) | done — the QR in the screenshot decodes to the server's UPI link |
-| Books scan, Import students | desktop/camera extras | not on the phone | open (scan needs a dependency decision; import is desktop only) |
+| Books scan, Import students | desktop/camera extras | Books' search and Add book scan barcodes; Students and Borrowers import a CSV file (dev's IMP-01) | **fixed** (11 Dec, §5) — `e2e/contacts-scan.mjs`, `e2e/import.mjs` |
 
 ### Categories & units (`/items/masters`)
 
@@ -290,7 +290,7 @@ contacts, storage or camera permission.
 | Book scan | Books' search box scans (the existing Play-services scanner): a known barcode opens that book (give / take back), an unknown one opens Add book with the barcode filled; Add book also has a Barcode field with its own scan. | `e2e/contacts-scan.mjs`; LibraryFlows unit test |
 | Import students / running loans | Dev's IMP-01 import wizard for `kind=students` (Students header) and `kind=loans` (Borrowers header): template shared as a .csv file, the filled CSV chosen with Android's file picker, the server's check shown (rows, problems by row, money in it), Import saves the good rows, skips the bad (`skip_errors`) and anything already in the book (`duplicates: skip`), problem file shareable. | `e2e/import.mjs`; ImportFlows unit tests (3) |
 | Print labels | On the phone (no longer the website): search or scan items, labels each, 50 × 25 mm roll or A4 sheet of 65, price on or off, printed through Android's print service (any printer the phone knows, or Save as PDF). The label is dev's BarcodeLabel: business, item, Code 128 of the barcode (or SKU), code · price; `utils/code128.ts` is dev's own encoder. | `e2e/print-labels.mjs`; PrintLabelsFlows unit tests (2) |
-| Money Book due today / overdue / upcoming | **Built (owner: "change the server").** The server's Money Book person gains `promise_on` (migration 0003; PATCH accepts it; a past day is refused, empty clears it). The person page has "Add the day they will pay" (Today, Tomorrow, 3, 7, 15, 30 days, or remove); Reminders adds Late / Due today / Coming chips with counts and opens on Late, else Due today. Failed sends and automatic SMS stay out: reminders are WhatsApp sent by hand, and SMS costs money per message (DEC-012). | `e2e/moneybook-promise.mjs` 21/21; server test `test_a_promised_day_is_kept_cleared_and_never_in_the_past`; MoneyBookFlows (2) |
+| Money Book due today / overdue / upcoming | **Built (owner: "change the server").** The server's Money Book person gains `promise_on` (migration 0003; PATCH accepts it; a past day is refused, empty clears it). The person page has "Add the day they will pay" (Today, Tomorrow, 3, 7, 15, 30 days, or remove); Reminders adds Late / Due today / Coming chips with counts and opens on Late, else Due today. Failed sends and automatic SMS stay out: reminders are WhatsApp sent by hand, and SMS costs money per message (DEC-012). | `e2e/moneybook-promise.mjs` (Late seeded in the test database); server test `test_a_promised_day_is_kept_cleared_and_never_in_the_past`; MoneyBookFlows (2) |
 
 Found on the way and fixed: the Add book and Add borrower sheets kept Save
 inside the scrolling part, so with the keyboard up Save sat under it — Save is
