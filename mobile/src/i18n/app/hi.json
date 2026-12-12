@@ -4997,5 +4997,7 @@
   "app.weekday.5": "शनि",
   "app.weekday.6": "रवि",
   "app.setup.dateFormat": "तारीख dd/mm/yyyy में लिखें।",
-  "app.tab.account": "खाता"
+  "app.tab.account": "खाता",
+  "app.picker.searchState": "राज्य खोजें",
+  "app.picker.noMatch": "कुछ नहीं मिला। स्पेलिंग देखें।"
 }

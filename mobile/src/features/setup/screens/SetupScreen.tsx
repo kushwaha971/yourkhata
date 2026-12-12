@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
-  UbActionSheet,
   UbButton,
   UbEmptyState,
   UbField,
@@ -12,9 +11,9 @@ import {
   UbScreen,
   UbSection,
   UbSelectField,
-  UbSheetOption,
   UbStatusBanner,
   UbToggleRow,
+  UbPickerSheet,
 } from '../../../design-system';
 import type { IconName } from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
@@ -53,8 +52,6 @@ export function SetupScreen(): React.JSX.Element {
   const { t, locale } = useTranslation();
   const dispatch = useAppDispatch();
   const { session } = useAppSelector(selectAuth);
-  // The state sheet takes about half the screen: v2's 56 pt rows left a 420 pt list showing only six.
-  const { height } = useWindowDimensions();
   // "Add library" / "Add ledger" from the Apps list: a place of that app, so
   // the shop's kind (step 1) is not asked and the words name the app.
   const addApp = useAppSelector((s) => (s.businesses.place?.screen === 'setup' ? s.businesses.place.app : undefined));
@@ -310,23 +307,22 @@ export function SetupScreen(): React.JSX.Element {
             maxLength={12}
           />
         </UbFormBody>
-        <UbActionSheet open={statesOpen} onClose={() => setStatesOpen(false)} title={t('app.setup.state')} closeLabel={t('moneybook.common.close')}>
-          <ScrollView style={{ maxHeight: Math.round(height * 0.55) }}>
-            {GST_STATES.map((s) => (
-              <UbSheetOption
-                key={s.code}
-                testID={`setup-state-${s.code}`}
-                label={locale.startsWith('hi') ? s.hi : s.en}
-                selected={s.code === stateCode}
-                onPress={() => {
-                  setStateCode(s.code);
-                  setStatesOpen(false);
-                  setErrors((e) => ({ ...e, state: undefined }));
-                }}
-              />
-            ))}
-          </ScrollView>
-        </UbActionSheet>
+        <UbPickerSheet
+          testID="setup-state"
+          open={statesOpen}
+          onClose={() => setStatesOpen(false)}
+          title={t('app.setup.state')}
+          closeLabel={t('moneybook.common.close')}
+          searchPlaceholder={t('app.picker.searchState')}
+          emptyLabel={t('app.picker.noMatch')}
+          options={GST_STATES.map((s) => ({ value: s.code, label: locale.startsWith('hi') ? s.hi : s.en, search: `${s.en} ${s.hi} ${s.code}` }))}
+          value={stateCode}
+          onPick={(code) => {
+            setStateCode(code);
+            setStatesOpen(false);
+            setErrors((e) => ({ ...e, state: undefined }));
+          }}
+        />
       </UbScreen>
     );
   }

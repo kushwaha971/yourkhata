@@ -34,3 +34,4 @@ export { UbQtyDock } from './UbQtyDock';
 export { fieldEdge } from './fieldEdge';
 export { UbLogo } from './UbLogo';
 export { UbGradient } from './UbGradient';
+export { UbPickerSheet, type UbPickerOption } from './UbPickerSheet';

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { UbActionSheet, UbButton, UbChips, UbEmptyState, UbField, UbFormBody, UbScreen, UbSearchInput, UbSelectField, UbSheetOption, UbSkeleton, UbText } from '../../../design-system';
+import { UbButton, UbChips, UbEmptyState, UbField, UbFormBody, UbScreen, UbPickerSheet, UbSelectField, UbSkeleton, UbText } from '../../../design-system';
 import { toApiError } from '../../../api/client';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
@@ -38,7 +38,6 @@ export function BusinessProfileScreen(): React.JSX.Element {
   const [errors, setErrors] = useState<Partial<Record<Field | 'stateCode', string>>>({});
   const [saving, setSaving] = useState(false);
   const [statePick, setStatePick] = useState(false);
-  const [find, setFind] = useState('');
 
   const load = useCallback((signal?: AbortSignal) => {
     getProfile(signal).then(
@@ -150,7 +149,6 @@ export function BusinessProfileScreen(): React.JSX.Element {
               placeholder={t('settings.profile.field.stateCode.placeholder')}
               error={errors.stateCode}
               onPress={() => {
-                setFind('');
                 setStatePick(true);
               }}
             />
@@ -171,21 +169,21 @@ export function BusinessProfileScreen(): React.JSX.Element {
           <SignatureSection canEdit={role === 'owner' || role === 'admin'} />
         </UbFormBody>
       )}
-      <UbActionSheet open={statePick} onClose={() => setStatePick(false)} title={t('settings.profile.field.stateCode')} closeLabel={t('moneybook.common.close')}>
-        <UbSearchInput testID="profile-state-search" value={find} onChange={setFind} placeholder={t('settings.profile.field.stateCode.placeholder')} clearLabel={t('moneybook.common.close')} />
-        {GST_STATES.filter((st) => `${st.en} ${st.hi} ${st.code}`.toLowerCase().includes(find.trim().toLowerCase())).map((st) => (
-          <UbSheetOption
-            key={st.code}
-            testID={`profile-state-${st.code}`}
-            label={locale.startsWith('hi') ? st.hi : st.en}
-            selected={p?.stateCode === st.code}
-            onPress={() => {
-              set('stateCode', st.code);
-              setStatePick(false);
-            }}
-          />
-        ))}
-      </UbActionSheet>
+      <UbPickerSheet
+        testID="profile-state"
+        open={statePick}
+        onClose={() => setStatePick(false)}
+        title={t('settings.profile.field.stateCode')}
+        closeLabel={t('moneybook.common.close')}
+        searchPlaceholder={t('app.picker.searchState')}
+        emptyLabel={t('app.picker.noMatch')}
+        options={GST_STATES.map((st) => ({ value: st.code, label: locale.startsWith('hi') ? st.hi : st.en, search: `${st.en} ${st.hi} ${st.code}` }))}
+        value={p?.stateCode ?? ''}
+        onPick={(code) => {
+          set('stateCode', code);
+          setStatePick(false);
+        }}
+      />
     </UbScreen>
   );
 }

@@ -217,5 +217,23 @@ describe('setting up a business on the phone', () => {
     await fireEvent.press(screen.getByTestId('setup-needs-next'));
     expect(await fillRest()).toMatchObject({ business_type: 'agri', features: { batches: true, service_items: false, alt_units: false, variants: false } });
   });
+
+  /** Owner, 12 Dec 2026: the State sheet had 36 rows and no search. */
+  it('finds a state by typing, in English or Hindi, and says when nothing matches', async () => {
+    server();
+    await openSetup();
+    await fireEvent.press(screen.getByTestId('setup-kind-kirana'));
+    await fireEvent.press(await screen.findByTestId('setup-state'));
+    await fireEvent.changeText(await screen.findByTestId('setup-state-search'), 'madhya');
+    expect(screen.getByTestId('setup-state-23')).toBeTruthy();
+    expect(screen.queryByTestId('setup-state-07')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('setup-state-search'), 'दिल्ली');
+    expect(screen.getByTestId('setup-state-07')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('setup-state-search'), 'zzz');
+    expect(screen.getByTestId('setup-state-none')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('setup-state-search'), 'madhya');
+    await fireEvent.press(screen.getByTestId('setup-state-23'));
+    expect(await screen.findByText('Madhya Pradesh')).toBeTruthy();
+  });
 });
 
