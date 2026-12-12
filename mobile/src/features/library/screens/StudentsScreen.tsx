@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ContactPickButton } from '../../../components/ContactPickButton';
 
 import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbFab, UbField, UbListRow, UbPillTabs, UbScreen, UbSearchInput, UbSheetOption, UbSkeleton, UbText, UbToggleRow } from '../../../design-system';
 import type { TextInputRef } from '../../../design-system/UbField';
@@ -121,6 +122,13 @@ export function EnrolSheet({ onClose, onSaved }: Readonly<{ onClose: () => void;
   return (
     <UbActionSheet open onClose={onClose} title={t('library.enrol.title')} closeLabel={t('library.common.close')}>
       <View style={styles.pad}>
+        <ContactPickButton
+          testID="enrol-contacts"
+          onPick={(c) => {
+            if (c.name) setName(c.name);
+            setMobile(c.mobile);
+          }}
+        />
         <UbField testID="enrol-name" label={t('library.enrol.name')} value={name} maxLength={80} onChangeText={setName} returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => mobileRef.current?.focus()} />
         <UbField ref={mobileRef} testID="enrol-mobile" label={t('library.enrol.mobile')} hint={t('library.enrol.mobileHint')} prefix="+91" value={mobile} keyboardType="phone-pad" maxLength={10} returnKeyType="done"
           onChangeText={(x) => /^\d{0,10}$/.test(x) && setMobile(x)} />

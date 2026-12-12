@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ContactPickButton } from '../../../components/ContactPickButton';
 
 import {
   UbButton,
@@ -191,6 +192,15 @@ export function PartyFormScreen({
             )}
             sub={id ? undefined : t('parties.form.subtitle')}
           />
+          {!id ? (
+            <ContactPickButton
+              testID="party-form-contacts"
+              onPick={c => {
+                if (c.name) set('name', c.name);
+                set('mobile', c.mobile);
+              }}
+            />
+          ) : null}
           <UbField
             testID="party-form-name"
             label={t('parties.form.name.label')}

@@ -171,4 +171,21 @@ describe('Business · Add party', () => {
     });
     expect(patch?.data).not.toHaveProperty('opening_balance_amount');
   });
+
+  /** Owner, 12 Dec 2026: the website's Customer form offers the phone's contacts; the phone's did not. */
+  it('fills the name and mobile from a picked contact', async () => {
+    const { NativeModules } = require('react-native');
+    NativeModules.YkMedia = { pickContact: jest.fn().mockResolvedValue({ name: 'Ramesh Kumar', phone: '+91 98765 43210' }) };
+    try {
+      server();
+      await openParties();
+      await fireEvent.press(screen.getByTestId('parties-add'));
+      await fireEvent.press(await screen.findByTestId('party-form-contacts'));
+      await waitFor(() => expect(screen.getByTestId('party-form-name').props.value).toBe('Ramesh Kumar'));
+      expect(screen.getByTestId('party-form-mobile').props.value).toBe('9876543210');
+    } finally {
+      delete NativeModules.YkMedia;
+    }
+  });
 });
+

@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { ContactPickButton } from '../../../components/ContactPickButton';
 
 import {
   UbActionSheet,
@@ -503,17 +504,23 @@ export function RepairsScreen(): React.JSX.Element {
             {t('sales.repair.clear', { name: partyName })}
           </UbButton>
         ) : (
-          <UbField
-            testID="repair-mobile"
-            label={t('sales.repair.walkInMobile')}
-            prefix="+91"
-            value={v.walkInMobile}
-            keyboardType="phone-pad"
-            maxLength={10}
-            onChangeText={x => /^\d{0,10}$/.test(x) && set('walkInMobile', x)}
-            error={errors.walkInMobile}
-            {...next(refs.phone)}
-          />
+          <>
+            <ContactPickButton
+              testID="repair-contacts"
+              onPick={c => set('walkInMobile', c.mobile)}
+            />
+            <UbField
+              testID="repair-mobile"
+              label={t('sales.repair.walkInMobile')}
+              prefix="+91"
+              value={v.walkInMobile}
+              keyboardType="phone-pad"
+              maxLength={10}
+              onChangeText={x => /^\d{0,10}$/.test(x) && set('walkInMobile', x)}
+              error={errors.walkInMobile}
+              {...next(refs.phone)}
+            />
+          </>
         )}
         <UbField
           ref={refs.phone}

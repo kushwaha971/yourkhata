@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ContactPickButton } from '../../../components/ContactPickButton';
 
 import {
   UbActionSheet,
@@ -349,6 +350,13 @@ export function TeamScreen(): React.JSX.Element {
             <UbText variant="body" tone="ink2">
               {t('team.member.add.body')}
             </UbText>
+            <ContactPickButton
+              testID="team-contacts"
+              onPick={c => {
+                if (c.name) setName(c.name);
+                setMobile(c.mobile);
+              }}
+            />
             <UbField
               testID="team-name"
               label={t('team.member.name.label')}
