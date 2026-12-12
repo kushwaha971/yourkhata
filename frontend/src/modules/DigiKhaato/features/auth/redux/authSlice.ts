@@ -40,6 +40,12 @@ export interface AuthState {
   email: string | null;
   /** Epoch ms from a 429's `Retry-After`; the submit is disabled until then. */
   throttledUntil: number | null;
+  /**
+   * Why `throttledUntil` is set (owner, 11 Dec 2026): a code WhatsApp refused
+   * and the sixty-second gap are short waits, and calling them "Too many
+   * attempts" made a person think the number was blocked for hours.
+   */
+  throttleReason: 'lock' | 'wait' | 'notSent' | null;
   /** FR-5 — a new account routes to onboarding rather than to the dashboard. */
   isNew: boolean;
   /** PLT-02 FR-3 — whether the account has a password at all. */
@@ -79,6 +85,7 @@ const initialState: AuthState = {
   error: null,
   email: null,
   throttledUntil: null,
+  throttleReason: null,
   isNew: false,
   passwordSet: false,
   resetRequested: false,
@@ -111,6 +118,9 @@ const throttleUntilFrom = (error: ApiErrorShape | null | undefined): number | nu
   const seconds = readDetailNumber(error.details, 'retry_after');
   return Date.now() + (seconds !== null && seconds > 0 ? seconds : 60) * 1000;
 };
+
+/** The resend gap is sixty seconds; anything up to two minutes is that wait, not a lock. */
+const SHORT_WAIT_SECONDS = 60;
 
 /** `otp_throttled`'s `retry_after`, in seconds; `null` for anything else. */
 const otpRetryAfter = (error: ApiErrorShape | null | undefined): number | null => {
@@ -181,6 +191,11 @@ const authSlice = createSlice({
           if (wait !== null) state.otp.resendAt = Date.now() + wait * 1000;
         } else if (wait !== null) {
           state.throttledUntil = Date.now() + wait * 1000;
+          state.throttleReason = wait <= SHORT_WAIT_SECONDS ? 'wait' : 'lock';
+        } else if (action.payload?.code === 'provider_error') {
+          // The server keeps its sixty-second gap after a refused send.
+          state.throttledUntil = Date.now() + SHORT_WAIT_SECONDS * 1000;
+          state.throttleReason = 'notSent';
         }
       })
       .addCase(verifyOtp.pending, (state) => {
@@ -316,6 +331,8 @@ export const selectAuthStatus = (state: RootState): RequestStatus => state.auth.
 export const selectAuthError = (state: RootState): ApiErrorShape | null => state.auth.error;
 export const selectAuthEmail = (state: RootState): string | null => state.auth.email;
 export const selectThrottledUntil = (state: RootState): number | null => state.auth.throttledUntil;
+export const selectThrottleReason = (state: RootState): AuthState['throttleReason'] =>
+  state.auth.throttleReason;
 export const selectAuthResult = (state: RootState): AuthResult | null => state.auth.result;
 export const selectAuthIsNew = (state: RootState): boolean => state.auth.isNew;
 export const selectPasswordSet = (state: RootState): boolean => state.auth.passwordSet;

@@ -276,4 +276,51 @@ describe('OtpSignInPageContent — resend after sixty seconds', () => {
     await user.click(await screen.findByRole('button', { name: 'Resend code' }));
     expect(await screen.findByText(/Resend code in 0:4\d/)).toBeInTheDocument();
   });
+
+  const refusal = (code: string, status: number, details: Record<string, unknown> = {}) => ({
+    code,
+    message: 'x',
+    details,
+    requestId: 'req-3',
+    status,
+    warnings: [],
+  });
+
+  /** Owner, 11 Dec 2026: a refused WhatsApp send reset the form with no word at all. */
+  it('says the code could not be sent on WhatsApp, with a countdown', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<OtpSignInPageContent />);
+    authService.requestOtp.mockRejectedValueOnce(refusal('provider_error', 502));
+    await user.type(screen.getByLabelText(/Mobile number/), '9845011122');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByText("We couldn't send the code on WhatsApp")).toBeInTheDocument();
+    expect(screen.getByText(/send it again in (1:00|0:5\d)/)).toBeInTheDocument();
+    expect(screen.queryByText(/Too many/)).not.toBeInTheDocument();
+  });
+
+  /** The sixty-second gap is a wait, not "Too many attempts" (owner, 11 Dec 2026). */
+  it('calls the sixty-second gap a wait, not a block', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<OtpSignInPageContent />);
+    authService.requestOtp.mockRejectedValueOnce(
+      refusal('otp_throttled', 429, { retry_after: 45 })
+    );
+    await user.type(screen.getByLabelText(/Mobile number/), '9845011122');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByText('A code was just sent')).toBeInTheDocument();
+    expect(screen.queryByText(/Too many/)).not.toBeInTheDocument();
+  });
+
+  it('still calls a long lock a lock', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<OtpSignInPageContent />);
+    authService.requestOtp.mockRejectedValueOnce(
+      refusal('otp_throttled', 429, { retry_after: 1800 })
+    );
+    await user.type(screen.getByLabelText(/Mobile number/), '9845011122');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(
+      await screen.findByText('Too many codes for this number. Wait for the timer to finish.')
+    ).toBeInTheDocument();
+  });
 });

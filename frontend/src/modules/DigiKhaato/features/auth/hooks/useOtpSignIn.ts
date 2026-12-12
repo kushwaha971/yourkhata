@@ -16,6 +16,7 @@ import {
   selectAuthStatus,
   selectOtp,
   selectThrottledUntil,
+  selectThrottleReason,
   type OtpState,
 } from '../redux/authSlice';
 import { requestOtp, verifyOtp } from '../redux/authThunk';
@@ -54,6 +55,8 @@ export interface UseOtpSignInResult {
   readonly resendSeconds: number;
   /** Seconds left on a lockout (too many wrong codes); `0` when none. */
   readonly throttledSeconds: number;
+  /** Why the form waits: a refused send, the resend gap, or a real lock. */
+  readonly throttleReason: 'lock' | 'wait' | 'notSent';
   readonly canSubmit: boolean;
   readonly isOffline: boolean;
   readonly formErrors: readonly string[];
@@ -78,6 +81,7 @@ export const useOtpSignIn = (): UseOtpSignInResult => {
   const status = useAppSelector(selectAuthStatus);
   const otp = useAppSelector(selectOtp);
   const throttledUntil = useAppSelector(selectThrottledUntil);
+  const throttleReason = useAppSelector(selectThrottleReason) ?? 'lock';
   const { state: networkState, canWrite } = useDegradedNetwork();
   const [formErrors, setFormErrors] = useState<readonly string[]>([]);
 
@@ -163,6 +167,7 @@ export const useOtpSignIn = (): UseOtpSignInResult => {
     isVerifying: otp?.busy === 'verifying',
     resendSeconds,
     throttledSeconds,
+    throttleReason,
     canSubmit,
     isOffline,
     formErrors,

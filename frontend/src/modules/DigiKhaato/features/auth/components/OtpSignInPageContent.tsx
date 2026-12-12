@@ -144,10 +144,26 @@ export function OtpSignInPageContent(): React.JSX.Element {
           {flow.throttledSeconds > 0 && (
             <UbStatusBanner
               tone="warning"
-              title={t('auth.login.throttled', {
-                minutes: Math.max(1, Math.ceil(flow.throttledSeconds / 60)),
-              })}
-              description={t('auth.otp.throttledBody')}
+              title={
+                flow.throttleReason === 'notSent'
+                  ? t('auth.otp.notSentTitle')
+                  : flow.throttleReason === 'wait'
+                    ? t('auth.otp.waitTitle')
+                    : t('auth.login.throttled', {
+                        minutes: Math.max(1, Math.ceil(flow.throttledSeconds / 60)),
+                      })
+              }
+              description={
+                flow.throttleReason === 'notSent'
+                  ? t('auth.otp.notSentBody', {
+                      time: clock(Math.min(flow.throttledSeconds, RESEND_SECONDS)),
+                    })
+                  : flow.throttleReason === 'wait'
+                    ? t('auth.otp.waitBody', {
+                        time: clock(Math.min(flow.throttledSeconds, RESEND_SECONDS)),
+                      })
+                    : t('auth.otp.throttledBody')
+              }
             />
           )}
 

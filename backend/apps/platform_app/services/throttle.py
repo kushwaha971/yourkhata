@@ -228,3 +228,23 @@ def clear(*, scope: str, identifier: str) -> None:
 
 def clear_all_for(*, identifier: str, scopes: tuple[str, ...]) -> None:
     _model().objects.filter(scope__in=scopes, key=digest(identifier)).delete()
+
+
+def refund(*, scope: str, identifier: str) -> None:
+    """Give back one attempt that never did what it was counted for.
+
+    A code WhatsApp refused reached nobody, so it must not use up one of the
+    number's five an hour (owner, 11 Dec 2026: five refused sends shut him out
+    for an hour without a single code). `last_hit_at` stays, so the sixty-second
+    gap still holds and a refusing provider is not hammered.
+    """
+    with transaction.atomic():
+        row = (
+            _model()
+            .objects.select_for_update()
+            .filter(scope=scope, key=digest(identifier), count__gt=0)
+            .first()
+        )
+        if row is not None:
+            row.count -= 1
+            row.save(update_fields=["count", "updated_at"])

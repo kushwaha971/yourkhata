@@ -232,8 +232,8 @@ def request_otp(
     # sign-up (10 Oct 2026) sat on "Enter the code" waiting for a text the
     # provider had refused. The refusal is the same for every number, so it
     # says nothing about whether the mobile has an account. The challenge is
-    # spent rather than deleted so the resend gap and the hourly budgets still
-    # count the attempt.
+    # spent rather than deleted so the resend gap still holds; the per-mobile
+    # hourly slot is given back, because a refused code reached nobody.
     try:
         if provider == PROVIDER_META:
             meta_whatsapp.send_otp(mobile, code)
@@ -256,6 +256,7 @@ def request_otp(
             getattr(exc, "detail", ""),
         )
         OtpChallenge.objects.filter(pk=challenge.pk).update(expires_at=timezone.now())
+        throttle.refund(scope=throttle.SCOPE_OTP_MOBILE, identifier=mobile)
         raise OtpNotSent() from exc
 
     _audit(

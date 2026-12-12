@@ -169,3 +169,37 @@ def test_a_refused_send_logs_metas_reason_but_never_the_code_or_token(
     assert sent and sent[0] not in text
     assert "secret-token-xyz" not in text
     assert "9794620535" not in text
+
+
+@pytest.mark.django_db
+def test_refused_sends_keep_the_gap_but_do_not_use_up_the_hour(auth_client, settings, monkeypatch):
+    """11 Dec 2026: every send WhatsApp refused still took one of the number's
+    five an hour, so five refusals locked the owner out for an hour without a
+    single code. The sixty-second gap must still hold after a refusal."""
+    import datetime as dt
+
+    from django.utils import timezone
+
+    from apps.platform_app.models import RateLimit
+    from apps.platform_app.services import throttle
+
+    settings.UB_OTP_PROVIDER = "meta_whatsapp"
+
+    def refuse(mobile, code):
+        raise meta_whatsapp.MetaWhatsAppError("190", "expired token")
+
+    monkeypatch.setattr(meta_whatsapp, "send_otp", refuse)
+    url = reverse("v1:auth-otp-request")
+    assert auth_client.post(url, {"mobile": "9794620535"}, format="json").status_code == 502
+    # The gap still applies straight after a refusal.
+    assert auth_client.post(url, {"mobile": "9794620535"}, format="json").status_code == 429
+
+    bucket = RateLimit.objects.get(
+        scope=throttle.SCOPE_OTP_MOBILE, key=throttle.digest("+919794620535")
+    )
+    assert bucket.count == 0
+    for _ in range(6):
+        RateLimit.objects.filter(pk=bucket.pk).update(
+            last_hit_at=timezone.now() - dt.timedelta(seconds=61)
+        )
+        assert auth_client.post(url, {"mobile": "9794620535"}, format="json").status_code == 502

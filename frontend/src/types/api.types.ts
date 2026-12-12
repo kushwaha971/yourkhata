@@ -63,6 +63,7 @@ export type ApiErrorCode =
   | 'mobile_taken'
   | 'mobile_unchanged'
   | 'otp_throttled'
+  | 'provider_error'
   | 'login_throttled'
   | 'group_has_members'
   | 'token_stale'
