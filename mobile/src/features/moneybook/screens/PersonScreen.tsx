@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UbActionSheet, UbButton, UbEmptyState, UbField, UbHeroHeader, UbListRow, UbSheetOption, UbSkeleton, UbText, UbToggleRow } from '../../../design-system';
 import { snackbarShown } from '../../../store/snackbarSlice';
@@ -26,6 +27,7 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const colours = useColours();
+  const insets = useSafeAreaInsets();
   const nav = useMoneyBookNav();
   const { person, entries, entriesTotal, personStatus, showRemoved } = useAppSelector(selectMoneyBook);
   // The website's ⋯ on an entry: Change or Remove, the old one kept, marked removed.
@@ -182,7 +184,7 @@ export function PersonScreen({ id }: Readonly<{ id: string }>): React.JSX.Elemen
         </Pressable>
       ) : null}
       <ScrollView contentContainerStyle={[styles.list, !entries.length && styles.grow]}>{body}</ScrollView>
-      <View style={[styles.footer, { backgroundColor: colours.surface, borderTopColor: colours.line }]}>
+      <View style={[styles.footer, { backgroundColor: colours.surface, borderTopColor: colours.line, paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
         <View style={styles.dual}>
           <UbButton testID="person-gave" variant="give" style={styles.half} disabled={!shown} onPress={() => nav.push({ name: 'entry', personId: id, kind: 'gave' })}>
             {t('app.entry.gaveBtn')}
@@ -279,7 +281,7 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   group: { gap: 6 },
   head: { marginHorizontal: 4, marginTop: 4 },
-  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 30, borderTopWidth: 1 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1 },
   dual: { flexDirection: 'row', gap: 10 },
   half: { flex: 1 },
   toggle: { gap: 8 },

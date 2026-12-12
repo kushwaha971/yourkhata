@@ -116,6 +116,9 @@ function UbScreenBase({
   const form = kind === 'form';
   // A pushed screen's title sits in the middle, between back and its action.
   const centred = !!back && !form && !!title;
+  // A tab screen's icons (Export, Edit…) sit on the title's own line, not a row of their own above it
+  // (owner, 12 Dec 2026: "too much unused space" over Seats, Students, Borrowers).
+  const iconsBesideTitle = !!icons && !icons.start && !back && !!title && !greeting && !account;
   return (
     <View
       testID={testID}
@@ -147,7 +150,7 @@ function UbScreenBase({
             {account.bell ? <BellButton {...account.bell} /> : <View style={styles.balance} />}
           </View>
         ) : null}
-        {icons && !greeting && !account ? (
+        {icons && !greeting && !account && !iconsBesideTitle ? (
           <View style={styles.iconRow}>
             {icons.start ? <RoundButton {...icons.start} /> : <View />}
             <View style={styles.iconEnd}>
@@ -194,6 +197,12 @@ function UbScreenBase({
                   {action.label}
                 </UbText>
               </Pressable>
+            ) : iconsBesideTitle ? (
+              <View style={styles.ends}>
+                {(icons?.end ?? []).map((b) => (
+                  <RoundButton key={b.label} {...b} />
+                ))}
+              </View>
             ) : endIcon || endIcons?.length ? (
               <View style={styles.ends}>
                 {(endIcons ?? []).map((b) => (
