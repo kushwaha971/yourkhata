@@ -151,17 +151,28 @@ function UbScreenBase({
       >
         {greeting ? <GreetingRow {...greeting} /> : null}
         {fullBar && account ? (
-          <>
-            <GreetingRow {...(account as UbGreeting)} />
-            <View style={styles.pageRow}>
-              <UbText testID={titleTestID} variant="pageTitle" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.accountTitle}>
+          // Board 6 A (owner, 12 Dec 2026): ONE heading. The business sits small above the page's
+          // title and switches on a tap; you on the left, the page's icons and the bell on the right.
+          <View testID="tab-bar-head" style={styles.oneRow}>
+            <Pressable testID="greeting-person" accessibilityRole="button" accessibilityLabel={account.personLabel} onPress={account.onPerson} hitSlop={4} style={({ pressed }) => pressed && styles.pressed}>
+              <UbAvatar name={account.person} size={40} />
+            </Pressable>
+            <View style={styles.greetText}>
+              <Pressable testID="greeting-title" accessibilityRole="button" accessibilityLabel={`${account.title ?? ''}, ${account.titleLabel ?? ''}`} onPress={account.onTitle} hitSlop={6} style={({ pressed }) => [styles.greetTitle, pressed && styles.pressed]}>
+                <UbText variant="caption" tone="muted" weight="bold" numberOfLines={1} style={styles.shrink}>
+                  {account.title}
+                </UbText>
+                <UbIcon name="down" size={14} strokeWidth={2.6} color={colours.muted} />
+              </Pressable>
+              <UbText testID={titleTestID} variant="pageTitle" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                 {title}
               </UbText>
-              {(account.icons ?? []).map((b) => (
-                <RoundButton key={b.label} {...b} />
-              ))}
             </View>
-          </>
+            {(account.icons ?? []).map((b) => (
+              <RoundButton key={b.label} {...b} />
+            ))}
+            {account.bell ? <BellButton {...account.bell} /> : null}
+          </View>
         ) : null}
         {account && !greeting && !fullBar ? (
           <View style={[styles.iconRow, styles.accountRow]}>
@@ -262,11 +273,10 @@ const styles = StyleSheet.create({
   greetTitle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   shrink: { flexShrink: 1 },
   pressed: { opacity: 0.7 },
-  bell: { borderWidth: 1 },
   dot: { position: 'absolute', top: 11, right: 12, width: 10, height: 10, borderRadius: 5, borderWidth: 2, backgroundColor: '#E5484D' },
   fill: { flex: 1 },
   header: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
-  pageRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 },
+  oneRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -327,9 +337,9 @@ function BellButton({ label, onPress, dot, testID }: Readonly<NonNullable<UbGree
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.round, styles.bell, { backgroundColor: colours.surface, borderColor: colours.line }, pressed && { backgroundColor: colours.fill }]}
+      style={({ pressed }) => [styles.round, pressed && { backgroundColor: colours.fill }]}
     >
-      <UbIcon name="bell" size={22} strokeWidth={2.2} color={colours.ink} />
+      <UbIcon name="bell" size={24} strokeWidth={2} color={colours.ink} />
       {dot ? <View testID="greeting-bell-dot" style={[styles.dot, { borderColor: colours.surface }]} /> : null}
     </Pressable>
   );
