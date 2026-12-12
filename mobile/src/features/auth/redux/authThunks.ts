@@ -101,7 +101,7 @@ export const signOut = createAsyncThunk('auth/signOut', async () => {
  * web keeps `switchTenant` in its `authService`. Class C, online-only: a
  * switch queued offline would open the wrong shop hours later.
  */
-export const switchBusiness = createAsyncThunk<Session, { tenantId: string }, { rejectValue: ApiError }>(
+export const switchBusiness = createAsyncThunk<Session, { tenantId: string; /** Which of its apps to open (the Apps list); else its own. */ app?: string }, { rejectValue: ApiError }>(
   'auth/switchBusiness',
   async ({ tenantId }, { rejectWithValue }) => {
     try {

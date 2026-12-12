@@ -70,8 +70,10 @@ const fits = (label, W) => {
 };
 const openHub = async () => {
   tap(byId('tab-more', dump()));
-  await waitId('more-businesses', 10000);
-  tap(byId('more-businesses', dump()));
+  await waitId('more-apps', 10000);
+  tap(byId('more-apps', dump()));
+  await waitId('apps-businesses', 10000);
+  tap(byId('apps-businesses', dump()));
   return waitId('screen-hub', 10000);
 };
 
@@ -131,8 +133,10 @@ for (const size of SIZES) {
   // A language change rebuilds Money Book on its first tab (RootNavigator keys it on locale).
   await waitId('tab-more', 10000);
   tap(byId('tab-more', dump()));
-  await waitId('more-businesses', 10000);
-  tap(byId('more-businesses', dump()));
+  await waitId('more-apps', 10000);
+  tap(byId('more-apps', dump()));
+  await waitId('apps-businesses', 10000);
+  tap(byId('apps-businesses', dump()));
   r = await waitText('आपके व्यापार', 10000);
   check(`the hub in Hindi ${at}`, !!r.hit && texts(r.nodes).includes('मेरी मनी बुक'), texts(r.nodes).join(' | '));
   fits(`hub in Hindi ${at}`, W);

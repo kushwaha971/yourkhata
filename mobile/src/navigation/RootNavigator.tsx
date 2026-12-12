@@ -19,6 +19,7 @@ import { LibraryApp } from '../features/library/LibraryApp';
 import { LendingApp } from '../features/lending/LendingApp';
 import { BusinessApp } from '../features/business/BusinessApp';
 import { BusinessesScreen } from '../features/businesses/screens/BusinessesScreen';
+import { AppsScreen } from '../features/businesses/screens/AppsScreen';
 import { MoneyBookApp } from '../features/moneybook/MoneyBookApp';
 import { SetupScreen } from '../features/setup/screens/SetupScreen';
 import { useTranslation } from '../i18n/useTranslation';
@@ -107,6 +108,7 @@ export function RootNavigator(): React.JSX.Element {
     return <BootFailed onRetry={() => dispatch(bootstrapSession())} />;
   if (status === 'signedOut' || !session) return <LoginScreen />;
   if (destination?.screen === 'hub') return <BusinessesScreen key={locale} />;
+  if (destination?.screen === 'apps') return <AppsScreen key={locale} from={destination.from} />;
   if (destination?.screen === 'setup') return <SetupScreen key={locale} />;
   if (destination?.screen === 'business')
     return <BusinessApp key={`${locale}:${session.activeTenantId}:${brand ?? ''}`} />;

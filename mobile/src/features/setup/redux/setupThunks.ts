@@ -16,7 +16,7 @@ import type { SetupTenant } from '../api/setupService';
  */
 export const startBusiness = createAsyncThunk<
   { session: Session; tenant: SetupTenant },
-  { name: string; businessType: string; stateCode: string; locale: string; key: string; city: string; phone: string },
+  { name: string; businessType: string; stateCode: string; locale: string; key: string; city: string; phone: string; app?: 'library' | 'lending'; sellsWholesale?: boolean; features?: Readonly<Record<string, boolean>> },
   { rejectValue: ApiError }
 >('setup/startBusiness', async (input, { rejectWithValue }) => {
   try {

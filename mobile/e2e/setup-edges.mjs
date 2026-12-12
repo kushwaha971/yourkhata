@@ -64,7 +64,9 @@ const field = async (id, text) => {
 };
 const openSetup = async () => {
   tap((await waitId('tab-more', 10000)).hit);
-  tap((await scrollToId('more-businesses')).hit);
+  tap((await scrollToId('more-apps')).hit);
+  await waitId('apps-businesses', 10000);
+  tap(byId('apps-businesses', dump()));
   tap((await waitId('hub-start', 8000)).hit);
   return waitId('screen-setup-kind', 8000);
 };

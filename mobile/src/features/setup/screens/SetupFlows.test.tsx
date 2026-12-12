@@ -27,7 +27,8 @@ const server = (over: (url: string, method: string) => ReturnType<typeof ok> | R
 const openSetup = async () => {
   await renderApp({ signedIn: true });
   await fireEvent.press(await screen.findByTestId('tab-more'));
-  await fireEvent.press(await screen.findByTestId('more-businesses'));
+  await fireEvent.press(await screen.findByTestId('more-apps'));
+  await fireEvent.press(await screen.findByTestId('apps-businesses'));
   await fireEvent.press(await screen.findByTestId('hub-start'));
   return screen.findByTestId('screen-setup-kind');
 };
@@ -178,4 +179,43 @@ describe('setting up a business on the phone', () => {
     await fireEvent.press(await screen.findByTestId('setup-open'));
     expect(await screen.findByTestId('screen-business-home')).toBeTruthy();
   });
+
+  const fillRest = async () => {
+    await screen.findByTestId('screen-setup-shop');
+    await fireEvent.changeText(screen.getByTestId('setup-name'), 'Sharma Traders');
+    await fireEvent.press(screen.getByTestId('setup-state'));
+    await screen.findByTestId('setup-state-23');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Madhya Pradesh' }));
+    await fireEvent.press(screen.getByTestId('setup-next'));
+    await screen.findByTestId('screen-setup-gst');
+    return calls.find((c) => c.url === '/tenants' && c.method === 'POST')?.data as Record<string, unknown>;
+  };
+
+  /** Owner, 12 Dec 2026: "many options missing" — the website's ten kinds, not six. */
+  it('offers all ten of the website\'s shop kinds', async () => {
+    server();
+    await openSetup();
+    for (const k of ['kirana', 'medical', 'electronics', 'garments', 'hardware', 'auto_parts', 'wholesale', 'food', 'jewellery', 'other'])
+      expect(screen.getByTestId(`setup-kind-${k}`)).toBeTruthy();
+  });
+
+  it('asks "Wholesale of what?" and saves that kind with sells_wholesale', async () => {
+    server();
+    await openSetup();
+    await fireEvent.press(screen.getByTestId('setup-kind-wholesale'));
+    expect(await screen.findByText('Wholesale of what?')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('setup-wholesale-garments'));
+    expect(await fillRest()).toMatchObject({ business_type: 'garments', sells_wholesale: true });
+  });
+
+  it('asks Other which kind, then its needs, and sends the switches', async () => {
+    server();
+    await openSetup();
+    await fireEvent.press(screen.getByTestId('setup-kind-other'));
+    await fireEvent.press(await screen.findByTestId('setup-other-agri'));
+    await screen.findByTestId('screen-setup-needs');
+    await fireEvent.press(screen.getByTestId('setup-needs-next'));
+    expect(await fillRest()).toMatchObject({ business_type: 'agri', features: { batches: true, service_items: false, alt_units: false, variants: false } });
+  });
 });
+

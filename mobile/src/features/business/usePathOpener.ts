@@ -21,6 +21,7 @@ const ROUTES: Readonly<Record<string, BusinessRoute>> = {
   '/reports': { name: 'reports' },
   '/reports/aging': { name: 'aging', kind: 'receivable' },
   '/settings/data': { name: 'data' },
+  '/settings/business-days': { name: 'businessDays' },
   '/settings/profile': { name: 'businessProfile' },
   '/settings/me': { name: 'myProfile' },
   '/settings/team': { name: 'team' },

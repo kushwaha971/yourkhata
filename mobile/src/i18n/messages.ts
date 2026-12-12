@@ -31,6 +31,12 @@ import importsEn from '../../vendor/web/locales/catalogues/imports.en.json';
 import importsHi from '../../vendor/web/locales/catalogues/imports.hi.json';
 import itemsEn from '../../vendor/web/locales/catalogues/items.en.json';
 import itemsHi from '../../vendor/web/locales/catalogues/items.hi.json';
+import calendarEn from '../../vendor/web/locales/catalogues/calendar.en.json';
+import calendarHi from '../../vendor/web/locales/catalogues/calendar.hi.json';
+import tenantEn from '../../vendor/web/locales/catalogues/tenant.en.json';
+import tenantHi from '../../vendor/web/locales/catalogues/tenant.hi.json';
+import onboardingEn from '../../vendor/web/locales/catalogues/onboarding.en.json';
+import onboardingHi from '../../vendor/web/locales/catalogues/onboarding.hi.json';
 
 // The few words only the app says (a screen the web has no need of). Same tone, both languages.
 import appEn from './app/en.json';
@@ -39,9 +45,9 @@ import appHi from './app/hi.json';
 export type Locale = 'en' | 'hi';
 export type Messages = Readonly<Record<string, string>>;
 
-const en: Messages = { ...shellEn, ...authEn, ...moneybookEn, ...validationEn, ...partiesEn, ...partyBooksEn, ...salesEn, ...settleEn, ...exportsEn, ...inventoryEn, ...importsEn, ...itemsEn, ...appEn };
+const en: Messages = { ...shellEn, ...authEn, ...moneybookEn, ...validationEn, ...partiesEn, ...partyBooksEn, ...salesEn, ...settleEn, ...exportsEn, ...inventoryEn, ...importsEn, ...itemsEn, ...calendarEn, ...tenantEn, ...onboardingEn, ...appEn };
 
 /** Hindi falls back to English per key, as the web's catalogue registry does. */
-const hi: Messages = { ...en, ...shellHi, ...authHi, ...moneybookHi, ...validationHi, ...partiesHi, ...partyBooksHi, ...salesHi, ...settleHi, ...exportsHi, ...inventoryHi, ...importsHi, ...itemsHi, ...appHi };
+const hi: Messages = { ...en, ...shellHi, ...authHi, ...moneybookHi, ...validationHi, ...partiesHi, ...partyBooksHi, ...salesHi, ...settleHi, ...exportsHi, ...inventoryHi, ...importsHi, ...itemsHi, ...calendarHi, ...tenantHi, ...onboardingHi, ...appHi };
 
 export const MESSAGES: Readonly<Record<Locale, Messages>> = { en, hi };

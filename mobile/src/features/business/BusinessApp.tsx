@@ -21,6 +21,7 @@ import { StockSummaryScreen } from '../stock/screens/StockSummaryScreen';
 import { PaymentScreen } from '../payments/screens/PaymentScreen';
 import { PaymentsScreen } from '../payments/screens/PaymentsScreen';
 import { DataScreen } from '../settings/screens/DataScreen';
+import { BusinessDaysScreen } from '../settings/screens/BusinessDaysScreen';
 import { MyProfileScreen } from '../settings/screens/MyProfileScreen';
 import { BusinessProfileScreen } from '../settings/screens/BusinessProfileScreen';
 import { ShopFeaturesScreen } from '../settings/screens/ShopFeaturesScreen';
@@ -172,6 +173,7 @@ function BusinessParts(): React.JSX.Element {
         { id: 'messages', title: t('settings.messages.title'), icon: 'bell', go: { name: 'messages' }, show: canViewSettings && features.includes('jewellery') },
         { id: 'shop-features', title: t('settings.shop.title'), icon: 'apps', go: { name: 'shopFeatures' } },
         { id: 'team', title: t('nav.team'), icon: 'users', go: { name: 'team' } },
+        { id: 'business-days', title: t('calendar.page.title'), icon: 'today', go: { name: 'businessDays' }, show: canViewSettings },
         { id: 'devices', title: t('sessions.nav'), icon: 'phone', go: { name: 'devices' } },
         { id: 'activity', title: t('audit.title'), icon: 'today', go: { name: 'activity' } },
         { id: 'plan', title: t('plan.card.title'), icon: 'star', go: { name: 'plan' } },
@@ -235,6 +237,7 @@ function Current(): React.JSX.Element {
   if (top?.name === 'businessProfile') return <BusinessProfileScreen />;
   if (top?.name === 'shopFeatures') return <ShopFeaturesScreen />;
   if (top?.name === 'devices') return <DevicesScreen />;
+  if (top?.name === 'businessDays') return <BusinessDaysScreen />;
   if (top?.name === 'activity') return <ActivityScreen />;
   if (top?.name === 'plan') return <PlanScreen />;
   if (top?.name === 'branding') return <BrandingScreen />;

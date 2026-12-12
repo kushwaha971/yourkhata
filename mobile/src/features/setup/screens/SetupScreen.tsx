@@ -16,6 +16,7 @@ import {
   UbStatusBanner,
   UbToggleRow,
 } from '../../../design-system';
+import type { IconName } from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { markReady } from '../../../utils/perf';
@@ -25,7 +26,7 @@ import { placeChanged } from '../../businesses/redux/businessesSlice';
 import { getResumable } from '../api/setupService';
 import { editBusiness, finishSetup, startBusiness } from '../redux/setupThunks';
 import { GST_STATES } from '../view-model/gstStates';
-import { isMobile, localDigits, SETUP_KINDS, stateName, stateOfGstin, STEP_COUNT, isGstin } from '../view-model/setupDisplay';
+import { isMobile, localDigits, OTHER_KINDS, SETUP_KINDS, SIGNUP_FEATURES, WHOLESALE_OF, stateName, stateOfGstin, STEP_COUNT, isGstin } from '../view-model/setupDisplay';
 
 type Step = 1 | 2 | 3 | 4;
 type Errors = Partial<Record<'name' | 'state' | 'phone' | 'gstin' | 'form', string>>;
@@ -54,8 +55,15 @@ export function SetupScreen(): React.JSX.Element {
   const { session } = useAppSelector(selectAuth);
   // The state sheet takes about half the screen: v2's 56 pt rows left a 420 pt list showing only six.
   const { height } = useWindowDimensions();
-  const [step, setStep] = useState<Step>(1);
+  // "Add library" / "Add ledger" from the Apps list: a place of that app, so
+  // the shop's kind (step 1) is not asked and the words name the app.
+  const addApp = useAppSelector((s) => (s.businesses.place?.screen === 'setup' ? s.businesses.place.app : undefined));
+  const [step, setStep] = useState<Step>(addApp ? 2 : 1);
   const [kind, setKind] = useState('');
+  // Step 1's follow-ups, as the website asks them: Wholesale → of what; Other → which kind, then its needs.
+  const [ask, setAsk] = useState<null | 'wholesale' | 'other' | 'needs'>(null);
+  const [wholesale, setWholesale] = useState(false);
+  const [features, setFeatures] = useState<readonly string[]>([]);
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [stateCode, setStateCode] = useState('');
@@ -75,7 +83,7 @@ export function SetupScreen(): React.JSX.Element {
     getResumable()
       .then((row) => {
         if (!live || !row) return;
-        setKind(SETUP_KINDS.some((k) => k.key === row.businessType) ? row.businessType : 'other');
+        setKind(row.businessType || 'other');
         setName(row.name);
         setCity(row.city);
         setStateCode(row.stateCode);
@@ -92,9 +100,10 @@ export function SetupScreen(): React.JSX.Element {
     };
   }, []);
 
-  const leave = () => dispatch(placeChanged({ screen: 'hub' }));
+  const leave = () => dispatch(placeChanged(addApp ? { screen: 'apps' } : { screen: 'hub' }));
   const back = () => {
-    if (step === 1 || step === 4) leave();
+    if (step === 1 && ask) return setAsk(ask === 'needs' ? 'other' : null);
+    if (step === 1 || step === 4 || (addApp && step === 2)) leave();
     else setStep((step - 1) as Step);
   };
   const backRef = useRef(back);
@@ -116,16 +125,17 @@ export function SetupScreen(): React.JSX.Element {
     const clean = name.trim();
     const digits = phone.replace(/\D/g, '');
     const next: Errors = {};
-    if (clean.length < 2) next.name = t('app.setup.nameRequired');
+    if (clean.length < 2) next.name = t(addApp ? `app.setup.${addApp}.nameRequired` : 'app.setup.nameRequired');
     if (!stateCode) next.state = t('app.setup.stateRequired');
     if (digits && !isMobile(digits)) next.phone = t('validation.mobile.format');
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
-    const input = { name: clean, businessType: kind, stateCode, city: city.trim(), phone: digits ? toE164India(digits) : '' };
+    const featureMap = kind && OTHER_KINDS.some((k) => k.key === kind) ? Object.fromEntries(SIGNUP_FEATURES.map((f) => [f, features.includes(f)])) : undefined;
+    const input = { name: clean, businessType: kind, sellsWholesale: wholesale, features: featureMap, stateCode, city: city.trim(), phone: digits ? toE164India(digits) : '' };
     const result = made
       ? await dispatch(editBusiness(input))
-      : await dispatch(startBusiness({ ...input, locale: locale.startsWith('hi') ? 'hi' : 'en', key: key.current }));
+      : await dispatch(startBusiness({ ...input, app: addApp, locale: locale.startsWith('hi') ? 'hi' : 'en', key: key.current }));
     setBusy(false);
     if (startBusiness.fulfilled.match(result) || editBusiness.fulfilled.match(result)) {
       setMade(true);
@@ -172,28 +182,80 @@ export function SetupScreen(): React.JSX.Element {
   const stepSub = (n: number) => t('app.setup.stepOf', { step: n, total: STEP_COUNT });
   const backProp = { label: t('app.common.back'), onPress: back, testID: 'setup-back' };
 
-  if (step === 1) {
+  const kindRows = (rows: readonly { key: string; icon: IconName }[], label: (k: string) => string, hint: (k: string) => string | undefined, pick: (k: string) => void, id: string, rowId = id) => (
+    <UbSection testID={id}>
+      {rows.map((k, i) => (
+        <UbListRow
+          key={k.key}
+          testID={`${rowId}-${k.key}`}
+          title={label(k.key)}
+          sub={hint(k.key)}
+          icon={k.icon}
+          first={i === 0}
+          last={i === rows.length - 1}
+          chevron
+          onPress={() => pick(k.key)}
+        />
+      ))}
+    </UbSection>
+  );
+  const tile = (k: string) => t(`onboarding.tile.${k}`);
+  const tileHint = (k: string) => t(`onboarding.tile.${k}.hint`);
+
+  if (step === 1 && ask === 'needs') {
     return (
-      <UbScreen testID="screen-setup-kind" kind="form" back={backProp}>
+      <UbScreen testID="screen-setup-needs" kind="form" back={backProp}>
+        <UbFormBody
+          footer={
+            <UbButton testID="setup-needs-next" fullWidth onPress={() => setStep(2)}>
+              {t('app.setup.next')}
+            </UbButton>
+          }
+        >
+          <UbFormTitle first title={t('onboarding.other.needsTitle')} sub={t('onboarding.other.needsBody')} />
+          {SIGNUP_FEATURES.map((f) => (
+            <UbToggleRow
+              key={f}
+              testID={`setup-need-${f}`}
+              label={t(`onboarding.other.feature.${f}`)}
+              hint={t(`onboarding.other.feature.${f}.hint`)}
+              value={features.includes(f)}
+              onChange={(on) => setFeatures((now) => (on ? [...now, f] : now.filter((x) => x !== f)))}
+            />
+          ))}
+        </UbFormBody>
+      </UbScreen>
+    );
+  }
+
+  if (step === 1) {
+    const title = ask === 'wholesale' ? t('onboarding.pick.wholesaleTitle') : ask === 'other' ? t('onboarding.other.kindTitle') : t('app.setup.kindTitle');
+    const sub = ask === 'wholesale' ? t('onboarding.pick.wholesaleBody') : ask === 'other' ? t('onboarding.other.kindBody') : stepSub(1);
+    return (
+      <UbScreen testID={ask ? `screen-setup-${ask}` : 'screen-setup-kind'} kind="form" back={backProp}>
         <ScrollView overScrollMode="never" contentContainerStyle={styles.list}>
-          <UbFormTitle first title={t('app.setup.kindTitle')} sub={stepSub(1)} />
-          <UbSection testID="setup-kinds">
-            {SETUP_KINDS.map((k, i) => (
-              <UbListRow
-                key={k.key}
-                testID={`setup-kind-${k.key}`}
-                title={t(`app.setup.kind.${k.key}`)}
-                icon={k.icon}
-                first={i === 0}
-                last={i === SETUP_KINDS.length - 1}
-                chevron
-                onPress={() => {
-                  setKind(k.key);
+          <UbFormTitle first title={title} sub={sub} />
+          {ask === 'wholesale'
+            ? kindRows(WHOLESALE_OF, tile, tileHint, (k) => {
+                setKind(k);
+                setWholesale(true);
+                setFeatures([]);
+                setStep(2);
+              }, 'setup-wholesale')
+            : ask === 'other'
+              ? kindRows(OTHER_KINDS, (k) => t(`onboarding.other.kind.${k}`), (k) => t(`onboarding.other.kind.${k}.hint`), (k) => {
+                  setKind(k);
+                  setWholesale(false);
+                  setFeatures(OTHER_KINDS.find((o) => o.key === k)?.features ?? []);
+                  setAsk('needs');
+                }, 'setup-other')
+              : kindRows(SETUP_KINDS, tile, tileHint, (k) => {
+                  if (k === 'wholesale' || k === 'other') return setAsk(k);
+                  setKind(k);
+                  setWholesale(false);
+                  setFeatures([]);
                   setStep(2);
-                }}
-              />
-            ))}
-          </UbSection>
+                }, 'setup-kinds', 'setup-kind')}
         </ScrollView>
       </UbScreen>
     );
@@ -209,12 +271,12 @@ export function SetupScreen(): React.JSX.Element {
             </UbButton>
           }
         >
-          <UbFormTitle first title={t('app.setup.shopTitle')} sub={stepSub(2)} />
+          <UbFormTitle first title={t(addApp ? `app.setup.${addApp}.title` : 'app.setup.shopTitle')} sub={stepSub(2)} />
           {errors.form ? <UbStatusBanner testID="setup-error" tone="give" description={errors.form} /> : null}
           <UbField
             testID="setup-name"
-            label={t('app.setup.shopName')}
-            placeholder={t('app.setup.shopNamePh')}
+            label={t(addApp ? `app.setup.${addApp}.name` : 'app.setup.shopName')}
+            placeholder={t(addApp ? `app.setup.${addApp}.namePh` : 'app.setup.shopNamePh')}
             value={name}
             onChangeText={setName}
             error={errors.name}
@@ -314,10 +376,10 @@ export function SetupScreen(): React.JSX.Element {
           icon="check"
           tone="get"
           title={t('app.setup.readyHead', { name: name.trim() })}
-          description={t('app.setup.readyBody')}
+          description={t(addApp ? `app.setup.${addApp}.readyBody` : 'app.setup.readyBody')}
           action={
-            <UbButton testID="setup-open" fullWidth onPress={() => dispatch(placeChanged({ screen: 'business' }))}>
-              {t('app.setup.firstBill')}
+            <UbButton testID="setup-open" fullWidth onPress={() => dispatch(placeChanged({ screen: addApp ?? 'business' }))}>
+              {addApp ? t('tenant.apps.openNow') : t('app.setup.firstBill')}
             </UbButton>
           }
         />

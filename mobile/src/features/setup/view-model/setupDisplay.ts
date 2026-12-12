@@ -7,14 +7,39 @@ import { GST_STATES } from './gstStates';
  * and setup, screen 11), each mapped to the server's stored kind (R-DEC-63).
  * "Something else" is the server's `other`.
  */
+/**
+ * "What do you sell?" — the website's ten tiles, in its order and words
+ * (`SHOP_KIND_TILES`, owner 12 Dec 2026: "many options missing"). Wholesale is
+ * never stored as a kind: it asks "Wholesale of what?" and saves that kind with
+ * `sells_wholesale`. Other asks "What kind of business?" and what it needs.
+ */
 export const SETUP_KINDS: readonly { readonly key: string; readonly icon: IconName }[] = [
   { key: 'kirana', icon: 'box' },
   { key: 'medical', icon: 'shield' },
-  { key: 'jewellery', icon: 'star' },
-  { key: 'hardware', icon: 'wrench' },
   { key: 'electronics', icon: 'phone' },
+  { key: 'garments', icon: 'users' },
+  { key: 'hardware', icon: 'wrench' },
+  { key: 'auto_parts', icon: 'truck' },
+  { key: 'wholesale', icon: 'route' },
+  { key: 'food', icon: 'cash' },
+  { key: 'jewellery', icon: 'star' },
   { key: 'other', icon: 'more' },
 ];
+
+/** "Wholesale of what?": every shop kind but the two that ask a question of their own. */
+export const WHOLESALE_OF = SETUP_KINDS.filter((k) => k.key !== 'wholesale' && k.key !== 'other');
+
+/** Other's "What kind of business?", and the switches each starts with on (server `Preset.features`). */
+export const OTHER_KINDS: readonly { readonly key: string; readonly icon: IconName; readonly features: readonly string[] }[] = [
+  { key: 'stationery', icon: 'book', features: ['service_items'] },
+  { key: 'agri', icon: 'today', features: ['batches'] },
+  { key: 'services', icon: 'wrench', features: ['service_items'] },
+  { key: 'furniture', icon: 'home', features: ['variants'] },
+  { key: 'other', icon: 'more', features: [] },
+];
+
+/** "Anything your business needs?" — the four switches, `shop.features.<key>`. */
+export const SIGNUP_FEATURES = ['service_items', 'alt_units', 'batches', 'variants'] as const;
 
 export const STEP_COUNT = 4;
 

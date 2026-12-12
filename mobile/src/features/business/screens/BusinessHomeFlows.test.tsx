@@ -159,8 +159,8 @@ describe('Business · Home', () => {
     await fireEvent.press(await screen.findByTestId('switch-all'));
     await fireEvent.press(await screen.findByTestId('hub-moneybook'));
     await fireEvent.press(await screen.findByTestId('greeting-title'));
-    expect(screen.queryByTestId('switch-current')).toBeNull();
-    const rows = await screen.findAllByTestId('switch-business');
+    expect(screen.queryByTestId('apps-current-shop')).toBeNull();
+    const rows = await screen.findAllByTestId('apps-place-shop');
     await fireEvent.press(rows[0]);
     expect(await screen.findByTestId('screen-business-home')).toBeTruthy();
   });
@@ -170,8 +170,7 @@ describe('Business · Home', () => {
     server();
     await renderApp({ signedIn: true });
     await fireEvent.press(await screen.findByTestId('greeting-title'));
-    expect(await screen.findByTestId('switch-current')).toBeTruthy();
-    expect(screen.getByTestId('switch-business')).toBeTruthy();
+    expect(await screen.findByTestId('apps-current-shop')).toBeTruthy();
     expect(screen.getByTestId('screen-business-home')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('switch-all'));
     expect(await screen.findByTestId('screen-hub')).toBeTruthy();

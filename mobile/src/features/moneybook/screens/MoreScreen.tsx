@@ -26,6 +26,9 @@ export function MoreScreen({ footer, parts }: Readonly<{ footer?: React.ReactNod
   const { session } = useAppSelector(selectAuth);
   const [leaving, setLeaving] = useState(false);
   const locale = useAppSelector((state) => state.app.locale);
+  // Where Apps' Back returns: the app whose More this is.
+  const current = useAppSelector((state) => state.businesses.place?.screen);
+  const here = current === 'business' || current === 'library' || current === 'lending' ? current : 'moneybook';
   const [picking, setPicking] = useState(false);
   const mobile = session?.mobile ? formatMobile(session.mobile) : '';
   const who = session?.name || mobile;
@@ -39,14 +42,14 @@ export function MoreScreen({ footer, parts }: Readonly<{ footer?: React.ReactNod
         {parts}
         <View>
           <UbListRow
-            testID="more-businesses"
-            title={t('app.hub.open')}
-            sub={t('app.hub.moreSub', { count: session?.tenants.length ?? 0 })}
-            icon="home"
+            testID="more-apps"
+            title={t('nav.apps')}
+            sub={t('app.more.appsSub')}
+            icon="apps"
             first
             last
             chevron
-            onPress={() => dispatch(placeChanged({ screen: 'hub' }))}
+            onPress={() => dispatch(placeChanged({ screen: 'apps', from: here }))}
           />
         </View>
         <View>

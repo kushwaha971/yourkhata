@@ -17,6 +17,8 @@ export type EntryDestination =
   | { readonly screen: 'moneybook'; readonly tab?: 'reminders' }
   /** The Apps hub — "Your businesses", the web's chooser at `/switch`. */
   | { readonly screen: 'hub' }
+  /** More › Apps: every app with its places; Back returns to `from`. */
+  | { readonly screen: 'apps'; readonly from?: 'moneybook' | 'business' | 'library' | 'lending' }
   /** The Business app, opening on its Home — the web's `/dashboard`. */
   | { readonly screen: 'business' }
   /** The Lending app (dev's /lending). */
@@ -24,7 +26,7 @@ export type EntryDestination =
   /** The Library app (dev's /library). */
   | { readonly screen: 'library' }
   /** Setting up a business, four steps — the web's `/onboarding/step/N`. */
-  | { readonly screen: 'setup' }
+  | { readonly screen: 'setup'; /** Add this app as a new place (the Apps list's "Add library"); none = a new Business. */ readonly app?: 'library' | 'lending' }
   | { readonly screen: 'web'; readonly path: string };
 
 /** The web's `ROUTES` this rule can produce (`frontend/src/routes.ts`). */

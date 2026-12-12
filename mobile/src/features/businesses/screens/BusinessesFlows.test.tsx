@@ -30,7 +30,8 @@ const server = (switchAnswer?: () => ReturnType<typeof ok> | ReturnType<typeof a
 const openHub = async () => {
   await renderApp({ signedIn: true });
   await fireEvent.press(await screen.findByTestId('tab-more'));
-  await fireEvent.press(await screen.findByTestId('more-businesses'));
+  await fireEvent.press(await screen.findByTestId('more-apps'));
+  await fireEvent.press(await screen.findByTestId('apps-businesses'));
   return screen.findByTestId('screen-hub');
 };
 

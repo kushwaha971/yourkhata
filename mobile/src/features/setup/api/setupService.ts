@@ -53,12 +53,25 @@ export const getResumable = async (): Promise<SetupTenant | null> => {
  * second shop with the same name (EC-7).
  */
 export const createBusiness = async (
-  input: { name: string; businessType: string; stateCode: string; locale: string },
+  input: { name: string; businessType: string; stateCode: string; locale: string; app?: 'library' | 'lending'; sellsWholesale?: boolean; features?: Readonly<Record<string, boolean>> },
   idempotencyKey: string
 ): Promise<SetupTenant> => {
+  // A Library or Ledger is a place of its own app (DEC-016): `apps` names it,
+  // and the shop's kind is not asked, because it configures the Shop only.
+  const payload = input.app
+    ? { name: input.name, apps: [input.app], state_code: input.stateCode, locale: input.locale }
+    : {
+        name: input.name,
+        business_type: input.businessType,
+        state_code: input.stateCode,
+        locale: input.locale,
+        // The website's choice: "Wholesale of what?" and Other's switches.
+        ...(input.sellsWholesale ? { sells_wholesale: true } : {}),
+        ...(input.features ? { features: { ...input.features } } : {}),
+      };
   const { data } = await api.post(
     SETUP_PATHS.TENANTS,
-    { name: input.name, business_type: input.businessType, state_code: input.stateCode, locale: input.locale },
+    payload,
     { headers: { 'Idempotency-Key': idempotencyKey } }
   );
   const body = data.data as Wire;

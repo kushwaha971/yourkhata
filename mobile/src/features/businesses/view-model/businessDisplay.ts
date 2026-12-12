@@ -59,3 +59,37 @@ export const WEB_HOME: Readonly<Record<string, string>> = {
 
 /** Where an app opens on the phone, for the apps the phone has. */
 export const PHONE_PLACE: Readonly<Record<string, 'moneybook' | 'business' | 'lending' | 'library'>> = { khata: 'moneybook', shop: 'business', lending: 'lending', library: 'library' };
+
+/** The Apps list's order, as the website's Apps page: Business, Library, Ledger. Money book is apart. */
+export const BUSINESS_APPS = ['shop', 'library', 'lending'] as const;
+export type BusinessApp = (typeof BUSINESS_APPS)[number];
+
+export interface AppPlace {
+  readonly tenant: SessionTenant;
+  readonly app: BusinessApp;
+}
+
+/**
+ * The Apps list (owner, 12 Dec 2026: "not able to switch to library or
+ * lending"): every place you can open, under the app it runs. A business that
+ * runs several apps is listed under each of them, which is the whole point:
+ * the phone used to open only one app per business. Invited and suspended
+ * places are left out (they cannot be opened); until the apps are read, a
+ * place shows under its own app.
+ */
+export const placesByApp = (
+  tenants: readonly SessionTenant[],
+  apps: Readonly<Record<string, readonly string[]>>
+): Readonly<Record<BusinessApp, readonly AppPlace[]>> => {
+  const open = tenants.filter((t) => t.status !== 'invited' && t.tenantStatus !== 'suspended');
+  const out: Record<BusinessApp, AppPlace[]> = { shop: [], library: [], lending: [] };
+  for (const tenant of open) {
+    const runs = apps[tenant.id]?.length ? apps[tenant.id] : [appOf(tenant, undefined)];
+    for (const app of BUSINESS_APPS) if (runs.includes(app)) out[app].push({ tenant, app });
+  }
+  return out;
+};
+
+/** Adding an app makes a new place, which only an owner of some business may do (the web's notOwner note). */
+export const canAddApps = (tenants: readonly SessionTenant[]): boolean =>
+  tenants.length === 0 || tenants.some((t) => t.role === 'owner');

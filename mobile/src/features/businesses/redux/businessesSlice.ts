@@ -86,7 +86,7 @@ const businessesSlice = createSlice({
         state.switchingId = null;
         const tenant = action.payload.tenants.find((t) => t.id === action.meta.arg.tenantId);
         if (!tenant) return;
-        const app = appOf(tenant, state.apps[tenant.id]);
+        const app = action.meta.arg.app ?? appOf(tenant, state.apps[tenant.id]);
         if (APPS_ON_PHONE.has(app)) state.place = { screen: PHONE_PLACE[app] };
         else {
           state.place = { screen: 'web', path: WEB_HOME[app] ?? WEB_HOME.shop };

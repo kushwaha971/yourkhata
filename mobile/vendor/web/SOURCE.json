@@ -1,6 +1,6 @@
 {
   "ref": "origin/dev",
-  "commit": "3531d7b484b6c750c8ee838eae90881f35150cfa",
+  "commit": "dd1046366e8cf549b6e107a1e7df685b4fa1d83b",
   "files": [
     "frontend/locales/en.json",
     "frontend/locales/hi.json",
@@ -26,6 +26,12 @@
     "frontend/locales/catalogues/imports.hi.json",
     "frontend/locales/catalogues/items.en.json",
     "frontend/locales/catalogues/items.hi.json",
+    "frontend/locales/catalogues/calendar.en.json",
+    "frontend/locales/catalogues/calendar.hi.json",
+    "frontend/locales/catalogues/tenant.en.json",
+    "frontend/locales/catalogues/tenant.hi.json",
+    "frontend/locales/catalogues/onboarding.en.json",
+    "frontend/locales/catalogues/onboarding.hi.json",
     "frontend/src/styles/tokens/primitives.css",
     "frontend/src/styles/tokens/light.css",
     "frontend/src/styles/tokens/dark.css"

@@ -49,6 +49,8 @@ export type BusinessRoute =
   | { readonly name: 'shopFeatures' }
   /** Devices (web /settings/devices). */
   | { readonly name: 'devices' }
+  /** Business days (web /settings/business-days). */
+  | { readonly name: 'businessDays' }
   /** Activity (web /settings/activity). */
   | { readonly name: 'activity' }
   /** Your plan (web /settings/plan). */
