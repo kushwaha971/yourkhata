@@ -48,7 +48,8 @@ export const useGreeting = ({ title, onProfile, onBell, refresh }: { title: stri
       person: session?.name?.trim() || title || session?.tenants.find((x) => x.id === session.activeTenantId)?.name || '',
       personLabel: t('app.home.openProfile'),
       onPerson: onProfile,
-      title,
+      // The business the ▾ switches; a screen that names its page itself passes '' and gets the business.
+      title: title || session?.tenants.find((x) => x.id === session.activeTenantId)?.name || '',
       titleLabel: t('app.home.switchBusiness'),
       onTitle: () => setSwitching(true),
       bell: onBell ? { label: unread > 0 ? `${t('notifications.bell.label')}, ${unread}` : t('notifications.bell.label'), onPress: onBell, dot: unread > 0, testID: 'home-bell' } : undefined,

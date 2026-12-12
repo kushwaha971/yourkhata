@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TextInputRef } from '../../../design-system/UbField';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useGreeting } from '../../businesses/components/useGreeting';
 
 import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbFab, UbField, UbListRow, UbScreen, UbSearchInput, UbSkeleton, UbText } from '../../../design-system';
 import { canPickContact, pickContact } from '../../../native/media';
@@ -52,9 +53,10 @@ export function BorrowersScreen(): React.JSX.Element {
       </View>
     );
   })();
+  const { greeting, sheet } = useGreeting({ title: '', onProfile: () => nav.push({ name: 'profile' }), onBell: () => nav.push({ name: 'notifications' }) });
   return (
-    <UbScreen testID="screen-lending-borrowers" title={t('lending.borrowers.title')} footer={<LendingTabs />}
-      icons={canWrite ? { end: [{ icon: 'upload', label: t('lending.borrowers.import'), onPress: () => nav.push({ name: 'import' }), testID: 'borrowers-import' }] } : undefined}
+    <UbScreen testID="screen-lending-borrowers" title={t('lending.borrowers.title')} footer={<>{sheet}<LendingTabs /></>}
+      account={{ ...greeting, icons: (canWrite ? { end: [{ icon: 'upload' as const, label: t('lending.borrowers.import'), onPress: () => nav.push({ name: 'import' }), testID: 'borrowers-import' }] } : undefined)?.end ?? [] }}
       overlay={canWrite ? <UbFab testID="borrower-add" label={t('lending.borrower.add')} aboveTabs onPress={() => setAdding(true)} /> : undefined}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>

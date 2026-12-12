@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useGreeting } from '../../businesses/components/useGreeting';
 
 import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbField, UbIcon, UbScreen, UbSkeleton, UbText } from '../../../design-system';
 import { toApiError } from '../../../api/client';
@@ -112,9 +113,10 @@ export function SeatsScreen(): React.JSX.Element {
     );
   })();
   const s = picked?.student ?? null;
+  const { greeting, sheet: switchSheet } = useGreeting({ title: '', onProfile: () => nav.push({ name: 'profile' }), onBell: () => nav.push({ name: 'notifications' }) });
   return (
-    <UbScreen testID="screen-library-seats" title={t('library.seats.title')} footer={<LibraryTabs />}
-      icons={canManage && map?.seats.length ? { end: [{ icon: 'edit', label: t('library.seats.edit'), onPress: () => { setCount(String(map.seats.length)); setError(null); setSheet('count'); }, testID: 'seats-edit' }] } : undefined}>
+    <UbScreen testID="screen-library-seats" title={t('library.seats.title')} footer={<>{switchSheet}<LibraryTabs /></>}
+      account={{ ...greeting, icons: (canManage && map?.seats.length ? { end: [{ icon: 'edit' as const, label: t('library.seats.edit'), onPress: () => { setCount(String(map.seats.length)); setError(null); setSheet('count'); }, testID: 'seats-edit' }] } : undefined)?.end ?? [] }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         <UbText variant="body" tone="ink2">{t('library.seats.subtitle')}</UbText>
@@ -275,9 +277,10 @@ export function FeesScreen(): React.JSX.Element {
     </View>
   ) : null;
 
+  const { greeting, sheet: switchSheet } = useGreeting({ title: '', onProfile: () => nav.push({ name: 'profile' }), onBell: () => nav.push({ name: 'notifications' }) });
   return (
-    <UbScreen testID="screen-library-fees" title={t('library.fees.title')} footer={<>{dock}<LibraryTabs /></>}
-      icons={{ end: [{ icon: 'scan', label: t('library.fees.poster'), onPress: () => nav.push({ name: 'poster' }), testID: 'fees-poster' }] }}>
+    <UbScreen testID="screen-library-fees" title={t('library.fees.title')} footer={<>{switchSheet}{dock}<LibraryTabs /></>}
+      account={{ ...greeting, icons: ({ end: [{ icon: 'scan' as const, label: t('library.fees.poster'), onPress: () => nav.push({ name: 'poster' }), testID: 'fees-poster' }] })?.end ?? [] }}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>
         {page ? (

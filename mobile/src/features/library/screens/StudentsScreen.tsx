@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { ContactPickButton } from '../../../components/ContactPickButton';
+import { useGreeting } from '../../businesses/components/useGreeting';
 
 import { UbActionSheet, UbBadge, UbButton, UbChips, UbEmptyState, UbFab, UbField, UbListRow, UbPillTabs, UbScreen, UbSearchInput, UbSheetOption, UbSkeleton, UbText, UbToggleRow } from '../../../design-system';
 import type { TextInputRef } from '../../../design-system/UbField';
@@ -59,9 +60,10 @@ export function StudentsScreen(): React.JSX.Element {
     if (!rows.length) return q.trim() || show !== 'all' ? <UbEmptyState testID="students-no-match" icon="search" title={t('library.students.noMatch.title')} description={q.trim() ? t('library.students.noMatch.body', { q: q.trim() }) : ''} /> : <UbEmptyState testID="students-empty" icon="users" title={t('library.students.empty.title')} description={t('library.students.empty.body')} />;
     return <View>{rows.map((s, i) => <StudentListRow key={s.id} s={s} today={today} first={i === 0} last={i === rows.length - 1} onPress={() => nav.push({ name: 'student', id: s.id })} />)}</View>;
   })();
+  const { greeting, sheet } = useGreeting({ title: '', onProfile: () => nav.push({ name: 'profile' }), onBell: () => nav.push({ name: 'notifications' }) });
   return (
-    <UbScreen testID="screen-library-students" title={t('library.students.title')} footer={<LibraryTabs />}
-      icons={canWrite ? { end: [{ icon: 'upload', label: t('library.students.import'), onPress: () => nav.push({ name: 'import' }), testID: 'students-import' }] } : undefined}
+    <UbScreen testID="screen-library-students" title={t('library.students.title')} footer={<>{sheet}<LibraryTabs /></>}
+      account={{ ...greeting, icons: (canWrite ? { end: [{ icon: 'upload' as const, label: t('library.students.import'), onPress: () => nav.push({ name: 'import' }), testID: 'students-import' }] } : undefined)?.end ?? [] }}
       overlay={canWrite ? <UbFab testID="library-enrol" label={t('library.home.enrol')} aboveTabs onPress={() => setEnrolling(true)} /> : undefined}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>

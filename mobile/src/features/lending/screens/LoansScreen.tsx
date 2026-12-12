@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useGreeting } from '../../businesses/components/useGreeting';
 
 import { UbBadge, UbButton, UbChips, UbEmptyState, UbFab, UbListRow, UbScreen, UbSearchInput, UbSkeleton } from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
@@ -49,8 +50,10 @@ export function LoansScreen(): React.JSX.Element {
     );
   })();
 
+  const { greeting, sheet } = useGreeting({ title: '', onProfile: () => nav.push({ name: 'profile' }), onBell: () => nav.push({ name: 'notifications' }) });
   return (
-    <UbScreen testID="screen-lending-loans" title={t('lending.loans.title')} footer={<LendingTabs />}
+    <UbScreen testID="screen-lending-loans"
+      account={{ ...greeting, icons: [] }} title={t('lending.loans.title')} footer={<>{sheet}<LendingTabs /></>}
       overlay={canLend ? <UbFab testID="loans-new" label={t('lending.today.newLoan')} aboveTabs onPress={() => nav.push({ name: 'newLoan' })} /> : undefined}>
       <ScrollView overScrollMode="never" contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={BRAND.teal} colors={[BRAND.teal]} />}>

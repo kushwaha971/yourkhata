@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react';
+import { createContext, memo, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   Pressable,
   StatusBar,
@@ -39,6 +39,14 @@ export interface UbRoundIcon {
   readonly onPress: () => void;
   readonly testID?: string;
 }
+/**
+ * A form's title, lifted into its header row beside the back arrow (owner, 12 Dec
+ * 2026, board 5 C): UbFormTitle inside a form screen hands its words up instead of
+ * drawing a 28 pt block under a row that held only the arrow.
+ */
+type FormTitle = { title: string; sub?: string; testID?: string } | null;
+const FormTitleContext = createContext<((t: FormTitle) => void) | null>(null);
+
 export interface UbGreeting {
   readonly hello: string;
   readonly person: string;
@@ -79,7 +87,7 @@ export interface UbScreenProps {
    * A tab's other screens (Bills, Items, Customers): their own title stays, and
    * the top row carries the same avatar (profile) and bell as the greeting.
    */
-  readonly account?: Pick<UbGreeting, 'person' | 'personLabel' | 'onPerson' | 'bell'> & { readonly icons?: readonly UbRoundIcon[] };
+  readonly account?: Pick<UbGreeting, 'person' | 'personLabel' | 'onPerson' | 'bell'> & Partial<UbGreeting> & { readonly icons?: readonly UbRoundIcon[] };
   /** Drawn inside the header, under the title: tiles, search, chips. */
   readonly header?: ReactNode;
   /** Kept for callers; v2 headers have no rule under them, so every header is seamless. */
@@ -114,10 +122,17 @@ function UbScreenBase({
   const dark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
   const form = kind === 'form';
+  const [lifted, setLifted] = useState<FormTitle>(null);
+  const shownTitle = title ?? lifted?.title;
+  const shownSub = sub ?? lifted?.sub;
   // A pushed screen's title sits in the middle, between back and its action.
-  const centred = !!back && !form && !!title;
+  // Standard app bar (owner, 12 Dec 2026): the title beside the back arrow, never centred.
+  const centred = false;
   // A tab screen's icons (Export, Edit…) sit on the title's own line, not a row of their own above it
   // (owner, 12 Dec 2026: "too much unused space" over Seats, Students, Borrowers).
+  // A tab screen given the whole greeting draws Home's bar (you, the business ▾, the bell) and,
+  // under it, the page's title with its own icons (owner, 12 Dec 2026, board 5 A).
+  const fullBar = !!account && !greeting && !!account.hello && !!account.onTitle;
   const iconsBesideTitle = !!icons && !icons.start && !back && !!title && !greeting && !account;
   return (
     <View
@@ -135,7 +150,20 @@ function UbScreenBase({
         ]}
       >
         {greeting ? <GreetingRow {...greeting} /> : null}
-        {account && !greeting ? (
+        {fullBar && account ? (
+          <>
+            <GreetingRow {...(account as UbGreeting)} />
+            <View style={styles.pageRow}>
+              <UbText testID={titleTestID} variant="pageTitle" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.accountTitle}>
+                {title}
+              </UbText>
+              {(account.icons ?? []).map((b) => (
+                <RoundButton key={b.label} {...b} />
+              ))}
+            </View>
+          </>
+        ) : null}
+        {account && !greeting && !fullBar ? (
           <View style={[styles.iconRow, styles.accountRow]}>
             <Pressable testID="account-person" accessibilityRole="button" accessibilityLabel={account.personLabel} onPress={account.onPerson} hitSlop={4} style={({ pressed }) => pressed && styles.pressed}>
               <UbAvatar name={account.person} size={48} />
@@ -160,26 +188,25 @@ function UbScreenBase({
             </View>
           </View>
         ) : null}
-        {!greeting && !(account && !back) && (back || title || action) ? (
+        {!greeting && !(account && !back) && (back || shownTitle || action) ? (
           <View style={styles.titleRow}>
             {back ? <RoundButton icon="back" label={back.label} onPress={back.onPress} testID={back.testID} /> : null}
-            {title ? (
+            {shownTitle ? (
               <View style={[styles.titleText, centred && styles.centred]}>
                 <UbText
-                  testID={titleTestID}
-                  variant={form ? 'largeTitle' : back ? 'screenTitle' : 'pageTitle'}
+                  testID={title ? titleTestID : lifted?.testID}
+                  variant={form ? 'screenTitle' : back ? 'screenTitle' : 'pageTitle'}
                   accessibilityRole="header"
                   // A centred title that does not fit wraps to a second line rather than losing words
                   // to "…": "Schedule H register" on a 320 pt phone, a document number (8 Dec).
                   numberOfLines={centred ? 2 : undefined}
                   align={centred ? 'center' : undefined}
-                  style={form && !back ? styles.formTop : undefined}
                 >
-                  {title}
+                  {shownTitle}
                 </UbText>
-                {sub ? (
+                {shownSub ? (
                   <UbText variant="caption" tone="muted" align={centred ? 'center' : undefined}>
-                    {sub}
+                    {shownSub}
                   </UbText>
                 ) : null}
               </View>
@@ -218,7 +245,7 @@ function UbScreenBase({
         {header}
       </View>
       <View style={styles.fill}>
-        {children}
+        <FormTitleContext.Provider value={form ? setLifted : null}>{children}</FormTitleContext.Provider>
         {overlay}
       </View>
       {footer}
@@ -239,15 +266,18 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', top: 11, right: 12, width: 10, height: 10, borderRadius: 5, borderWidth: 2, backgroundColor: '#E5484D' },
   fill: { flex: 1 },
   header: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
+  pageRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    minHeight: 48,
+    minHeight: 56,
   },
   iconRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   iconEnd: { flexDirection: 'row', gap: 8 },
   round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  // The arrow's glyph lines up with the screen's 16 pt margin, as standard app bars draw it.
+  backEdge: { marginLeft: -12 },
   balance: { width: 48, height: 48 },
   titleText: { flex: 1, minWidth: 0 },
   centred: { alignItems: 'center' },
@@ -314,9 +344,10 @@ function RoundButton({ icon, label, onPress, testID }: Readonly<UbRoundIcon>) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.round, { backgroundColor: pressed ? colours.line : colours.fill }]}
+      // Standard app-bar icon (owner, 12 Dec 2026): no grey disc, a 24 pt glyph in a 48 pt target; a faint disc only while pressed.
+      style={({ pressed }) => [styles.round, icon === 'back' && styles.backEdge, pressed && { backgroundColor: colours.fill }]}
     >
-      <UbIcon name={icon} size={22} strokeWidth={2.2} color={colours.ink} />
+      <UbIcon name={icon} size={24} strokeWidth={2} color={colours.ink} />
     </Pressable>
   );
 }
@@ -338,6 +369,14 @@ export const UbFormTitle = memo(function UbFormTitleBase({
   testID?: string;
   first?: boolean;
 }>) {
+  const lift = useContext(FormTitleContext);
+  useEffect(() => {
+    if (!lift) return undefined;
+    lift({ title, sub, testID });
+    return () => lift(null);
+  }, [lift, title, sub, testID]);
+  // Inside a form screen the words are drawn in the header row; elsewhere, here.
+  if (lift) return null;
   return (
     <View style={[styles.formTitle, first && styles.formTitleFirst]}>
       <UbText testID={testID} variant="largeTitle" accessibilityRole="header">

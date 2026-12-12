@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useGreeting } from '../../businesses/components/useGreeting';
 
 import { UbButton, UbChips, UbEmptyState, UbListRow, UbScreen, UbSkeleton, UbStatusBanner, UbText, UbTiles } from '../../../design-system';
 import { useTranslation } from '../../../i18n/useTranslation';
@@ -94,9 +95,11 @@ export function RemindersScreen(): React.JSX.Element {
     );
   })();
 
+  const { greeting, sheet } = useGreeting({ title: t('app.mb.title'), onProfile: () => nav.push({ name: 'profile' }) });
   return (
     <UbScreen
       testID="screen-reminders"
+      account={{ ...greeting, icons: [] }}
       title={t('app.tab.reminders')}
       header={
         reminders && owing.length ? (
@@ -114,7 +117,7 @@ export function RemindersScreen(): React.JSX.Element {
           </>
         ) : null
       }
-      footer={<MoneyBookTabs />}
+      footer={<>{sheet}<MoneyBookTabs /></>}
     >
       <ScrollView contentContainerStyle={[styles.list, !rows.length && styles.grow]}>
         {body}
