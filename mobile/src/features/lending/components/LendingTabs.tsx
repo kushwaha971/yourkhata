@@ -13,7 +13,7 @@ export const LendingTabs = memo(function LendingTabsBase() {
       { key: 'today', label: t('lending.nav.today'), icon: 'today' },
       { key: 'loans', label: t('lending.nav.loans'), icon: 'loan' },
       { key: 'borrowers', label: t('lending.nav.borrowers'), icon: 'users' },
-      { key: 'more', label: t('nav.more'), icon: 'more' },
+      { key: 'more', label: t('nav.more'), icon: 'morePlus' },
     ],
     [t]
   );

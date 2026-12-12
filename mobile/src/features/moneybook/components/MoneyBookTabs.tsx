@@ -14,7 +14,7 @@ export const MoneyBookTabs = memo(function MoneyBookTabsBase() {
       { key: 'reminders', label: t('app.tab.reminders'), icon: 'bell' },
       { key: 'report', label: t('app.tab.report'), icon: 'chart' },
       { key: 'oldDues', label: t('app.tab.oldDues'), icon: 'today' },
-      { key: 'more', label: t('app.tab.more'), icon: 'more' },
+      { key: 'more', label: t('app.tab.more'), icon: 'morePlus' },
     ],
     [t]
   );

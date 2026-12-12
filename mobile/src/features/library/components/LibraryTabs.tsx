@@ -14,7 +14,7 @@ export const LibraryTabs = memo(function LibraryTabsBase() {
       { key: 'students', label: t('library.nav.students'), icon: 'users' },
       { key: 'seats', label: t('library.nav.seats'), icon: 'seat' },
       { key: 'fees', label: t('library.nav.fees'), icon: 'cash' },
-      { key: 'more', label: t('nav.more'), icon: 'more' },
+      { key: 'more', label: t('nav.more'), icon: 'morePlus' },
     ],
     [t]
   );

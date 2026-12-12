@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColours } from '../theme';
 
+import { UbAvatar } from './UbAvatar';
 import { UbIcon, type IconName } from './UbIcon';
 import { UbText } from './UbText';
 
@@ -17,6 +18,8 @@ export interface UbTab<T extends string> {
   readonly key: T;
   readonly label: string;
   readonly icon: IconName;
+  /** A name whose initials stand in for the icon: the Account tab (owner, 12 Dec 2026, choice 4). */
+  readonly avatar?: string;
 }
 
 function UbTabBarBase<T extends string>({ tabs, current, onSelect }: Readonly<{ tabs: readonly UbTab<T>[]; current: T; onSelect: (key: T) => void }>) {
@@ -38,7 +41,7 @@ function UbTabBarBase<T extends string>({ tabs, current, onSelect }: Readonly<{ 
             style={styles.tab}
           >
             <View style={[styles.pill, on && { backgroundColor: colours.tealBg }]}>
-              <UbIcon name={tab.icon} size={22} color={ink} />
+              {tab.avatar ? <UbAvatar name={tab.avatar} size={26} /> : <UbIcon name={tab.icon} size={22} color={ink} />}
             </View>
             <UbText
               variant={on ? 'tabActive' : 'tab'}

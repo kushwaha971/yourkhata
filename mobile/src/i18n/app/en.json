@@ -4996,5 +4996,6 @@
   "app.weekday.4": "Fri",
   "app.weekday.5": "Sat",
   "app.weekday.6": "Sun",
-  "app.setup.dateFormat": "Type the date as dd/mm/yyyy."
+  "app.setup.dateFormat": "Type the date as dd/mm/yyyy.",
+  "app.tab.account": "Account"
 }

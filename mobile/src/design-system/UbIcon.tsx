@@ -12,6 +12,8 @@ export const ICONS = {
   share: 'M18 2.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M6 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M18 16.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4',
   upload: 'M12 15V3M7 8l5-5l5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   apps: 'M6 4h4v4H6zM14 4h4v4h-4zM6 12h4v4H6zM14 12h4v4h-4z',
+  /** The More tab (owner, 12 Dec 2026, choice 6): three squares and a plus. */
+  morePlus: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM16.75 13.5V20M13.5 16.75H20',
   star: 'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',
   wrench: 'M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z',
   book: 'M4 5h16v14H4zM8 9h8M8 13h5',

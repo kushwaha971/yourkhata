@@ -14,7 +14,7 @@ export const BusinessTabs = memo(function BusinessTabsBase() {
       { key: 'sales', label: t('nav.invoices'), icon: 'bill' },
       { key: 'items', label: t('nav.items'), icon: 'box' },
       { key: 'parties', label: t('nav.tab.parties'), icon: 'users' },
-      { key: 'more', label: t('nav.more'), icon: 'more' },
+      { key: 'more', label: t('nav.more'), icon: 'morePlus' },
     ],
     [t]
   );

@@ -4996,5 +4996,6 @@
   "app.weekday.4": "शुक्र",
   "app.weekday.5": "शनि",
   "app.weekday.6": "रवि",
-  "app.setup.dateFormat": "तारीख dd/mm/yyyy में लिखें।"
+  "app.setup.dateFormat": "तारीख dd/mm/yyyy में लिखें।",
+  "app.tab.account": "खाता"
 }

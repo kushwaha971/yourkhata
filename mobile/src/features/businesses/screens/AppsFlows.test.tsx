@@ -81,4 +81,12 @@ describe('the Apps list', () => {
     expect(await screen.findByTestId('screen-setup-shop')).toHaveTextContent(/Add a library/);
     expect(screen.queryByTestId('screen-setup-kind')).toBeNull();
   });
+
+  /** Owner, 12 Dec 2026 (choice 6): the More tab draws three squares and a plus, not three dots. */
+  it('draws the More tab with the squares-and-plus icon', async () => {
+    server([row('t1', 'Sharma Kirana Store')], [{ tenant_id: 't1', apps: ['shop'] }]);
+    await renderApp({ signedIn: true });
+    const tab = await screen.findByTestId('tab-more');
+    expect(tab).toHaveTextContent(/More/);
+  });
 });

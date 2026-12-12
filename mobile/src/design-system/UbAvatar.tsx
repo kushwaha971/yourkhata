@@ -49,7 +49,7 @@ function UbAvatarBase({ name, size = 44 }: Readonly<{ name: string; size?: numbe
       accessibilityElementsHidden
       style={[styles.disc, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }]}
     >
-      <UbText variant={size > 56 ? 'screenTitle' : 'rowTitle'} weight="bold" style={{ color: ink }}>
+      <UbText variant={size > 56 ? 'screenTitle' : size < 32 ? 'chip' : 'rowTitle'} weight="bold" style={{ color: ink }}>
         {initialsOf(name).toUpperCase()}
       </UbText>
     </View>
